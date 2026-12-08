@@ -3,7 +3,6 @@ package io.arkitik.travako.adapter.exposed.leader.query
 import io.arkitik.radix.adapter.exposed.query.ExposedStoreQuery
 import io.arkitik.travako.core.domain.leader.LeaderDomain
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.leader.TravakoLeaderTable
 import io.arkitik.travako.store.leader.query.LeaderStoreQuery
 import org.jetbrains.exposed.v1.core.and
@@ -26,31 +25,31 @@ class LeaderStoreQueryImpl(
     identityTable = identityTable,
     database = database
 ), LeaderStoreQuery {
-    override fun findByServer(server: ServerDomain): LeaderDomain? =
+    override fun findByServer(serverKey: String): LeaderDomain? =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    identityTable.server eq server.uuid
+                    identityTable.serverKey eq serverKey
                 }.limit(1)
                 .singleOrNull()?.let { identityTable.mapToIdentity(it, database) }
         }
 
-    override fun existsByServer(server: ServerDomain): Boolean =
+    override fun existsByServer(serverKey: String): Boolean =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    identityTable.server eq server.uuid
+                    identityTable.serverKey eq serverKey
                 }.exist()
         }
 
     override fun existsByServerAndRunnerAndBefore(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         beforeDate: LocalDateTime,
     ): Boolean = transaction(database) {
         identityTable.selectAll()
             .where {
-                (identityTable.server eq server.uuid)
+                (identityTable.serverKey eq serverKey)
                     .and(identityTable.runner eq runner.uuid)
                     .and(identityTable.lastModifiedDate less beforeDate)
             }.exist()

@@ -1,15 +1,10 @@
 package io.arkitik.travako.operation.job.operation
 
-import io.arkitik.radix.develop.operation.ext.operateRole
 import io.arkitik.radix.develop.operation.ext.operationBuilder
-import io.arkitik.radix.develop.operation.ext.runOperation
-import io.arkitik.radix.develop.store.storeUpdater
+import io.arkitik.radix.develop.shared.ext.unprocessableEntity
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.operation.job.roles.CheckJobRegisteredRole
-import io.arkitik.travako.sdk.domain.job.JobDomainSdk
-import io.arkitik.travako.sdk.domain.job.dto.JobDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
+import io.arkitik.travako.operation.job.errors.JobErrors
+import io.arkitik.travako.sdk.job.dto.JobServerRunnerKeyDto
 import io.arkitik.travako.sdk.job.dto.UpdateJobRequest
 import io.arkitik.travako.store.job.JobInstanceStore
 
@@ -20,28 +15,33 @@ import io.arkitik.travako.store.job.JobInstanceStore
  */
 class MarkJobAsRunningOperationProvider(
     private val jobInstanceStore: JobInstanceStore,
-    private val serverDomainSdk: ServerDomainSdk,
-    private val jobDomainSdk: JobDomainSdk,
 ) {
-    private val checkJobRegisteredRole = CheckJobRegisteredRole(jobInstanceStore.storeQuery, serverDomainSdk)
-
     val markJobAsRunning = operationBuilder<UpdateJobRequest, Unit> {
-        install {
-            checkJobRegisteredRole.operateRole(jobKey)
-        }
-
         mainOperation {
-            val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(jobKey.serverKey))
-
-            with(jobInstanceStore) {
-                val jobInstance = jobDomainSdk.fetchJobInstance
-                    .runOperation(JobDomainDto(server, jobKey.jobKey))
-                storeUpdater(jobInstance.identityUpdater()) {
-                    JobStatus.RUNNING.jobStatus()
-                    nextExecutionTime.nextExecutionTime()
-                    update()
-                }.updateIgnore()
+            val updated = jobInstanceStore.updateJobStatus(
+                serverKey = jobKey.serverKey,
+                jobKey = jobKey.jobKey,
+                currentStatuses = JobStatus.repeatable(),
+                jobStatus = JobStatus.RUNNING,
+                nextExecutionTime = nextExecutionTime,
+            )
+            if (!updated) {
+                throw JobErrors.JOB_IS_NOT_REGISTERED.unprocessableEntity()
             }
+        }
+    }
+
+    val markAssignedJobAsRunning = operationBuilder<JobServerRunnerKeyDto, Boolean> {
+        mainOperation {
+            jobInstanceStore.updateAssignedJobStatus(
+                serverKey = serverKey,
+                runnerKey = runnerKey,
+                runnerHost = runnerHost,
+                jobKey = jobKey,
+                currentStatuses = JobStatus.repeatable(),
+                jobStatus = JobStatus.RUNNING,
+                nextExecutionTime = null,
+            )
         }
     }
 }

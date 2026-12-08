@@ -18,7 +18,7 @@ class FetchSchedulerRunnerOperationProvider(
     val fetchSchedulerRunner = operationBuilder<RunnerDomainDto, SchedulerRunnerDomain> {
         mainOperation {
             schedulerRunnerStoreQuery.findByServerAndRunnerKeyWithHost(
-                server = server,
+                serverKey = serverKey,
                 runnerKey = runnerKey,
                 runnerHost = runnerHost,
             ).unprocessableEntity(RunnerErrors.RUNNER_IS_NOT_REGISTERED)

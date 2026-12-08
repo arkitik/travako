@@ -6,7 +6,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.job.TravakoJobInstance
 import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
 import org.springframework.data.domain.PageRequest
@@ -23,61 +22,61 @@ class JobInstanceStoreQueryImpl(
 ) : StoreQueryImpl<String, JobInstanceDomain, TravakoJobInstance>(travakoJobInstanceRepository),
     JobInstanceStoreQuery {
 
-    override fun findAllByServerAndStatusIn(server: ServerDomain, statuses: List<JobStatus>) =
-        travakoJobInstanceRepository.findAllByServerAndJobStatusIn(server, statuses)
+    override fun findAllByServerAndStatusIn(serverKey: String, statuses: List<JobStatus>) =
+        travakoJobInstanceRepository.findAllByServerKeyAndJobStatusIn(serverKey, statuses)
 
-    override fun findAllByServerAndRunner(server: ServerDomain, runner: SchedulerRunnerDomain) =
-        travakoJobInstanceRepository.findAllByServerAndAssignedTo(
-            server = server,
+    override fun findAllByServerAndRunner(serverKey: String, runner: SchedulerRunnerDomain) =
+        travakoJobInstanceRepository.findAllByServerKeyAndAssignedTo(
+            serverKey = serverKey,
             runner = runner
         )
 
     override fun existsByServerAndJobKeyAndStatusIn(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
         statuses: List<JobStatus>,
     ) =
-        travakoJobInstanceRepository.existsByServerAndJobKeyAndJobStatusIn(
-            server = server,
+        travakoJobInstanceRepository.existsByServerKeyAndJobKeyAndJobStatusIn(
+            serverKey = serverKey,
             jobKey = jobKey,
             jobStatus = statuses
         )
 
-    override fun existsByServerAndJobKeys(server: ServerDomain, jobKeys: List<String>) =
-        travakoJobInstanceRepository.existsByServerAndJobKeyIn(
-            server = server,
+    override fun existsByServerAndJobKeys(serverKey: String, jobKeys: List<String>) =
+        travakoJobInstanceRepository.existsByServerKeyAndJobKeyIn(
+            serverKey = serverKey,
             jobKeys = jobKeys
         )
 
-    override fun findAllByServerAndJobKeys(server: ServerDomain, jobKeys: List<String>) =
-        travakoJobInstanceRepository.findAllByServerAndJobKeyIn(
-            server = server,
+    override fun findAllByServerAndJobKeys(serverKey: String, jobKeys: List<String>) =
+        travakoJobInstanceRepository.findAllByServerKeyAndJobKeyIn(
+            serverKey = serverKey,
             jobKeys = jobKeys
         )
 
-    override fun findByServerAndJobKey(server: ServerDomain, jobKey: String) =
-        travakoJobInstanceRepository.findByServerAndJobKey(
-            server = server,
+    override fun findByServerAndJobKey(serverKey: String, jobKey: String) =
+        travakoJobInstanceRepository.findByServerKeyAndJobKey(
+            serverKey = serverKey,
             jobKey = jobKey
         )
 
     override fun existsByServerAndAssignedToRunnerAndJobKey(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         jobKey: String,
-    ) = travakoJobInstanceRepository.existsByServerAndAssignedToAndJobKey(
-        server = server,
+    ) = travakoJobInstanceRepository.existsByServerKeyAndAssignedToAndJobKey(
+        serverKey = serverKey,
         runner = runner,
         jobKey = jobKey
     )
 
     override fun findAllByServerAndRunnerAndStatusNextExecutionTimeIsBefore(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         status: JobStatus,
         nextExecutionTime: LocalDateTime,
-    ) = travakoJobInstanceRepository.findAllByNextExecutionTimeBeforeAndJobStatusAndServerAndAssignedTo(
-        server = server,
+    ) = travakoJobInstanceRepository.findAllByNextExecutionTimeBeforeAndJobStatusAndServerKeyAndAssignedTo(
+        serverKey = serverKey,
         runner = runner,
         nextExecutionTime = nextExecutionTime,
         jobStatus = status,
@@ -92,21 +91,21 @@ class JobInstanceStoreQueryImpl(
     )
 
     override fun findByServerAndJobKeyAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
         status: JobStatus,
-    ) = travakoJobInstanceRepository.findFirstByServerAndJobKeyAndJobStatus(
-        server,
+    ) = travakoJobInstanceRepository.findFirstByServerKeyAndJobKeyAndJobStatus(
+        serverKey,
         jobKey,
         status
     )
 
     override fun findAllByServerAndRunnerStateIs(
-        server: ServerDomain,
+        serverKey: String,
         instanceState: InstanceState,
     ): List<JobInstanceDomain> {
-        return travakoJobInstanceRepository.findAllByServerAndAssignedToInstanceState(
-            server = server,
+        return travakoJobInstanceRepository.findAllByServerKeyAndAssignedToInstanceState(
+            serverKey = serverKey,
             instanceState = instanceState
         )
     }

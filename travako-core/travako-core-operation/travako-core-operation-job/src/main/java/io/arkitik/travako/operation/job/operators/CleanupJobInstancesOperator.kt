@@ -23,10 +23,10 @@ internal class CleanupJobInstancesOperator(
             jobInstanceParamStore.deleteAllParamsForJobsByLastRunningDateAndStatus(
                 lastRunningTime = beforeDate.atTime(LocalTime.MAX),
                 statuses = JobStatus.unrepeatable(),
-                server = server
+                serverKey = serverKey
             )
             jobInstanceStore.deleteAllByLastRunningDateAndStatus(
-                server = server,
+                serverKey = serverKey,
                 lastRunningTime = beforeDate.atTime(LocalTime.MAX),
                 statuses = JobStatus.unrepeatable(),
             )

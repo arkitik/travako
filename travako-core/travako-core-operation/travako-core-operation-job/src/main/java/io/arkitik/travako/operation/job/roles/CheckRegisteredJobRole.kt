@@ -4,7 +4,6 @@ import io.arkitik.radix.develop.operation.OperationRole
 import io.arkitik.radix.develop.operation.ext.operateRole
 import io.arkitik.radix.develop.shared.ext.unprocessableEntity
 import io.arkitik.travako.operation.job.errors.JobErrors
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.sdk.job.dto.JobKeyDto
 import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
 
@@ -15,9 +14,8 @@ import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
  */
 internal class CheckRegisteredJobRole(
     jobInstanceStoreQuery: JobInstanceStoreQuery,
-    serverDomainSdk: ServerDomainSdk,
 ) : OperationRole<JobKeyDto, Unit> {
-    private val jobRegisteredRole = JobRegisteredRole(jobInstanceStoreQuery, serverDomainSdk)
+    private val jobRegisteredRole = JobRegisteredRole(jobInstanceStoreQuery)
     override fun JobKeyDto.operateRole() {
         val jobRegistered = jobRegisteredRole.operateRole(this)
         if (jobRegistered) {

@@ -17,6 +17,5 @@
         <module>travako-core-entity-exposed-job-event</module>
         <module>travako-core-entity-exposed-leader</module>
         <module>travako-core-entity-exposed-runner</module>
-        <module>travako-core-entity-exposed-server</module>
     </modules>
 </project>

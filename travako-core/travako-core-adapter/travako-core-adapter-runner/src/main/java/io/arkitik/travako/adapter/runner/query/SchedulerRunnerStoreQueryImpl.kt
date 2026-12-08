@@ -4,9 +4,7 @@ import io.arkitik.radix.adapter.shared.query.StoreQueryImpl
 import io.arkitik.travako.adapter.runner.repository.TravakoSchedulerRunnerRepository
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
-import io.arkitik.travako.entity.server.TravakoServer
 import io.arkitik.travako.store.runner.query.SchedulerRunnerStoreQuery
 
 /**
@@ -19,49 +17,49 @@ class SchedulerRunnerStoreQueryImpl(
 ) : StoreQueryImpl<String, SchedulerRunnerDomain, TravakoSchedulerRunner>(travakoSchedulerRunnerRepository),
     SchedulerRunnerStoreQuery {
 
-    override fun findByServerAndRunnerKeyWithHost(server: ServerDomain, runnerKey: String, runnerHost: String) =
-        travakoSchedulerRunnerRepository.findByServerAndRunnerKeyAndRunnerHost(
-            server = server as TravakoServer,
+    override fun findByServerAndRunnerKeyWithHost(serverKey: String, runnerKey: String, runnerHost: String) =
+        travakoSchedulerRunnerRepository.findByServerKeyAndRunnerKeyAndRunnerHost(
+            serverKey = serverKey,
             runnerKey = runnerKey,
             runnerHost = runnerHost,
         )
 
-    override fun existsServerAndRunnerByKeyWithHost(server: ServerDomain, runnerKey: String, runnerHost: String) =
-        travakoSchedulerRunnerRepository.existsByServerAndRunnerKeyAndRunnerHost(
+    override fun existsServerAndRunnerByKeyWithHost(serverKey: String, runnerKey: String, runnerHost: String) =
+        travakoSchedulerRunnerRepository.existsByServerKeyAndRunnerKeyAndRunnerHost(
             runnerKey = runnerKey,
-            server = server as TravakoServer,
+            serverKey = serverKey,
             runnerHost = runnerHost,
         )
 
     override fun existsServerAndRunnerByKeyAndHostAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
         status: InstanceState,
-    ) = travakoSchedulerRunnerRepository.existsByServerAndRunnerKeyAndRunnerHostAndInstanceState(
-        server = server as TravakoServer,
+    ) = travakoSchedulerRunnerRepository.existsByServerKeyAndRunnerKeyAndRunnerHostAndInstanceState(
+        serverKey = serverKey,
         runnerKey = runnerKey,
         runnerHost = runnerHost,
         instanceState = status
     )
 
-    override fun findServerOldestRunnerByHeartbeatAndStatus(server: ServerDomain, status: InstanceState) =
-        travakoSchedulerRunnerRepository.findTopByServerAndInstanceStateOrderByLastHeartbeatTimeAsc(
-            server = server as TravakoServer,
+    override fun findServerOldestRunnerByHeartbeatAndStatus(serverKey: String, status: InstanceState) =
+        travakoSchedulerRunnerRepository.findTopByServerKeyAndInstanceStateOrderByLastHeartbeatTimeAsc(
+            serverKey = serverKey,
             instanceState = status
         )
 
     override fun findAllByServer(
-        server: ServerDomain,
-    ) = travakoSchedulerRunnerRepository.findAllByServer(
-        server = server as TravakoServer
+        serverKey: String,
+    ) = travakoSchedulerRunnerRepository.findAllByServerKey(
+        serverKey = serverKey
     )
 
-    override fun findAllByServerAndStatus(server: ServerDomain, status: InstanceState) =
-        travakoSchedulerRunnerRepository.findAllByServerAndInstanceState(server, status)
+    override fun findAllByServerAndStatus(serverKey: String, status: InstanceState) =
+        travakoSchedulerRunnerRepository.findAllByServerKeyAndInstanceState(serverKey, status)
 
     override fun countByServerAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
-    ) = travakoSchedulerRunnerRepository.countByServerAndInstanceState(server, status)
+    ) = travakoSchedulerRunnerRepository.countByServerKeyAndInstanceState(serverKey, status)
 }

@@ -10,4 +10,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 @ConfigurationProperties(prefix = "arkitik.travako.config")
 data class TravakoConfig(
     val serverKey: String,
-)
+) {
+    companion object {
+        const val SERVER_KEY_MAX_LENGTH = 255
+    }
+
+    init {
+        require(serverKey.isNotBlank()) {
+            "arkitik.travako.config.server-key must not be blank"
+        }
+        require(serverKey.length <= SERVER_KEY_MAX_LENGTH) {
+            "arkitik.travako.config.server-key must not exceed $SERVER_KEY_MAX_LENGTH characters"
+        }
+    }
+}

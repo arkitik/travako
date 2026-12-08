@@ -3,7 +3,6 @@ package io.arkitik.travako.adapter.exposed.runner.creator
 import io.arkitik.radix.develop.store.creator.StoreIdentityCreator
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunner
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunnerTable
 import io.arkitik.travako.store.runner.creator.SchedulerRunnerCreator
@@ -21,7 +20,7 @@ internal class SchedulerRunnerCreatorImpl(
 ) : SchedulerRunnerCreator {
     private lateinit var runnerKey: String
     private lateinit var runnerHost: String
-    private lateinit var server: ServerDomain
+    private lateinit var serverKey: String
     private var instanceState: InstanceState = InstanceState.UP
     private var uuid: String = UUID.randomUUID().toString().replace("-", "")
 
@@ -40,8 +39,8 @@ internal class SchedulerRunnerCreatorImpl(
         return this@SchedulerRunnerCreatorImpl
     }
 
-    override fun ServerDomain.server(): SchedulerRunnerCreator {
-        this@SchedulerRunnerCreatorImpl.server = this
+    override fun String.serverKey(): SchedulerRunnerCreator {
+        this@SchedulerRunnerCreatorImpl.serverKey = this
         return this@SchedulerRunnerCreatorImpl
     }
 
@@ -56,8 +55,7 @@ internal class SchedulerRunnerCreatorImpl(
             instanceState = instanceState,
             runnerHost = runnerHost,
             uuid = uuid,
-            serverUuid = server.uuid,
-            serverTable = identityTable.serverTable,
+            serverKey = serverKey,
             database = database
         )
 }

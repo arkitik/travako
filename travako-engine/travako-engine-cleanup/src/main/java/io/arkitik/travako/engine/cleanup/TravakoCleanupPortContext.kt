@@ -7,7 +7,6 @@ import io.arkitik.travako.function.processor.Processor
 import io.arkitik.travako.sdk.domain.job.JobDomainSdk
 import io.arkitik.travako.sdk.domain.job.event.JobEventDomainSdk
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.starter.processor.core.config.TravakoConfig
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -30,7 +29,6 @@ import org.springframework.scheduling.TaskScheduler
 class TravakoCleanupPortContext {
     @Bean
     fun travakoCleanupProcessor(
-        serverDomainSdk: ServerDomainSdk,
         jobDomainSdk: JobDomainSdk,
         jobDomainEventSdk: JobEventDomainSdk,
         schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
@@ -39,7 +37,6 @@ class TravakoCleanupPortContext {
         travakoCleanupConfig: TravakoCleanupConfig,
     ): Processor<JobInstanceDomain> =
         TravakoCleanupProcessor(
-            serverDomainSdk = serverDomainSdk,
             jobDomainSdk = jobDomainSdk,
             jobDomainEventSdk = jobDomainEventSdk,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,

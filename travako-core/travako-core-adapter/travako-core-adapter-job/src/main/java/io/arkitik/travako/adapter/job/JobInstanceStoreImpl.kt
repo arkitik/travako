@@ -7,7 +7,6 @@ import io.arkitik.travako.adapter.job.repository.TravakoJobInstanceRepository
 import io.arkitik.travako.adapter.job.updater.JobInstanceUpdaterImpl
 import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.job.TravakoJobInstance
 import io.arkitik.travako.store.job.JobInstanceStore
 import java.time.LocalDateTime
@@ -34,12 +33,56 @@ class JobInstanceStoreImpl(
     override fun deleteAllByLastRunningDateAndStatus(
         lastRunningTime: LocalDateTime,
         statuses: List<JobStatus>,
-        server: ServerDomain,
+        serverKey: String,
     ) {
-        travakoJobInstanceRepository.deleteAllByLastRunningTimeBeforeAndJobStatusInAndServer(
+        travakoJobInstanceRepository.deleteAllByLastRunningTimeBeforeAndJobStatusInAndServerKey(
             lastRunningTimeBefore = lastRunningTime,
             jobStatuses = statuses,
-            server = server,
+            serverKey = serverKey,
         )
+    }
+
+    override fun updateJobStatus(
+        serverKey: String,
+        jobKey: String,
+        currentStatuses: List<JobStatus>,
+        jobStatus: JobStatus,
+        nextExecutionTime: LocalDateTime?,
+        lastRunningTime: LocalDateTime?,
+    ): Boolean =
+        travakoJobInstanceRepository.findFirstByServerKeyAndJobKeyAndJobStatusIn(
+            serverKey = serverKey,
+            jobKey = jobKey,
+            jobStatuses = currentStatuses,
+        ).updateStatus(jobStatus, nextExecutionTime, lastRunningTime)
+
+    override fun updateAssignedJobStatus(
+        serverKey: String,
+        runnerKey: String,
+        runnerHost: String,
+        jobKey: String,
+        currentStatuses: List<JobStatus>,
+        jobStatus: JobStatus,
+        nextExecutionTime: LocalDateTime?,
+    ): Boolean =
+        travakoJobInstanceRepository.findFirstByServerKeyAndJobKeyAndJobStatusInAndAssignedToRunnerKeyAndAssignedToRunnerHost(
+            serverKey = serverKey,
+            jobKey = jobKey,
+            jobStatuses = currentStatuses,
+            runnerKey = runnerKey,
+            runnerHost = runnerHost,
+        ).updateStatus(jobStatus, nextExecutionTime, null)
+
+    private fun TravakoJobInstance?.updateStatus(
+        jobStatus: JobStatus,
+        nextExecutionTime: LocalDateTime?,
+        lastRunningTime: LocalDateTime?,
+    ): Boolean {
+        val jobInstance = this ?: return false
+        jobInstance.jobStatus = jobStatus
+        jobInstance.nextExecutionTime = nextExecutionTime
+        lastRunningTime?.let { jobInstance.lastRunningTime = it }
+        travakoJobInstanceRepository.save(jobInstance)
+        return true
     }
 }

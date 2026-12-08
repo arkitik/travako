@@ -5,7 +5,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunnerTable
-import io.arkitik.travako.entity.exposed.server.TravakoServerTable
 import io.arkitik.travako.protocol.naming.strategy.TravakoExposedNamingStrategy
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.javatime.datetime
@@ -16,18 +15,13 @@ class TravakoJobInstanceTable(
 ) : RadixTable<String, JobInstanceDomain>(
     travakoExposedNamingStrategy.provideTableName(TravakoJobInstance::class)
 ) {
-    val serverTable = TravakoServerTable(travakoExposedNamingStrategy)
     val runnerTable = TravakoSchedulerRunnerTable(travakoExposedNamingStrategy)
 
     override val uuid = varchar("uuid", 255)
     val jobKey = varchar("job_key", 255)
     val jobClassName = varchar("job_class_name", 255)
     val jobStatus = enumerationByName("job_status", 50, JobStatus::class)
-    val server = reference(
-        name = "server_uuid",
-        refColumn = serverTable.uuid,
-        fkName = "travako_job_instance_server_fk"
-    )
+    val serverKey = varchar("server_key", 255)
 
     val jobTrigger = varchar("job_trigger", 255)
     val jobTriggerType = enumerationByName<JobInstanceTriggerType>("job_trigger_type", 255)
@@ -42,7 +36,7 @@ class TravakoJobInstanceTable(
     val singleRun = bool("single_run")
 
     init {
-        uniqueIndex("travako_job_instance_key_server_unique", jobKey, server)
+        uniqueIndex("travako_job_instance_key_server_unique", jobKey, serverKey)
     }
 
     override fun mapToIdentity(
@@ -54,8 +48,7 @@ class TravakoJobInstanceTable(
             jobKey = resultRow[jobKey],
             jobClassName = resultRow[jobClassName],
             jobStatus = resultRow[jobStatus],
-            serverUuid = resultRow[server],
-            serverTable = serverTable,
+            serverKey = resultRow[serverKey],
             database = database,
             creationDate = resultRow[creationDate],
             runnerTable = runnerTable,

@@ -3,7 +3,6 @@ package io.arkitik.travako.starter.processor
 import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.leader.LeaderDomain
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.function.processor.PreProcessor
 import io.arkitik.travako.function.processor.Processor
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
@@ -11,7 +10,6 @@ import io.arkitik.travako.sdk.job.JobInstanceSdk
 import io.arkitik.travako.sdk.job.event.JobEventSdk
 import io.arkitik.travako.sdk.leader.LeaderSdk
 import io.arkitik.travako.sdk.runner.SchedulerRunnerSdk
-import io.arkitik.travako.sdk.server.ServerSdk
 import io.arkitik.travako.starter.job.bean.JobInstanceBean
 import io.arkitik.travako.starter.job.source.JobInstancesSource
 import io.arkitik.travako.starter.job.source.TravakoJobInstanceProvider
@@ -33,7 +31,6 @@ import io.arkitik.travako.starter.processor.runner.RunnerJobExecutor
 import io.arkitik.travako.starter.processor.runner.RunnerJobsRegisterProcessor
 import io.arkitik.travako.starter.processor.runner.SchedulerRunnerRegistrationProcess
 import io.arkitik.travako.starter.processor.runner.ShutdownTrigger
-import io.arkitik.travako.starter.processor.server.ServerRegistrationProcess
 import io.arkitik.travako.starter.processor.units.SpringJobSourceUnit
 import org.springframework.beans.factory.DisposableBean
 import org.springframework.beans.factory.InitializingBean
@@ -235,17 +232,6 @@ class TravakoProcessorStarter {
         jobInstanceSdk = jobInstanceSdk,
         travakoJobInstanceProvider = travakoJobInstanceProvider,
         travakoRunnerConfig = travakoRunnerConfig,
-    )
-
-    @Bean
-    fun serverRegistrationProcess(
-        travakoConfig: TravakoConfig,
-        serverSdk: ServerSdk,
-        travakoTransactionalExecutor: TravakoTransactionalExecutor,
-    ): PreProcessor<ServerDomain> = ServerRegistrationProcess(
-        travakoConfig = travakoConfig,
-        serverSdk = serverSdk,
-        travakoTransactionalExecutor = travakoTransactionalExecutor,
     )
 
     @Bean

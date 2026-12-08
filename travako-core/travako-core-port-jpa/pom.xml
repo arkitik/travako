@@ -15,7 +15,6 @@
     <modules>
         <module>travako-core-port-jpa-job</module>
         <module>travako-core-port-jpa-runner</module>
-        <module>travako-core-port-jpa-server</module>
         <module>travako-core-port-jpa-leader</module>
         <module>travako-core-port-jpa-job-event</module>
     </modules>

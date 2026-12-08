@@ -4,9 +4,7 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunnerTable
-import io.arkitik.travako.entity.exposed.server.TravakoServerTable
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.LocalDateTime
 
@@ -20,8 +18,7 @@ data class TravakoJobInstance(
     override var jobClassName: String,
     override var jobStatus: JobStatus,
     override val uuid: String,
-    val serverUuid: String,
-    private val serverTable: TravakoServerTable,
+    override val serverKey: String,
     override var jobTrigger: String,
     override var jobTriggerType: JobInstanceTriggerType,
     var assignedToUuid: String? = null,
@@ -32,9 +29,6 @@ data class TravakoJobInstance(
     override var nextExecutionTime: LocalDateTime?,
     override var singleRun: Boolean,
 ) : JobInstanceDomain {
-    override val server: ServerDomain by lazy {
-        serverTable.findIdentityByUuid(serverUuid, database)!!
-    }
     override val assignedTo: SchedulerRunnerDomain? by lazy {
         assignedToUuid?.let {
             runnerTable?.findIdentityByUuid(it, database)

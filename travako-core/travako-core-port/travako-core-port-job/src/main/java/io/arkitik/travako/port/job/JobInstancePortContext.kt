@@ -5,7 +5,6 @@ import io.arkitik.travako.operation.job.JobDomainSdkImpl
 import io.arkitik.travako.operation.job.JobInstanceSdkImpl
 import io.arkitik.travako.sdk.domain.job.JobDomainSdk
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.sdk.job.JobInstanceSdk
 import io.arkitik.travako.sdk.job.event.JobEventSdk
 import io.arkitik.travako.store.job.JobInstanceParamStore
@@ -34,14 +33,12 @@ class JobInstancePortContext {
     @Bean
     fun jobInstanceSdk(
         jobInstanceStore: JobInstanceStore,
-        serverDomainSdk: ServerDomainSdk,
         schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
         jobEventSdk: JobEventSdk,
         jobDomainSdk: JobDomainSdk,
         jobInstanceParamStore: JobInstanceParamStore,
     ): JobInstanceSdk = JobInstanceSdkImpl(
         jobInstanceStore = jobInstanceStore,
-        serverDomainSdk = serverDomainSdk,
         schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
         jobEventSdk = jobEventSdk,
         jobDomainSdk = jobDomainSdk,

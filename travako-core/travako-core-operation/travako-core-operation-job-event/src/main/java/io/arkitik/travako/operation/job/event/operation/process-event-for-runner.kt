@@ -8,8 +8,6 @@ import io.arkitik.radix.develop.store.storeUpdater
 import io.arkitik.travako.operation.job.event.errors.JobEventErrors
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
 import io.arkitik.travako.sdk.domain.runner.dto.RunnerDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.event.dto.JobEventRunnerKeyAndUuidDto
 import io.arkitik.travako.store.job.event.JobEventStore
 import io.arkitik.travako.store.job.event.RunnerJobEventStateStore
@@ -23,17 +21,15 @@ class OperationProviderMarkEventProcessedForRunner(
     private val jobEventStore: JobEventStore,
     private val runnerJobEventStateStore: RunnerJobEventStateStore,
     private val schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
-    private val serverDomainSdk: ServerDomainSdk,
 ) {
     val markEventProcessedForRunner = operationBuilder<JobEventRunnerKeyAndUuidDto, Unit> {
         mainOperation {
             val jobEvent = jobEventStore.storeQuery.find(eventUuid)
                 ?: throw JobEventErrors.JOB_EVENT_IS_NOT_REGISTERED.unprocessableEntity()
-            val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
 
             val schedulerRunner = schedulerRunnerDomainSdk.fetchSchedulerRunner.runOperation(
                 RunnerDomainDto(
-                    server = server,
+                    serverKey = serverKey,
                     runnerKey = runnerKey,
                     runnerHost = runnerHost
                 )
@@ -47,7 +43,7 @@ class OperationProviderMarkEventProcessedForRunner(
                 }.insertIgnore()
             }
             val totalSchedulerRunnerDomains = schedulerRunnerDomainSdk.countServerSchedulerRunningRunners
-                .runOperation(server)
+                .runOperation(serverKey)
             val processedCount = runnerJobEventStateStore.storeQuery.countByEvent(jobEvent)
             if (totalSchedulerRunnerDomains <= processedCount) {
                 with(jobEventStore) {

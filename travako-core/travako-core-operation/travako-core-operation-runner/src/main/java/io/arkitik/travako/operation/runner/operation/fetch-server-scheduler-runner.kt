@@ -2,7 +2,6 @@ package io.arkitik.travako.operation.runner.operation
 
 import io.arkitik.radix.develop.operation.ext.operationBuilder
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.store.runner.query.SchedulerRunnerStoreQuery
 
 /**
@@ -14,11 +13,11 @@ class FetchServerSchedulerRunnerOperationProvider(
     private val schedulerRunnerStoreQuery: SchedulerRunnerStoreQuery,
 ) {
     val fetchServerSchedulerRunners =
-        operationBuilder<ServerDomain, List<SchedulerRunnerDomain>> {
+        operationBuilder<String, List<SchedulerRunnerDomain>> {
             mainOperation {
                 with(schedulerRunnerStoreQuery) {
                     findAllByServer(
-                        server = this@mainOperation
+                        serverKey = this@mainOperation
                     )
                 }
             }

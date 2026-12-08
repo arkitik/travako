@@ -1,7 +1,6 @@
 package io.arkitik.travako.operation.job
 
 import io.arkitik.radix.develop.operation.Operator
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.operation.job.operation.FetchJobInstanceOperationProvider
 import io.arkitik.travako.operation.job.operators.CleanupJobInstancesOperator
@@ -31,7 +30,7 @@ class JobDomainSdkImpl(
             travakoTransactionalExecutor = travakoTransactionalExecutor
         )
 
-    override val removeAssigneeFromDownRunners: Operator<ServerDomain, Unit> =
+    override val removeAssigneeFromDownRunners: Operator<String, Unit> =
         RemoveAssigneeFromDownRunnersOperator(
             jobInstanceStore = jobInstanceStore,
             travakoTransactionalExecutor = travakoTransactionalExecutor,

@@ -18,7 +18,7 @@ class FetchServerLeaderOperationProvider(
     val fetchServerLeader = operationBuilder<LeaderDomainServerDto, LeaderDomain> {
         mainOperation {
             with(leaderStoreQuery) {
-                findByServer(server) ?: throw LeaderErrors.SERVER_LEADER_NOT_REGISTERED.unprocessableEntity()
+                findByServer(serverKey) ?: throw LeaderErrors.SERVER_LEADER_NOT_REGISTERED.unprocessableEntity()
             }
         }
     }

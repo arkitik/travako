@@ -5,7 +5,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.job.TravakoJobInstance
 import io.arkitik.travako.entity.exposed.job.TravakoJobInstanceTable
 import io.arkitik.travako.store.job.creator.JobInstanceCreator
@@ -24,7 +23,7 @@ internal class JobInstanceCreatorImpl(
 ) : JobInstanceCreator {
     private lateinit var jobKey: String
     private lateinit var jobClassName: String
-    private lateinit var server: ServerDomain
+    private lateinit var serverKey: String
     private lateinit var jobTrigger: String
     private lateinit var jobTriggerType: JobInstanceTriggerType
     private var nextExecutionTime: LocalDateTime? = null
@@ -74,8 +73,8 @@ internal class JobInstanceCreatorImpl(
         return this@JobInstanceCreatorImpl
     }
 
-    override fun ServerDomain.server(): JobInstanceCreator {
-        this@JobInstanceCreatorImpl.server = this
+    override fun String.serverKey(): JobInstanceCreator {
+        this@JobInstanceCreatorImpl.serverKey = this
         return this@JobInstanceCreatorImpl
     }
 
@@ -84,8 +83,7 @@ internal class JobInstanceCreatorImpl(
             jobKey = jobKey,
             jobClassName = jobClassName,
             jobStatus = jobStatus,
-            serverUuid = server.uuid,
-            serverTable = identityTable.serverTable,
+            serverKey = serverKey,
             jobTrigger = jobTrigger,
             jobTriggerType = jobTriggerType,
             assignedToUuid = assignedTo?.uuid,

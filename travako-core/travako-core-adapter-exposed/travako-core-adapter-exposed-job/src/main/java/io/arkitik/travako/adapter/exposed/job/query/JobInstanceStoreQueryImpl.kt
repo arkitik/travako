@@ -6,7 +6,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.job.TravakoJobInstanceTable
 import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -32,27 +31,27 @@ internal class JobInstanceStoreQueryImpl(
     database = database
 ), JobInstanceStoreQuery {
     override fun findByServerAndJobKey(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
     ): JobInstanceDomain? {
         return ensureInTransaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobKey.eq(jobKey))
                 }.limit(1).singleOrNull()?.let { identityTable.mapToIdentity(it, database) }
         }
     }
 
     override fun existsByServerAndAssignedToRunnerAndJobKey(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         jobKey: String,
     ): Boolean {
         return ensureInTransaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobKey.eq(jobKey))
                         .and(identityTable.assignedTo.eq(runner.uuid))
                 }.exist()
@@ -60,7 +59,7 @@ internal class JobInstanceStoreQueryImpl(
     }
 
     override fun findAllByServerAndRunnerAndStatusNextExecutionTimeIsBefore(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         status: JobStatus,
         nextExecutionTime: LocalDateTime,
@@ -68,7 +67,7 @@ internal class JobInstanceStoreQueryImpl(
         return transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.assignedTo.eq(runner.uuid))
                         .and(identityTable.jobStatus.eq(status))
                         .and(identityTable.nextExecutionTime.less(nextExecutionTime))
@@ -80,75 +79,75 @@ internal class JobInstanceStoreQueryImpl(
     }
 
     override fun findByServerAndJobKeyAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
         status: JobStatus,
     ): JobInstanceDomain? {
         return ensureInTransaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobKey.eq(jobKey))
                         .and(identityTable.jobStatus eq status)
                 }.limit(1).singleOrNull()?.let { identityTable.mapToIdentity(it, database) }
         }
     }
 
-    override fun findAllByServerAndStatusIn(server: ServerDomain, statuses: List<JobStatus>): List<JobInstanceDomain> =
+    override fun findAllByServerAndStatusIn(serverKey: String, statuses: List<JobStatus>): List<JobInstanceDomain> =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobStatus.inList(statuses))
                 }.map { identityTable.mapToIdentity(it, database) }
         }
 
     override fun findAllByServerAndRunner(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
     ): List<JobInstanceDomain> =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.assignedTo.eq(runner.uuid))
                 }.map { identityTable.mapToIdentity(it, database) }
         }
 
     override fun existsByServerAndJobKeyAndStatusIn(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
         statuses: List<JobStatus>,
     ): Boolean =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobKey.eq(jobKey))
                         .and(identityTable.jobStatus.inList(statuses))
                 }.exist()
         }
 
-    override fun existsByServerAndJobKeys(server: ServerDomain, jobKeys: List<String>): Boolean =
+    override fun existsByServerAndJobKeys(serverKey: String, jobKeys: List<String>): Boolean =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobKey.inList(jobKeys))
                 }.exist()
         }
 
-    override fun findAllByServerAndJobKeys(server: ServerDomain, jobKeys: List<String>): List<JobInstanceDomain> =
+    override fun findAllByServerAndJobKeys(serverKey: String, jobKeys: List<String>): List<JobInstanceDomain> =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(identityTable.jobKey.inList(jobKeys))
                 }.map { identityTable.mapToIdentity(it, database) }
         }
 
     override fun findAllByServerAndRunnerStateIs(
-        server: ServerDomain,
+        serverKey: String,
         instanceState: InstanceState,
     ): List<JobInstanceDomain> {
         return transaction(database) {
@@ -157,7 +156,7 @@ internal class JobInstanceStoreQueryImpl(
                 .innerJoin(runnerTable)
                 .selectAll()
                 .where {
-                    (identityTable.server.eq(server.uuid))
+                    (identityTable.serverKey.eq(serverKey))
                         .and(runnerTable.instanceState.eq(instanceState))
                 }.map { identityTable.mapToIdentity(it, database) }
         }

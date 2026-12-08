@@ -1,7 +1,6 @@
 package io.arkitik.travako.operation.job.event
 
 import io.arkitik.radix.develop.operation.Operator
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.operation.job.event.operators.CleanupDoneJobEventsOperator
 import io.arkitik.travako.operation.job.event.operators.CleanupJobEventStatesForDownRunnersOperator
@@ -18,13 +17,13 @@ class JobEventDomainSdkImpl(
     jobEventStore: JobEventStore,
     travakoTransactionalExecutor: TravakoTransactionalExecutor,
 ) : JobEventDomainSdk {
-    override val cleanupDoneJobEvents: Operator<ServerDomain, Unit> =
+    override val cleanupDoneJobEvents: Operator<String, Unit> =
         CleanupDoneJobEventsOperator(
             runnerJobEventStateStore = runnerJobEventStateStore,
             jobEventStore = jobEventStore,
             travakoTransactionalExecutor = travakoTransactionalExecutor,
         )
-    override val cleanupJobEventStatesForDownRunners: Operator<ServerDomain, Unit> =
+    override val cleanupJobEventStatesForDownRunners: Operator<String, Unit> =
         CleanupJobEventStatesForDownRunnersOperator(
             runnerJobEventStateStore = runnerJobEventStateStore,
             travakoTransactionalExecutor = travakoTransactionalExecutor,

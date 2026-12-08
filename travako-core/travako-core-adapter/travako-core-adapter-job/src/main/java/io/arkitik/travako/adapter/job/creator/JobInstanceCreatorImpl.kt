@@ -4,9 +4,7 @@ import io.arkitik.radix.develop.store.creator.StoreIdentityCreator
 import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.job.TravakoJobInstance
-import io.arkitik.travako.entity.server.TravakoServer
 import io.arkitik.travako.store.job.creator.JobInstanceCreator
 import java.time.LocalDateTime
 import java.util.*
@@ -19,7 +17,7 @@ import java.util.*
 class JobInstanceCreatorImpl : JobInstanceCreator {
     private lateinit var jobKey: String
     private lateinit var jobClassName: String
-    private lateinit var server: ServerDomain
+    private lateinit var serverKey: String
     private lateinit var jobTrigger: String
     private lateinit var jobTriggerType: JobInstanceTriggerType
     private var nextExecutionTime: LocalDateTime? = null
@@ -38,8 +36,8 @@ class JobInstanceCreatorImpl : JobInstanceCreator {
         return this@JobInstanceCreatorImpl
     }
 
-    override fun ServerDomain.server(): JobInstanceCreator {
-        server = this
+    override fun String.serverKey(): JobInstanceCreator {
+        this@JobInstanceCreatorImpl.serverKey = this
         return this@JobInstanceCreatorImpl
     }
 
@@ -78,7 +76,7 @@ class JobInstanceCreatorImpl : JobInstanceCreator {
             jobKey = jobKey,
             jobStatus = jobStatus,
             uuid = uuid,
-            server = server as TravakoServer,
+            serverKey = serverKey,
             jobTrigger = jobTrigger,
             jobTriggerType = jobTriggerType,
             nextExecutionTime = nextExecutionTime,

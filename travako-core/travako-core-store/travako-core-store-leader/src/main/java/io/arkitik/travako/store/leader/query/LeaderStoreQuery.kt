@@ -3,7 +3,6 @@ package io.arkitik.travako.store.leader.query
 import io.arkitik.radix.develop.store.query.StoreQuery
 import io.arkitik.travako.core.domain.leader.LeaderDomain
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import java.time.LocalDateTime
 
 /**
@@ -13,15 +12,15 @@ import java.time.LocalDateTime
  */
 interface LeaderStoreQuery : StoreQuery<String, LeaderDomain> {
     fun findByServer(
-        server: ServerDomain,
+        serverKey: String,
     ): LeaderDomain?
 
     fun existsByServer(
-        server: ServerDomain,
+        serverKey: String,
     ): Boolean
 
     fun existsByServerAndRunnerAndBefore(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         beforeDate: LocalDateTime,
     ): Boolean

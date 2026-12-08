@@ -3,7 +3,6 @@ package io.arkitik.travako.store.job
 import io.arkitik.radix.develop.store.Store
 import io.arkitik.travako.core.domain.job.JobInstanceParamDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.store.job.creator.JobInstanceParamCreator
 import io.arkitik.travako.store.job.query.JobInstanceParamStoreQuery
 import io.arkitik.travako.store.job.updater.JobInstanceParamUpdater
@@ -23,6 +22,6 @@ interface JobInstanceParamStore : Store<String, JobInstanceParamDomain> {
     fun deleteAllParamsForJobsByLastRunningDateAndStatus(
         lastRunningTime: LocalDateTime,
         statuses: List<JobStatus>,
-        server: ServerDomain,
+        serverKey: String,
     )
 }

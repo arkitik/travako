@@ -4,7 +4,6 @@ import io.arkitik.radix.develop.identity.Identity
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import java.time.LocalDateTime
 
 /**
@@ -17,7 +16,7 @@ interface JobInstanceDomain : Identity<String> {
     val jobKey: String
     val jobClassName: String
 
-    val server: ServerDomain
+    val serverKey: String
 
     val jobStatus: JobStatus
 

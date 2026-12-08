@@ -4,7 +4,6 @@ import io.arkitik.radix.adapter.exposed.query.ExposedStoreQuery
 import io.arkitik.radix.develop.exposed.table.ensureInTransaction
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunnerTable
 import io.arkitik.travako.store.runner.query.SchedulerRunnerStoreQuery
 import org.jetbrains.exposed.v1.core.and
@@ -26,78 +25,78 @@ class SchedulerRunnerStoreQueryImpl(
     database = database
 ), SchedulerRunnerStoreQuery {
 
-    override fun findAllByServer(server: ServerDomain): List<SchedulerRunnerDomain> {
+    override fun findAllByServer(serverKey: String): List<SchedulerRunnerDomain> {
         return ensureInTransaction(database) {
             identityTable.selectAll()
                 .where {
-                    identityTable.server eq server.uuid
+                    identityTable.serverKey eq serverKey
                 }.map { identityTable.mapToIdentity(it, database) }
         }
     }
 
     override fun findAllByServerAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
     ): List<SchedulerRunnerDomain> {
         return ensureInTransaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server eq server.uuid) and
+                    (identityTable.serverKey eq serverKey) and
                             (identityTable.instanceState eq status)
                 }.map { identityTable.mapToIdentity(it, database) }
         }
     }
 
     override fun countByServerAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
     ): Long {
         return ensureInTransaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server eq server.uuid) and
+                    (identityTable.serverKey eq serverKey) and
                             (identityTable.instanceState eq status)
                 }.count()
         }
     }
 
     override fun findByServerAndRunnerKeyWithHost(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
     ): SchedulerRunnerDomain? =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server eq server.uuid) and
+                    (identityTable.serverKey eq serverKey) and
                             (identityTable.runnerKey eq runnerKey) and
                             (identityTable.runnerHost eq runnerHost)
                 }.map { identityTable.mapToIdentity(it, database) }.firstOrNull()
         }
 
     override fun existsServerAndRunnerByKeyWithHost(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
     ): Boolean =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server eq server.uuid) and
+                    (identityTable.serverKey eq serverKey) and
                             (identityTable.runnerKey eq runnerKey) and
                             (identityTable.runnerHost eq runnerHost)
                 }.exist()
         }
 
     override fun existsServerAndRunnerByKeyAndHostAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
         status: InstanceState,
     ): Boolean = transaction(database) {
         identityTable.selectAll()
             .where {
-                (identityTable.server eq server.uuid) and
+                (identityTable.serverKey eq serverKey) and
                         (identityTable.runnerKey eq runnerKey) and
                         (identityTable.runnerHost eq runnerHost) and
                         (identityTable.instanceState eq status)
@@ -105,13 +104,13 @@ class SchedulerRunnerStoreQueryImpl(
     }
 
     override fun findServerOldestRunnerByHeartbeatAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
     ): SchedulerRunnerDomain? =
         transaction(database) {
             identityTable.selectAll()
                 .where {
-                    (identityTable.server eq server.uuid) and
+                    (identityTable.serverKey eq serverKey) and
                             (identityTable.instanceState eq status)
                 }.orderBy(identityTable.lastHeartbeatTime)
                 .limit(1)

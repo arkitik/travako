@@ -74,11 +74,6 @@
         </dependency>
         <dependency>
             <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-core-sdk-server</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
             <artifactId>travako-core-sdk-job-event</artifactId>
             <version>${project.parent.version}</version>
         </dependency>

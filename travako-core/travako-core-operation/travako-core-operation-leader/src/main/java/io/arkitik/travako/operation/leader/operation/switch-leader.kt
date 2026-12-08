@@ -7,8 +7,6 @@ import io.arkitik.travako.operation.leader.roles.ServerNotRegisteredLeaderRole
 import io.arkitik.travako.sdk.domain.leader.LeaderDomainSdk
 import io.arkitik.travako.sdk.domain.leader.dto.LeaderDomainServerDto
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.leader.dto.LeaderRunnerKeyDto
 import io.arkitik.travako.sdk.leader.dto.LeaderServerKeyDto
 import io.arkitik.travako.store.leader.LeaderStore
@@ -22,16 +20,14 @@ import java.time.LocalDateTime
 class SwitchServerOperationProvider(
     private val leaderStore: LeaderStore,
     private val schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
-    private val serverDomainSdk: ServerDomainSdk,
     private val leaderDomainSdk: LeaderDomainSdk,
 ) {
     val switchLeader = operationBuilder<LeaderServerKeyDto, LeaderRunnerKeyDto> {
-        install(ServerNotRegisteredLeaderRole(leaderStore.storeQuery, serverDomainSdk))
+        install(ServerNotRegisteredLeaderRole(leaderStore.storeQuery))
         mainOperation {
             with(leaderStore) {
-                val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
-                val leader = leaderDomainSdk.fetchServerLeader.runOperation(LeaderDomainServerDto(server))
-                val schedulerRunner = schedulerRunnerDomainSdk.fetchOldestHeartbeatRunner.runOperation(server)
+                val leader = leaderDomainSdk.fetchServerLeader.runOperation(LeaderDomainServerDto(serverKey))
+                val schedulerRunner = schedulerRunnerDomainSdk.fetchOldestHeartbeatRunner.runOperation(serverKey)
                 storeUpdaterWithUpdate(leader.identityUpdater()) {
                     schedulerRunner.assignToRunner()
                     LocalDateTime.now().lastModifiedDate()

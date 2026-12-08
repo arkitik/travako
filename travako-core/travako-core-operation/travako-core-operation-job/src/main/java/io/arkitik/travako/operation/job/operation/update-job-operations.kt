@@ -9,8 +9,6 @@ import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.operation.job.roles.CheckJobRegisteredRole
 import io.arkitik.travako.sdk.domain.job.JobDomainSdk
 import io.arkitik.travako.sdk.domain.job.dto.JobDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.dto.JobKeyDto
 import io.arkitik.travako.sdk.job.dto.UpdateJobParamsDto
 import io.arkitik.travako.sdk.job.dto.UpdateJobTriggerDto
@@ -27,12 +25,11 @@ import io.arkitik.travako.store.job.JobInstanceStore
  */
 class UpdateJobOperationProvider(
     private val jobInstanceStore: JobInstanceStore,
-    private val serverDomainSdk: ServerDomainSdk,
     private val jobDomainSdk: JobDomainSdk,
     private val jobInstanceParamStore: JobInstanceParamStore,
     private val jobEventSdk: JobEventSdk,
 ) {
-    private val checkJobRegisteredRole = CheckJobRegisteredRole(jobInstanceStore.storeQuery, serverDomainSdk)
+    private val checkJobRegisteredRole = CheckJobRegisteredRole(jobInstanceStore.storeQuery)
 
     val updateJobTrigger =
         operationBuilder<UpdateJobTriggerDto, Unit> {
@@ -47,10 +44,9 @@ class UpdateJobOperationProvider(
             }
 
             mainOperation {
-                val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
                 with(jobInstanceStore) {
                     val jobInstance = jobDomainSdk.fetchJobInstance
-                        .runOperation(JobDomainDto(server, jobKey))
+                        .runOperation(JobDomainDto(serverKey, jobKey))
 
                     storeUpdater(jobInstance.identityUpdater()) {
                         jobTrigger.jobTrigger()
@@ -77,9 +73,8 @@ class UpdateJobOperationProvider(
             }
 
             mainOperation {
-                val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
                 val jobInstance = jobDomainSdk.fetchJobInstance
-                    .runOperation(JobDomainDto(server, jobKey))
+                    .runOperation(JobDomainDto(serverKey, jobKey))
                 with(jobInstanceParamStore) {
                     storeQuery.findAllByJobInstance(jobInstance).deleteAll()
                     with(jobInstanceParamStore) {

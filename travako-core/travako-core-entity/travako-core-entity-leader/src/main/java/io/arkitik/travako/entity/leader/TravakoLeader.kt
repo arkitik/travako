@@ -2,7 +2,6 @@ package io.arkitik.travako.entity.leader
 
 import io.arkitik.travako.core.domain.leader.LeaderDomain
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
-import io.arkitik.travako.entity.server.TravakoServer
 import java.time.LocalDateTime
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -24,7 +23,7 @@ import jakarta.persistence.UniqueConstraint
         UniqueConstraint(
             name = "travako_leader_server_unique",
             columnNames = [
-                "serverUuid"
+                "serverKey"
             ]
         )
     ]
@@ -38,13 +37,8 @@ data class TravakoLeader(
         name = "runnerUuid"
     )
     override var runner: TravakoSchedulerRunner,
-    @ManyToOne(optional = false)
-    @JoinColumn(
-        foreignKey = ForeignKey(name = "travako_leader_server_fk"),
-        updatable = false,
-        name = "serverUuid"
-    )
-    override val server: TravakoServer,
+    @Column(nullable = false, updatable = false)
+    override val serverKey: String,
     @Column(nullable = false)
     override var lastModifiedDate: LocalDateTime = LocalDateTime.now(),
     @Column(nullable = false, updatable = false)

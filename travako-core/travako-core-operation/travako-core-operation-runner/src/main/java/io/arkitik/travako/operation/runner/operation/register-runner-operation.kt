@@ -8,8 +8,6 @@ import io.arkitik.travako.core.domain.runner.embedded.InstanceState
 import io.arkitik.travako.operation.runner.roles.CheckUnRegisteredRole
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
 import io.arkitik.travako.sdk.domain.runner.dto.RunnerDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.runner.dto.RunnerKeyDto
 import io.arkitik.travako.store.runner.SchedulerRunnerStore
 import java.time.LocalDateTime
@@ -21,19 +19,17 @@ import java.time.LocalDateTime
  */
 class RegisterRunnerOperationProvider(
     private val schedulerRunnerStore: SchedulerRunnerStore,
-    private val serverDomainSdk: ServerDomainSdk,
     private val schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
 ) {
     val registerRunnerOperation = operationBuilder<RunnerKeyDto, Unit> {
-        install(CheckUnRegisteredRole(schedulerRunnerStore.storeQuery, serverDomainSdk))
+        install(CheckUnRegisteredRole(schedulerRunnerStore.storeQuery))
         mainOperation {
             with(schedulerRunnerStore) {
-                val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
                 val schedulerRunner = schedulerRunnerDomainSdk.fetchSchedulerRunner
                     .runCatching {
                         runOperation(
                             RunnerDomainDto(
-                                server = server,
+                                serverKey = serverKey,
                                 runnerKey = runnerKey,
                                 runnerHost = runnerHost
                             )
@@ -43,7 +39,7 @@ class RegisterRunnerOperationProvider(
                             runnerKey.runnerKey()
                             runnerHost.runnerHost()
                             InstanceState.UP.instanceState()
-                            server.server()
+                            serverKey.serverKey()
                         }
                     }
                 storeUpdater(schedulerRunner.identityUpdater()) {

@@ -8,8 +8,6 @@ import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.operation.job.roles.CheckJobRegisteredRole
 import io.arkitik.travako.sdk.domain.job.JobDomainSdk
 import io.arkitik.travako.sdk.domain.job.dto.JobDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.dto.JobKeyDto
 import io.arkitik.travako.sdk.job.event.JobEventSdk
 import io.arkitik.travako.sdk.job.event.dto.JobEventKeyDto
@@ -23,22 +21,20 @@ import java.time.LocalDateTime
  */
 class MarkJobAsDoneWaitingOperationProvider(
     private val jobInstanceStore: JobInstanceStore,
-    private val serverDomainSdk: ServerDomainSdk,
     private val jobDomainSdk: JobDomainSdk,
     private val jobEventSdk: JobEventSdk,
 ) {
-    private val checkJobRegisteredRole = CheckJobRegisteredRole(jobInstanceStore.storeQuery, serverDomainSdk)
+    private val checkJobRegisteredRole = CheckJobRegisteredRole(jobInstanceStore.storeQuery)
     val markJobAsDone = operationBuilder<JobKeyDto, Unit> {
         install {
             checkJobRegisteredRole.operateRole(this)
         }
 
         mainOperation {
-            val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
 
             with(jobInstanceStore) {
                 val jobInstance = jobDomainSdk.fetchJobInstance
-                    .runOperation(JobDomainDto(server, jobKey))
+                    .runOperation(JobDomainDto(serverKey, jobKey))
                 storeUpdater(jobInstance.identityUpdater()) {
                     JobStatus.DONE.jobStatus()
                     LocalDateTime.now().lastRunningTime()

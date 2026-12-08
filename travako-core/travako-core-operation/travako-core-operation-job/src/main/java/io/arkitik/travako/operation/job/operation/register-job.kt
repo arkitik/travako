@@ -9,8 +9,6 @@ import io.arkitik.radix.develop.store.storeUpdaterWithUpdate
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.operation.job.roles.CheckRegisteredJobRole
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.dto.CreateJobDto
 import io.arkitik.travako.sdk.job.dto.JobKeyDto
 import io.arkitik.travako.sdk.job.event.JobEventSdk
@@ -26,24 +24,19 @@ import io.arkitik.travako.store.job.JobInstanceStore
 class RegisterJobOperationProvider(
     private val jobInstanceStore: JobInstanceStore,
     private val jobInstanceParamStore: JobInstanceParamStore,
-    private val serverDomainSdk: ServerDomainSdk,
     private val jobEventSdk: JobEventSdk,
 ) {
     private val checkRegisteredJobRole = CheckRegisteredJobRole(
         jobInstanceStoreQuery = jobInstanceStore.storeQuery,
-        serverDomainSdk = serverDomainSdk
     )
     val registerJob = operationBuilder<CreateJobDto, Unit> {
         install {
             checkRegisteredJobRole.operateRole(JobKeyDto(serverKey = serverKey, jobKey = jobKey))
         }
         mainOperation {
-            val server = serverDomainSdk.fetchServer.runOperation(
-                ServerDomainDto(serverKey)
-            )
             with(jobInstanceStore) {
                 val oldJobInstanceDomain = storeQuery.findByServerAndJobKey(
-                    server = server,
+                    serverKey = serverKey,
                     jobKey = jobKey
                 )
                 if (oldJobInstanceDomain != null) {
@@ -75,7 +68,7 @@ class RegisterJobOperationProvider(
                         singleRun.singleRun()
                         jobClassName.jobClassName()
                         JobStatus.WAITING.jobStatus()
-                        server.server()
+                        serverKey.serverKey()
                         nextExecution.nextExecutionTime()
                         jobTrigger.jobTrigger()
                         (JobInstanceTriggerType.DURATION.takeIf { isDuration }

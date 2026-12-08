@@ -6,7 +6,6 @@ import io.arkitik.travako.adapter.exposed.job.event.creator.RunnerJobEventStateC
 import io.arkitik.travako.adapter.exposed.job.event.query.RunnerJobEventStateStoreQueryImpl
 import io.arkitik.travako.adapter.exposed.job.event.updater.RunnerJobEventStateUpdaterImpl
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.domain.job.event.RunnerJobEventStateDomain
 import io.arkitik.travako.entity.exposed.job.event.TravakoRunnerJobEventState
 import io.arkitik.travako.entity.exposed.job.event.TravakoRunnerJobEventStateTable
@@ -58,7 +57,7 @@ class RunnerJobEventStateStoreImpl(
         this[identityTable.jobEvent] = identity.map().jobEventUuid
     }
 
-    override fun deleteAllByServerAndEventIsProcessed(server: ServerDomain) {
+    override fun deleteAllByServerAndEventIsProcessed(serverKey: String) {
         ensureInTransaction(database) {
             val jobEventTable = identityTable.jobEventTable
             val jobInstanceTable = jobEventTable.jobInstanceTable
@@ -68,7 +67,7 @@ class RunnerJobEventStateStoreImpl(
                         .innerJoin(jobInstanceTable)
                         .select(stringLiteral("1"))
                         .where {
-                            jobInstanceTable.server.eq(server.uuid)
+                            jobInstanceTable.serverKey.eq(serverKey)
                                 .and(jobEventTable.processedFlag.eq(true))
                                 .and(identityTable.jobEvent.eq(jobEventTable.uuid))
                         }
@@ -78,7 +77,7 @@ class RunnerJobEventStateStoreImpl(
     }
 
     override fun deleteAllByServerAndRunnerStatus(
-        server: ServerDomain,
+        serverKey: String,
         runnerStatus: InstanceState,
     ) {
         ensureInTransaction(database) {
@@ -88,7 +87,7 @@ class RunnerJobEventStateStoreImpl(
                     runnerTable
                         .select(stringLiteral("1"))
                         .where {
-                            runnerTable.server.eq(server.uuid)
+                            runnerTable.serverKey.eq(serverKey)
                                 .and(identityTable.runner.eq(runnerTable.uuid))
                                 .and(runnerTable.instanceState.eq(runnerStatus))
                         }

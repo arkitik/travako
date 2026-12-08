@@ -13,9 +13,8 @@
     <artifactId>travako-core-domain-runner</artifactId>
     <dependencies>
         <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-core-domain-server</artifactId>
-            <version>${project.parent.version}</version>
+            <groupId>io.arkitik.radix</groupId>
+            <artifactId>radix-development-identity</artifactId>
         </dependency>
     </dependencies>
 

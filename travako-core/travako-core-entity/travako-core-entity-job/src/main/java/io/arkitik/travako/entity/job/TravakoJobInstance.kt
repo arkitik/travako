@@ -4,7 +4,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
-import io.arkitik.travako.entity.server.TravakoServer
 import jakarta.persistence.*
 import java.time.LocalDateTime
 
@@ -19,7 +18,7 @@ import java.time.LocalDateTime
         UniqueConstraint(
             name = "travako_job_instance_key_server_unique",
             columnNames = [
-                "jobKey", "serverUuid"
+                "jobKey", "serverKey"
             ]
         )
     ]
@@ -34,13 +33,8 @@ data class TravakoJobInstance(
     override var jobStatus: JobStatus,
     @Id
     override val uuid: String,
-    @ManyToOne(optional = false)
-    @JoinColumn(
-        foreignKey = ForeignKey(name = "travako_job_instance_server_fk"),
-        updatable = false,
-        name = "serverUuid"
-    )
-    override val server: TravakoServer,
+    @Column(nullable = false, updatable = false)
+    override val serverKey: String,
     @Column(nullable = false)
     override var jobTrigger: String,
     @Column(nullable = false)

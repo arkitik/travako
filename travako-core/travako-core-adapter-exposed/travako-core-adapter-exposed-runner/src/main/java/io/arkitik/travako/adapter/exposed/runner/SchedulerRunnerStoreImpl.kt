@@ -7,7 +7,6 @@ import io.arkitik.travako.adapter.exposed.runner.query.SchedulerRunnerStoreQuery
 import io.arkitik.travako.adapter.exposed.runner.updater.SchedulerRunnerUpdaterImpl
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunner
 import io.arkitik.travako.entity.exposed.runner.TravakoSchedulerRunnerTable
 import io.arkitik.travako.protocol.naming.strategy.TravakoExposedNamingStrategy
@@ -53,7 +52,7 @@ class SchedulerRunnerStoreImpl(
     override fun <K : Any> UpdateBuilder<K>.createEntity(identity: SchedulerRunnerDomain) {
         this[identityTable.runnerKey] = identity.runnerKey
         this[identityTable.runnerHost] = identity.runnerHost
-        this[identityTable.server] = identity.map().serverUuid
+        this[identityTable.serverKey] = identity.map().serverKey
         this[identityTable.instanceState] = identity.instanceState
         this[identityTable.lastHeartbeatTime] = identity.lastHeartbeatTime
     }
@@ -63,10 +62,10 @@ class SchedulerRunnerStoreImpl(
         this[identityTable.lastHeartbeatTime] = identity.lastHeartbeatTime
     }
 
-    override fun deleteAllByServerAndStatus(server: ServerDomain, status: InstanceState) {
+    override fun deleteAllByServerAndStatus(serverKey: String, status: InstanceState) {
         ensureInTransaction(database) {
             identityTable.deleteWhere {
-                (identityTable.server.eq(server.uuid))
+                (identityTable.serverKey.eq(serverKey))
                     .and(identityTable.instanceState.eq(status))
             }
         }

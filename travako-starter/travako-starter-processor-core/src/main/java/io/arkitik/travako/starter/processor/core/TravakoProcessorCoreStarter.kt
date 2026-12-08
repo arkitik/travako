@@ -4,7 +4,6 @@ import io.arkitik.travako.adapter.leader.LeaderPortContext
 import io.arkitik.travako.port.job.JobInstancePortContext
 import io.arkitik.travako.port.job.event.JobEventPortContext
 import io.arkitik.travako.port.runner.RunnerPortContext
-import io.arkitik.travako.port.server.ServerPortContext
 import io.arkitik.travako.sdk.job.JobInstanceSdk
 import io.arkitik.travako.starter.job.registry.JobInstancesRegistry
 import io.arkitik.travako.starter.job.source.TravakoJobInstanceProvider
@@ -28,7 +27,6 @@ import org.springframework.context.annotation.Import
     value = [
         RunnerPortContext::class,
         JobInstancePortContext::class,
-        ServerPortContext::class,
         LeaderPortContext::class,
         JobEventPortContext::class,
     ]

@@ -7,7 +7,6 @@ import io.arkitik.travako.adapter.runner.repository.TravakoSchedulerRunnerReposi
 import io.arkitik.travako.adapter.runner.updater.SchedulerRunnerUpdaterImpl
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
 import io.arkitik.travako.store.runner.SchedulerRunnerStore
 
@@ -30,7 +29,7 @@ class SchedulerRunnerStoreImpl(
     override fun SchedulerRunnerDomain.identityUpdater() =
         SchedulerRunnerUpdaterImpl(map())
 
-    override fun deleteAllByServerAndStatus(server: ServerDomain, status: InstanceState) {
-        travakoSchedulerRunnerRepository.deleteAllByServerAndInstanceState(server, status)
+    override fun deleteAllByServerAndStatus(serverKey: String, status: InstanceState) {
+        travakoSchedulerRunnerRepository.deleteAllByServerKeyAndInstanceState(serverKey, status)
     }
 }

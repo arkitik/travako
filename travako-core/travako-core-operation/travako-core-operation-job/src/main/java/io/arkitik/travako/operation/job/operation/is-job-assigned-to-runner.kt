@@ -4,8 +4,6 @@ import io.arkitik.radix.develop.operation.OperationRole
 import io.arkitik.radix.develop.operation.ext.runOperation
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
 import io.arkitik.travako.sdk.domain.runner.dto.RunnerDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.dto.JobServerRunnerKeyDto
 import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
 
@@ -17,20 +15,18 @@ import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
 class IsJobAssignedToRunnerRole(
     private val jobInstanceStoreQuery: JobInstanceStoreQuery,
     private val schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
-    private val serverDomainSdk: ServerDomainSdk,
 ) : OperationRole<JobServerRunnerKeyDto, Boolean> {
     override fun JobServerRunnerKeyDto.operateRole(): Boolean {
-        val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
         val schedulerRunner = schedulerRunnerDomainSdk.fetchSchedulerRunner
             .runOperation(
                 RunnerDomainDto(
-                    server = server,
+                    serverKey = serverKey,
                     runnerKey = runnerKey,
                     runnerHost = runnerHost
                 )
             )
         return jobInstanceStoreQuery.existsByServerAndAssignedToRunnerAndJobKey(
-            server = server,
+            serverKey = serverKey,
             runner = schedulerRunner,
             jobKey = jobKey
         )

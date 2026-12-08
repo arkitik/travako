@@ -1,6 +1,5 @@
 package io.arkitik.travako.sdk.domain.job.dto
 
-import io.arkitik.travako.core.domain.server.ServerDomain
 
 /**
  * Created By [*Ibrahim Al-Tamimi *](https://www.linkedin.com/in/iloom/)
@@ -8,6 +7,6 @@ import io.arkitik.travako.core.domain.server.ServerDomain
  * Project *travako* [arkitik.io](https://arkitik.io)
  */
 data class JobDomainDto(
-    val server: ServerDomain,
+    val serverKey: String,
     val jobKey: String,
 )

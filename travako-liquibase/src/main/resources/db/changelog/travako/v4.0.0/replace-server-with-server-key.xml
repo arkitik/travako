@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/replace-server-with-server-key.xml">
+
+    <!--
+        Travako v4.0.0: the server table has been removed, the server key is stored directly in the
+        job instance, scheduler runner and leader tables instead of a reference to the server table.
+
+        Every change set runs only while the old "server_uuid" column exists. Otherwise it is skipped
+        (onFail="CONTINUE") and evaluated again on the next update, so a database that already has the v4
+        schema is left untouched, and a wrong "travako.table-prefix" can be fixed and the update re-run.
+    -->
+
+    <!-- travako_job_instance -->
+    <changeSet id="v4.0.0-job-instance-add-server-key" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+            <not>
+                <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_key"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="${travako.table-prefix}travako_job_instance">
+            <column name="server_key" type="java.sql.Types.VARCHAR(255)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="${travako.table-prefix}travako_job_instance" columnName="server_key"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-job-instance-copy-server-key" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+        </preConditions>
+        <update tableName="${travako.table-prefix}travako_job_instance">
+            <column name="server_key"
+                    valueComputed="(SELECT s.server_key FROM ${travako.table-prefix}travako_server s WHERE s.uuid = ${travako.table-prefix}travako_job_instance.server_uuid)"/>
+        </update>
+        <rollback>
+            <!-- nothing to rollback, the column is dropped by the previous change set rollback -->
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-job-instance-server-key-not-null" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+        </preConditions>
+        <addNotNullConstraint tableName="${travako.table-prefix}travako_job_instance" columnName="server_key" columnDataType="java.sql.Types.VARCHAR(255)"/>
+        <rollback>
+            <dropNotNullConstraint tableName="${travako.table-prefix}travako_job_instance" columnName="server_key" columnDataType="java.sql.Types.VARCHAR(255)"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-job-instance-drop-server-fk" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+            <foreignKeyConstraintExists foreignKeyTableName="${travako.table-prefix}travako_job_instance" foreignKeyName="travako_job_instance_server_fk"/>
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="${travako.table-prefix}travako_job_instance" constraintName="travako_job_instance_server_fk"/>
+        <rollback>
+            <addForeignKeyConstraint baseTableName="${travako.table-prefix}travako_job_instance" baseColumnNames="server_uuid" constraintName="travako_job_instance_server_fk"
+                                     referencedTableName="${travako.table-prefix}travako_server" referencedColumnNames="uuid"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-job-instance-drop-server-uuid-unique" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+            <indexExists tableName="${travako.table-prefix}travako_job_instance" indexName="travako_job_instance_key_server_unique"/>
+        </preConditions>
+        <dropUniqueConstraint tableName="${travako.table-prefix}travako_job_instance" constraintName="travako_job_instance_key_server_unique"/>
+        <rollback>
+            <addUniqueConstraint tableName="${travako.table-prefix}travako_job_instance" columnNames="job_key, server_uuid" constraintName="travako_job_instance_key_server_unique"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-job-instance-add-server-key-unique" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+        </preConditions>
+        <addUniqueConstraint tableName="${travako.table-prefix}travako_job_instance" columnNames="job_key, server_key" constraintName="travako_job_instance_key_server_unique"/>
+        <rollback>
+            <dropUniqueConstraint tableName="${travako.table-prefix}travako_job_instance" constraintName="travako_job_instance_key_server_unique"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-job-instance-drop-server-uuid" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+        </preConditions>
+        <dropColumn tableName="${travako.table-prefix}travako_job_instance" columnName="server_uuid"/>
+        <!-- No rollback: the server reference cannot be restored once the column is dropped -->
+    </changeSet>
+
+    <!-- travako_scheduler_runner -->
+    <changeSet id="v4.0.0-scheduler-runner-add-server-key" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+            <not>
+                <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_key"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="${travako.table-prefix}travako_scheduler_runner">
+            <column name="server_key" type="java.sql.Types.VARCHAR(255)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_key"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-scheduler-runner-copy-server-key" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+        </preConditions>
+        <update tableName="${travako.table-prefix}travako_scheduler_runner">
+            <column name="server_key"
+                    valueComputed="(SELECT s.server_key FROM ${travako.table-prefix}travako_server s WHERE s.uuid = ${travako.table-prefix}travako_scheduler_runner.server_uuid)"/>
+        </update>
+        <rollback>
+            <!-- nothing to rollback, the column is dropped by the previous change set rollback -->
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-scheduler-runner-server-key-not-null" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+        </preConditions>
+        <addNotNullConstraint tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_key" columnDataType="java.sql.Types.VARCHAR(255)"/>
+        <rollback>
+            <dropNotNullConstraint tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_key" columnDataType="java.sql.Types.VARCHAR(255)"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-scheduler-runner-drop-server-fk" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+            <foreignKeyConstraintExists foreignKeyTableName="${travako.table-prefix}travako_scheduler_runner" foreignKeyName="travako_scheduler_runner_server_fk"/>
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="${travako.table-prefix}travako_scheduler_runner" constraintName="travako_scheduler_runner_server_fk"/>
+        <rollback>
+            <addForeignKeyConstraint baseTableName="${travako.table-prefix}travako_scheduler_runner" baseColumnNames="server_uuid" constraintName="travako_scheduler_runner_server_fk"
+                                     referencedTableName="${travako.table-prefix}travako_server" referencedColumnNames="uuid"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-scheduler-runner-drop-server-uuid-unique" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+            <indexExists tableName="${travako.table-prefix}travako_scheduler_runner" indexName="travako_scheduler_runner_key_server_unique"/>
+        </preConditions>
+        <dropUniqueConstraint tableName="${travako.table-prefix}travako_scheduler_runner" constraintName="travako_scheduler_runner_key_server_unique"/>
+        <rollback>
+            <addUniqueConstraint tableName="${travako.table-prefix}travako_scheduler_runner" columnNames="runner_key, server_uuid, runner_host" constraintName="travako_scheduler_runner_key_server_unique"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-scheduler-runner-add-server-key-unique" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+        </preConditions>
+        <addUniqueConstraint tableName="${travako.table-prefix}travako_scheduler_runner" columnNames="runner_key, server_key, runner_host" constraintName="travako_scheduler_runner_key_server_unique"/>
+        <rollback>
+            <dropUniqueConstraint tableName="${travako.table-prefix}travako_scheduler_runner" constraintName="travako_scheduler_runner_key_server_unique"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-scheduler-runner-drop-server-uuid" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+        </preConditions>
+        <dropColumn tableName="${travako.table-prefix}travako_scheduler_runner" columnName="server_uuid"/>
+        <!-- No rollback: the server reference cannot be restored once the column is dropped -->
+    </changeSet>
+
+    <!-- travako_leader -->
+    <changeSet id="v4.0.0-leader-add-server-key" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+            <not>
+                <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_key"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="${travako.table-prefix}travako_leader">
+            <column name="server_key" type="java.sql.Types.VARCHAR(255)"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="${travako.table-prefix}travako_leader" columnName="server_key"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-leader-copy-server-key" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+        </preConditions>
+        <update tableName="${travako.table-prefix}travako_leader">
+            <column name="server_key"
+                    valueComputed="(SELECT s.server_key FROM ${travako.table-prefix}travako_server s WHERE s.uuid = ${travako.table-prefix}travako_leader.server_uuid)"/>
+        </update>
+        <rollback>
+            <!-- nothing to rollback, the column is dropped by the previous change set rollback -->
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-leader-server-key-not-null" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+        </preConditions>
+        <addNotNullConstraint tableName="${travako.table-prefix}travako_leader" columnName="server_key" columnDataType="java.sql.Types.VARCHAR(255)"/>
+        <rollback>
+            <dropNotNullConstraint tableName="${travako.table-prefix}travako_leader" columnName="server_key" columnDataType="java.sql.Types.VARCHAR(255)"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-leader-drop-server-fk" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+            <foreignKeyConstraintExists foreignKeyTableName="${travako.table-prefix}travako_leader" foreignKeyName="travako_leader_server_fk"/>
+        </preConditions>
+        <dropForeignKeyConstraint baseTableName="${travako.table-prefix}travako_leader" constraintName="travako_leader_server_fk"/>
+        <rollback>
+            <addForeignKeyConstraint baseTableName="${travako.table-prefix}travako_leader" baseColumnNames="server_uuid" constraintName="travako_leader_server_fk"
+                                     referencedTableName="${travako.table-prefix}travako_server" referencedColumnNames="uuid"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-leader-drop-server-uuid-unique" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+            <indexExists tableName="${travako.table-prefix}travako_leader" indexName="travako_leader_server_unique"/>
+        </preConditions>
+        <dropUniqueConstraint tableName="${travako.table-prefix}travako_leader" constraintName="travako_leader_server_unique"/>
+        <rollback>
+            <addUniqueConstraint tableName="${travako.table-prefix}travako_leader" columnNames="server_uuid" constraintName="travako_leader_server_unique"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-leader-add-server-key-unique" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+        </preConditions>
+        <addUniqueConstraint tableName="${travako.table-prefix}travako_leader" columnNames="server_key" constraintName="travako_leader_server_unique"/>
+        <rollback>
+            <dropUniqueConstraint tableName="${travako.table-prefix}travako_leader" constraintName="travako_leader_server_unique"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="v4.0.0-leader-drop-server-uuid" author="travako">
+        <preConditions onFail="CONTINUE">
+            <columnExists tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+        </preConditions>
+        <dropColumn tableName="${travako.table-prefix}travako_leader" columnName="server_uuid"/>
+        <!-- No rollback: the server reference cannot be restored once the column is dropped -->
+    </changeSet>
+
+    <!-- travako_server -->
+    <changeSet id="v4.0.0-drop-server-table" author="travako">
+        <preConditions onFail="CONTINUE">
+            <tableExists tableName="${travako.table-prefix}travako_server"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_server"/>
+        <!-- No rollback: the server table is not used anymore -->
+    </changeSet>
+
+</databaseChangeLog>

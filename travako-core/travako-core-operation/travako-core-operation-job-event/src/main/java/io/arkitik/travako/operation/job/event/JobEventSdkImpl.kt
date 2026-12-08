@@ -7,7 +7,6 @@ import io.arkitik.travako.operation.job.event.operation.PendingEventsForRunnerOp
 import io.arkitik.travako.operation.job.event.roles.EventIsProcessedForRunnerRole
 import io.arkitik.travako.sdk.domain.job.JobDomainSdk
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.sdk.job.event.JobEventSdk
 import io.arkitik.travako.store.job.event.JobEventStore
 import io.arkitik.travako.store.job.event.RunnerJobEventStateStore
@@ -22,14 +21,12 @@ class JobEventSdkImpl(
     runnerJobEventStateStore: RunnerJobEventStateStore,
     jobDomainSdk: JobDomainSdk,
     schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
-    serverDomainSdk: ServerDomainSdk,
 ) : JobEventSdk {
     override val insertRestartJobEvent =
         InsertJobEventOperationProvider(
             jobEventType = JobEventType.RESTART,
             jobDomainSdk = jobDomainSdk,
             jobEventStore = jobEventStore,
-            serverDomainSdk = serverDomainSdk
         ).insertJobEvent
 
     override val insertRecoverJobEvent =
@@ -37,7 +34,6 @@ class JobEventSdkImpl(
             jobEventType = JobEventType.RECOVER,
             jobDomainSdk = jobDomainSdk,
             jobEventStore = jobEventStore,
-            serverDomainSdk = serverDomainSdk
         ).insertJobEvent
 
     override val insertRegisterJobEvent =
@@ -45,7 +41,6 @@ class JobEventSdkImpl(
             jobEventType = JobEventType.REGISTER,
             jobDomainSdk = jobDomainSdk,
             jobEventStore = jobEventStore,
-            serverDomainSdk = serverDomainSdk
         ).insertJobEvent
 
     override val insertDeleteJobEvent =
@@ -53,7 +48,6 @@ class JobEventSdkImpl(
             jobEventType = JobEventType.DELETE,
             jobDomainSdk = jobDomainSdk,
             jobEventStore = jobEventStore,
-            serverDomainSdk = serverDomainSdk
         ).insertJobEvent
 
     override val markEventProcessedForRunner =
@@ -61,7 +55,6 @@ class JobEventSdkImpl(
             jobEventStore = jobEventStore,
             runnerJobEventStateStore = runnerJobEventStateStore,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
-            serverDomainSdk = serverDomainSdk
         ).markEventProcessedForRunner
 
     override val pendingEventsForRunner =
@@ -69,7 +62,6 @@ class JobEventSdkImpl(
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
             jobEventStoreQuery = jobEventStore.storeQuery,
             runnerJobEventStateStoreQuery = runnerJobEventStateStore.storeQuery,
-            serverDomainSdk = serverDomainSdk
         ).pendingEventsForRunner
 
     override val eventIsProcessedForRunner =
@@ -77,6 +69,5 @@ class JobEventSdkImpl(
             jobEventStoreQuery = jobEventStore.storeQuery,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
             runnerJobEventStateStoreQuery = runnerJobEventStateStore.storeQuery,
-            serverDomainSdk = serverDomainSdk
         )
 }

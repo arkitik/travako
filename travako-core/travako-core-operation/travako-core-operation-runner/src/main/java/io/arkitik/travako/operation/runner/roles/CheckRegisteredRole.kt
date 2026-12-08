@@ -1,11 +1,8 @@
 package io.arkitik.travako.operation.runner.roles
 
 import io.arkitik.radix.develop.operation.OperationRole
-import io.arkitik.radix.develop.operation.ext.runOperation
 import io.arkitik.radix.develop.shared.ext.unprocessableEntity
 import io.arkitik.travako.operation.runner.errors.RunnerErrors
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.runner.dto.RunnerKeyDto
 import io.arkitik.travako.store.runner.query.SchedulerRunnerStoreQuery
 
@@ -16,12 +13,10 @@ import io.arkitik.travako.store.runner.query.SchedulerRunnerStoreQuery
  */
 class CheckRegisteredRole(
     private val schedulerRunnerStoreQuery: SchedulerRunnerStoreQuery,
-    private val serverDomainSdk: ServerDomainSdk,
 ) : OperationRole<RunnerKeyDto, Unit> {
     override fun RunnerKeyDto.operateRole() {
-        val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
         schedulerRunnerStoreQuery.existsServerAndRunnerByKeyWithHost(
-            server = server,
+            serverKey = serverKey,
             runnerKey = runnerKey,
             runnerHost = runnerHost
         ).takeIf { !it }?.also {

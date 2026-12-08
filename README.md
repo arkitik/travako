@@ -108,6 +108,40 @@ arkitik:
         driver-class-name: ${database_driverClass:com.mysql.cj.jdbc.Driver}
 ```
 
+## Upgrading to v4
+
+Travako v4 removes the `travako_server` table: the `travako_job_instance`, `travako_scheduler_runner` and
+`travako_leader` tables store the configured `arkitik.travako.config.server-key` in a `server_key` column instead of
+the `server_uuid` reference. Existing databases must be migrated **before** starting v4 using the Liquibase
+changelog shipped in `travako-liquibase`:
+
+```xml
+<dependency>
+    <groupId>io.arkitik.travako</groupId>
+    <artifactId>travako-liquibase</artifactId>
+    <version>${arkitik.travako.version}</version>
+</dependency>
+```
+
+Include it from your Liquibase master changelog:
+
+```xml
+<include file="db/changelog/travako/travako-changelog-master.xml"/>
+```
+
+If you configured `arkitik.travako.naming-strategy.prefix`, pass the same prefix followed by `_` as the
+`travako.table-prefix` changelog parameter:
+
+```yaml
+spring:
+  liquibase:
+    parameters:
+      travako.table-prefix: myapp_
+```
+
+The migration only runs on databases that still have the v3 schema (`server_uuid` columns), so it is safe to keep
+the include for new installations.
+
 ### TODO:
 
 > Add more details about how to use _**travako**_ service.

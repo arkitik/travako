@@ -6,8 +6,6 @@ import io.arkitik.radix.develop.shared.ext.resourceNotFound
 import io.arkitik.radix.develop.store.storeUpdaterWithUpdate
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.operation.job.errors.JobErrors
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.dto.JobKeyDto
 import io.arkitik.travako.sdk.job.event.JobEventSdk
 import io.arkitik.travako.sdk.job.event.dto.JobEventKeyDto
@@ -20,16 +18,13 @@ import io.arkitik.travako.store.job.JobInstanceStore
  */
 internal class UnregisterJobOperation(
     private val jobInstanceStore: JobInstanceStore,
-    private val serverDomainSdk: ServerDomainSdk,
     private val jobEventSdk: JobEventSdk,
     private val jobInstanceParamStore: JobInstanceParamStore,
 ) : Operation<JobKeyDto, Unit> {
     override fun JobKeyDto.operate() {
-        val server = serverDomainSdk.fetchServer
-            .runOperation(ServerDomainDto(serverKey))
         val jobInstance = with(jobInstanceStore) {
             val jobInstanceDomain = storeQuery.findByServerAndJobKey(
-                server = server,
+                serverKey = serverKey,
                 jobKey = jobKey
             ).resourceNotFound(JobErrors.JOB_IS_NOT_REGISTERED)
             storeUpdaterWithUpdate(jobInstanceDomain.identityUpdater()) {

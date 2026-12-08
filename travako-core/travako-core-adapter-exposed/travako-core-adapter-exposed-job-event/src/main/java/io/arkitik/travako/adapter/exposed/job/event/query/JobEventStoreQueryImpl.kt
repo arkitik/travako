@@ -1,7 +1,6 @@
 package io.arkitik.travako.adapter.exposed.job.event.query
 
 import io.arkitik.radix.adapter.exposed.query.ExposedStoreQuery
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.domain.job.event.JobEventDomain
 import io.arkitik.travako.entity.exposed.job.event.TravakoJobEventTable
 import io.arkitik.travako.store.job.event.query.JobEventStoreQuery
@@ -23,14 +22,14 @@ class JobEventStoreQueryImpl(
     identityTable = identityTable,
     database = database
 ), JobEventStoreQuery {
-    override fun findAllPendingEventsForServer(server: ServerDomain): List<JobEventDomain> =
+    override fun findAllPendingEventsForServer(serverKey: String): List<JobEventDomain> =
         transaction(database) {
             val jobInstanceTable = identityTable.jobInstanceTable
             identityTable
                 .innerJoin(jobInstanceTable)
                 .selectAll()
                 .where {
-                    (jobInstanceTable.server eq server.uuid)
+                    (jobInstanceTable.serverKey eq serverKey)
                         .and(identityTable.processedFlag eq false)
                 }.orderBy(identityTable.creationDate)
                 .map {

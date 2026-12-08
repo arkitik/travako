@@ -17,6 +17,5 @@
         <module>travako-core-sdk-job-event</module>
         <module>travako-core-sdk-runner</module>
         <module>travako-core-sdk-leader</module>
-        <module>travako-core-sdk-server</module>
     </modules>
 </project>

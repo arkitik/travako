@@ -3,7 +3,6 @@ package io.arkitik.travako.operation.runner
 import io.arkitik.radix.develop.operation.Operation
 import io.arkitik.radix.develop.operation.Operator
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.operation.runner.operation.FetchOldestHeartbeatRunnerOperationProvider
 import io.arkitik.travako.operation.runner.operation.FetchSchedulerRunnerOperationProvider
@@ -40,13 +39,13 @@ class SchedulerRunnerDomainSdkImpl(
             travakoTransactionalExecutor = travakoTransactionalExecutor,
         ).fetchOldestHeartbeatRunner
 
-    override val fetchServerSchedulerRunningRunners: Operation<ServerDomain, List<SchedulerRunnerDomain>> =
+    override val fetchServerSchedulerRunningRunners: Operation<String, List<SchedulerRunnerDomain>> =
         runningRunnersOperationProvider.fetchServerSchedulerRunningRunners
 
-    override val countServerSchedulerRunningRunners: Operation<ServerDomain, Long> =
+    override val countServerSchedulerRunningRunners: Operation<String, Long> =
         runningRunnersOperationProvider.countServerSchedulerRunningRunners
 
-    override val cleanupDownRunners: Operator<ServerDomain, Unit> =
+    override val cleanupDownRunners: Operator<String, Unit> =
         CleanupDownRunnersOperator(
             schedulerRunnerStore = schedulerRunnerStore
         )

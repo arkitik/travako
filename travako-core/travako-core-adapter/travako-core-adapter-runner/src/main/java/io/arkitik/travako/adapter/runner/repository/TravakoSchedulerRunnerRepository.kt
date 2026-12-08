@@ -2,9 +2,7 @@ package io.arkitik.travako.adapter.runner.repository
 
 import io.arkitik.radix.adapter.shared.repository.RadixRepository
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
-import io.arkitik.travako.entity.server.TravakoServer
 
 /**
  * Created By [*Ibrahim Al-Tamimi *](https://www.linkedin.com/in/iloom/)
@@ -12,46 +10,46 @@ import io.arkitik.travako.entity.server.TravakoServer
  * Project *travako* [arkitik.io](https://arkitik.io)
  */
 interface TravakoSchedulerRunnerRepository : RadixRepository<String, TravakoSchedulerRunner> {
-    fun findByServerAndRunnerKeyAndRunnerHost(
-        server: TravakoServer,
+    fun findByServerKeyAndRunnerKeyAndRunnerHost(
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
     ): TravakoSchedulerRunner?
 
-    fun existsByServerAndRunnerKeyAndRunnerHost(
-        server: TravakoServer,
+    fun existsByServerKeyAndRunnerKeyAndRunnerHost(
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
     ): Boolean
 
-    fun existsByServerAndRunnerKeyAndRunnerHostAndInstanceState(
-        server: TravakoServer,
+    fun existsByServerKeyAndRunnerKeyAndRunnerHostAndInstanceState(
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
         instanceState: InstanceState,
     ): Boolean
 
-    fun findTopByServerAndInstanceStateOrderByLastHeartbeatTimeAsc(
-        server: TravakoServer,
+    fun findTopByServerKeyAndInstanceStateOrderByLastHeartbeatTimeAsc(
+        serverKey: String,
         instanceState: InstanceState,
     ): TravakoSchedulerRunner?
 
-    fun findAllByServer(
-        server: TravakoServer,
+    fun findAllByServerKey(
+        serverKey: String,
     ): List<TravakoSchedulerRunner>
 
-    fun findAllByServerAndInstanceState(
-        server: ServerDomain,
+    fun findAllByServerKeyAndInstanceState(
+        serverKey: String,
         instanceState: InstanceState,
     ): List<TravakoSchedulerRunner>
 
-    fun countByServerAndInstanceState(
-        server: ServerDomain,
+    fun countByServerKeyAndInstanceState(
+        serverKey: String,
         instanceState: InstanceState,
     ): Long
 
-    fun deleteAllByServerAndInstanceState(
-        server: ServerDomain,
+    fun deleteAllByServerKeyAndInstanceState(
+        serverKey: String,
         instanceState: InstanceState,
     )
 }

@@ -2,7 +2,6 @@ package io.arkitik.travako.core.domain.leader
 
 import io.arkitik.radix.develop.identity.Identity
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import java.time.LocalDateTime
 
 /**
@@ -17,7 +16,7 @@ import java.time.LocalDateTime
  */
 interface LeaderDomain : Identity<String> {
     override val uuid: String
-    val server: ServerDomain
+    val serverKey: String
     val runner: SchedulerRunnerDomain
     val lastModifiedDate: LocalDateTime
 }

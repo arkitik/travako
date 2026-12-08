@@ -34,11 +34,6 @@
         </dependency>
         <dependency>
             <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-core-port-jpa-server</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
             <artifactId>travako-core-port-jpa-leader</artifactId>
             <version>${project.parent.version}</version>
         </dependency>

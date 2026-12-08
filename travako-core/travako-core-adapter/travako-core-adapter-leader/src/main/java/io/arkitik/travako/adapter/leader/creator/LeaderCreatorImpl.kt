@@ -3,10 +3,8 @@ package io.arkitik.travako.adapter.leader.creator
 import io.arkitik.radix.develop.store.creator.StoreIdentityCreator
 import io.arkitik.travako.core.domain.leader.LeaderDomain
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.leader.TravakoLeader
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
-import io.arkitik.travako.entity.server.TravakoServer
 import io.arkitik.travako.store.leader.creator.LeaderCreator
 import java.util.*
 
@@ -16,12 +14,12 @@ import java.util.*
  * Project *travako* [arkitik.io](https://arkitik.io)
  */
 class LeaderCreatorImpl : LeaderCreator {
-    private lateinit var server: ServerDomain
+    private lateinit var serverKey: String
     private lateinit var runner: SchedulerRunnerDomain
     private var uuid: String = UUID.randomUUID().toString().replace("-", "")
 
-    override fun ServerDomain.server(): LeaderCreator {
-        server = this
+    override fun String.serverKey(): LeaderCreator {
+        this@LeaderCreatorImpl.serverKey = this
         return this@LeaderCreatorImpl
     }
 
@@ -38,7 +36,7 @@ class LeaderCreatorImpl : LeaderCreator {
     override fun create(): LeaderDomain {
         return TravakoLeader(
             uuid = uuid,
-            server = server as TravakoServer,
+            serverKey = serverKey,
             runner = runner as TravakoSchedulerRunner
         )
     }

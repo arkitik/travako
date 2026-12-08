@@ -1,7 +1,6 @@
 package io.arkitik.travako.operation.job.event.operators
 
 import io.arkitik.radix.develop.operation.Operator
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.function.transaction.runUnitTransaction
 import io.arkitik.travako.store.job.event.JobEventStore
@@ -15,8 +14,8 @@ internal class CleanupDoneJobEventsOperator(
     private val runnerJobEventStateStore: RunnerJobEventStateStore,
     private val jobEventStore: JobEventStore,
     private val travakoTransactionalExecutor: TravakoTransactionalExecutor,
-) : Operator<ServerDomain, Unit> {
-    override fun ServerDomain.operate(response: Unit) {
+) : Operator<String, Unit> {
+    override fun String.operate(response: Unit) {
         travakoTransactionalExecutor.runUnitTransaction {
             runnerJobEventStateStore.deleteAllByServerAndEventIsProcessed(this)
             jobEventStore.deleteAllByServerAndProcessed(this)

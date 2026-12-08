@@ -24,6 +24,13 @@ interface JobInstanceSdk {
 
     val markJobAsRunning: Operation<UpdateJobRequest, Unit>
 
+    /**
+     * Marks the job as running only if it is registered and assigned to the given runner.
+     *
+     * @return true if the job has been marked as running, false if it is not assigned to the runner
+     */
+    val markAssignedJobAsRunning: Operation<JobServerRunnerKeyDto, Boolean>
+
     val assignJobsToRunner: Operation<AssignJobsToRunnerDto, Unit>
 
     val assignedRunnerJobs: Operation<JobRunnerKeyDto, AssignedJobsToRunnerDto>

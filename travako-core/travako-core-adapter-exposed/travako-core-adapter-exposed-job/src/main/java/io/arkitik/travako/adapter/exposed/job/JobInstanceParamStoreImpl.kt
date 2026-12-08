@@ -7,7 +7,6 @@ import io.arkitik.travako.adapter.exposed.job.query.JobInstanceParamStoreQueryIm
 import io.arkitik.travako.adapter.exposed.job.updater.JobInstanceParamUpdaterImpl
 import io.arkitik.travako.core.domain.job.JobInstanceParamDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.exposed.job.TravakoJobInstanceParam
 import io.arkitik.travako.entity.exposed.job.TravakoJobInstanceParamTable
 import io.arkitik.travako.protocol.naming.strategy.TravakoExposedNamingStrategy
@@ -64,7 +63,7 @@ class JobInstanceParamStoreImpl(
     override fun deleteAllParamsForJobsByLastRunningDateAndStatus(
         lastRunningTime: LocalDateTime,
         statuses: List<JobStatus>,
-        server: ServerDomain,
+        serverKey: String,
     ) {
         ensureInTransaction(database) {
             val jobInstanceTable = identityTable.jobInstanceTable
@@ -75,7 +74,7 @@ class JobInstanceParamStoreImpl(
                             .select(stringLiteral("1"))
                             .where {
                                 (jobInstanceTable.uuid.eq(identityTable.job))
-                                    .and(jobInstanceTable.server.eq(server.uuid))
+                                    .and(jobInstanceTable.serverKey.eq(serverKey))
                                     .and(jobInstanceTable.lastRunningTime.lessEq(lastRunningTime))
                                     .and(OrOp(statuses.map { jobInstanceTable.jobStatus eq it }))
                             }

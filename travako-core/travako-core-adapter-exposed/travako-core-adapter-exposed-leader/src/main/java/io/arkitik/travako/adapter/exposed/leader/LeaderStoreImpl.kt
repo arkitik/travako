@@ -45,7 +45,7 @@ class LeaderStoreImpl(
         LeaderUpdaterImpl(map())
 
     override fun <K : Any> UpdateBuilder<K>.createEntity(identity: LeaderDomain) {
-        this[identityTable.server] = identity.map().serverUuid
+        this[identityTable.serverKey] = identity.map().serverKey
         this[identityTable.runner] = identity.map().runnerUuid
         this[identityTable.lastModifiedDate] = identity.lastModifiedDate
     }

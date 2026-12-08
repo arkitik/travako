@@ -1,6 +1,5 @@
 package io.arkitik.travako.sdk.domain.job.dto
 
-import io.arkitik.travako.core.domain.server.ServerDomain
 import java.time.LocalDate
 
 /**
@@ -9,5 +8,5 @@ import java.time.LocalDate
  **/
 data class JobCleanupDto(
     val beforeDate: LocalDate,
-    val server: ServerDomain,
+    val serverKey: String,
 )

@@ -7,7 +7,6 @@ import io.arkitik.travako.adapter.job.repository.TravakoJobInstanceParamReposito
 import io.arkitik.travako.adapter.job.updater.JobInstanceParamUpdaterImpl
 import io.arkitik.travako.core.domain.job.JobInstanceParamDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.job.TravakoJobInstanceParam
 import io.arkitik.travako.store.job.JobInstanceParamStore
 import io.arkitik.travako.store.job.creator.JobInstanceParamCreator
@@ -38,12 +37,12 @@ class JobInstanceParamStoreImpl(
     override fun deleteAllParamsForJobsByLastRunningDateAndStatus(
         lastRunningTime: LocalDateTime,
         statuses: List<JobStatus>,
-        server: ServerDomain,
+        serverKey: String,
     ) {
-        travakoJobInstanceParamRepository.deleteAllByJobLastRunningTimeBeforeAndJobJobStatusInAndJobServer(
+        travakoJobInstanceParamRepository.deleteAllByJobLastRunningTimeBeforeAndJobJobStatusInAndJobServerKey(
             lastRunningTimeBefore = lastRunningTime,
             jobStatuses = statuses,
-            server = server
+            serverKey = serverKey
         )
     }
 }

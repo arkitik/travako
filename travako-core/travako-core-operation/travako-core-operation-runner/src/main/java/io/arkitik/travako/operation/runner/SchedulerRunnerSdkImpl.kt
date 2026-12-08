@@ -8,7 +8,6 @@ import io.arkitik.travako.operation.runner.operation.RunnerDetailsOperationProvi
 import io.arkitik.travako.operation.runner.operation.ServerRunnersOperationProvider
 import io.arkitik.travako.sdk.domain.leader.LeaderDomainSdk
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.sdk.runner.SchedulerRunnerSdk
 import io.arkitik.travako.store.runner.SchedulerRunnerStore
 
@@ -19,34 +18,29 @@ import io.arkitik.travako.store.runner.SchedulerRunnerStore
  */
 class SchedulerRunnerSdkImpl(
     schedulerRunnerStore: SchedulerRunnerStore,
-    serverDomainSdk: ServerDomainSdk,
     leaderDomainSdk: LeaderDomainSdk,
     schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
 ) : SchedulerRunnerSdk {
 
     override val registerRunner = RegisterRunnerOperationProvider(
         schedulerRunnerStore = schedulerRunnerStore,
-        serverDomainSdk = serverDomainSdk,
         schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
     ).registerRunnerOperation
 
     override val logRunnerHeartbeat = LogRunnerHeartbeatOperationProvider(
         schedulerRunnerStore = schedulerRunnerStore,
-        serverDomainSdk = serverDomainSdk,
         schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
     ).logRunnerHeartbeatOperation
 
     override val markRunnerAsDown =
         ChangeRunnerStateToDownOperationProvider(
             schedulerRunnerStore = schedulerRunnerStore,
-            serverDomainSdk = serverDomainSdk,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
         ).changeRunnerToDownState
 
     override val markRunnerAsUp =
         ChangeRunnerStateToUpOperationProvider(
             schedulerRunnerStore = schedulerRunnerStore,
-            serverDomainSdk = serverDomainSdk,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
         ).changeRunnerStateToUp
 
@@ -54,19 +48,16 @@ class SchedulerRunnerSdkImpl(
         ServerRunnersOperationProvider(
             schedulerRunnerStoreQuery = schedulerRunnerStore.storeQuery,
             leaderDomainSdk = leaderDomainSdk,
-            serverDomainSdk = serverDomainSdk,
         ).serverRunners
 
     override val allRunningServerRunners =
         ServerRunnersOperationProvider(
             schedulerRunnerStoreQuery = schedulerRunnerStore.storeQuery,
             leaderDomainSdk = leaderDomainSdk,
-            serverDomainSdk = serverDomainSdk,
         ).allRunningServerRunners
 
     override val runnerDetails = RunnerDetailsOperationProvider(
         leaderDomainSdk = leaderDomainSdk,
-        serverDomainSdk = serverDomainSdk,
         schedulerRunnerDomainSdk = schedulerRunnerDomainSdk
     ).runnerDetails
 }

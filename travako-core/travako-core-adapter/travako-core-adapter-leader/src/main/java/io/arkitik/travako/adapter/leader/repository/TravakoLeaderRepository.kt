@@ -3,7 +3,6 @@ package io.arkitik.travako.adapter.leader.repository
 import io.arkitik.radix.adapter.shared.repository.RadixRepository
 import io.arkitik.travako.entity.leader.TravakoLeader
 import io.arkitik.travako.entity.runner.TravakoSchedulerRunner
-import io.arkitik.travako.entity.server.TravakoServer
 import java.time.LocalDateTime
 
 /**
@@ -12,11 +11,11 @@ import java.time.LocalDateTime
  * Project *travako* [arkitik.io](https://arkitik.io)
  */
 interface TravakoLeaderRepository : RadixRepository<String, TravakoLeader> {
-    fun findByServer(server: TravakoServer): TravakoLeader?
-    fun existsByServer(server: TravakoServer): Boolean
+    fun findByServerKey(serverKey: String): TravakoLeader?
+    fun existsByServerKey(serverKey: String): Boolean
 
-    fun existsByServerAndRunnerAndLastModifiedDateBefore(
-        server: TravakoServer,
+    fun existsByServerKeyAndRunnerAndLastModifiedDateBefore(
+        serverKey: String,
         runner: TravakoSchedulerRunner,
         lastModifiedDate: LocalDateTime,
     ): Boolean

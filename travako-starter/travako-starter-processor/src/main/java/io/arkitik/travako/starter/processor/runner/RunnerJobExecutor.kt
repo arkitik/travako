@@ -1,6 +1,5 @@
 package io.arkitik.travako.starter.processor.runner
 
-import io.arkitik.radix.develop.operation.ext.operateRole
 import io.arkitik.radix.develop.operation.ext.runOperation
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.function.transaction.runUnitTransaction
@@ -35,17 +34,8 @@ class RunnerJobExecutor(
     }
 
     fun executeJob(jobDetails: JobDetails, trigger: Trigger, travakoJob: StatefulTravakoJob) {
-        jobInstanceSdk.isJobAssignedToRunner
-            .operateRole(
-                request = JobServerRunnerKeyDto(
-                    serverKey = travakoConfig.serverKey,
-                    runnerKey = travakoRunnerConfig.key,
-                    runnerHost = travakoRunnerConfig.host,
-                    jobKey = jobDetails.jobKey
-                )
-            ).takeIf { it }?.also {
-                jobDetails.markAsRunning(null)
-
+        jobDetails.markAsRunningIfAssigned()
+            .takeIf { it }?.also {
                 logger.trace("Start job execution. [key: {}, params: {}]", jobDetails.jobKey, jobDetails.params)
                 runCatching {
                     travakoJob.executeJob(
@@ -92,19 +82,17 @@ class RunnerJobExecutor(
             }
     }
 
-    private fun JobDetails.markAsRunning(nextExecution: LocalDateTime?) {
-        travakoTransactionalExecutor.runUnitTransaction {
-            jobInstanceSdk.markJobAsRunning.runOperation(
-                UpdateJobRequest(
-                    jobKey = JobKeyDto(
-                        serverKey = travakoConfig.serverKey,
-                        jobKey = jobKey
-                    ),
-                    nextExecutionTime = nextExecution
+    private fun JobDetails.markAsRunningIfAssigned(): Boolean =
+        travakoTransactionalExecutor.runOnTransaction {
+            jobInstanceSdk.markAssignedJobAsRunning.runOperation(
+                JobServerRunnerKeyDto(
+                    serverKey = travakoConfig.serverKey,
+                    runnerKey = travakoRunnerConfig.key,
+                    runnerHost = travakoRunnerConfig.host,
+                    jobKey = jobKey
                 )
             )
-        }
-    }
+        } ?: false
 
     private fun JobDetails.markAsWaiting(nextExecution: LocalDateTime?) {
         travakoTransactionalExecutor.runUnitTransaction {

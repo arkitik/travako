@@ -19,12 +19,12 @@ import io.arkitik.travako.operation.job.operation.UpdateJobOperationProvider
 import io.arkitik.travako.operation.job.roles.JobRegisteredRole
 import io.arkitik.travako.sdk.domain.job.JobDomainSdk
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.sdk.job.JobInstanceSdk
 import io.arkitik.travako.sdk.job.dto.AssignedJobsToRunnerDto
 import io.arkitik.travako.sdk.job.dto.JobDetails
 import io.arkitik.travako.sdk.job.dto.JobKeyDto
 import io.arkitik.travako.sdk.job.dto.JobRunnerKeyDto
+import io.arkitik.travako.sdk.job.dto.JobServerRunnerKeyDto
 import io.arkitik.travako.sdk.job.dto.JobServerRunnerKeyNextExecutionDto
 import io.arkitik.travako.sdk.job.dto.UpdateJobParamsDto
 import io.arkitik.travako.sdk.job.dto.UpdateJobRequest
@@ -41,7 +41,6 @@ import io.arkitik.travako.store.job.JobInstanceStore
  */
 class JobInstanceSdkImpl(
     jobInstanceStore: JobInstanceStore,
-    serverDomainSdk: ServerDomainSdk,
     schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
     jobEventSdk: JobEventSdk,
     jobDomainSdk: JobDomainSdk,
@@ -49,7 +48,6 @@ class JobInstanceSdkImpl(
 ) : JobInstanceSdk {
     private val updateJobOperationProvider = UpdateJobOperationProvider(
         jobInstanceStore = jobInstanceStore,
-        serverDomainSdk = serverDomainSdk,
         jobDomainSdk = jobDomainSdk,
         jobInstanceParamStore = jobInstanceParamStore,
         jobEventSdk = jobEventSdk
@@ -58,7 +56,6 @@ class JobInstanceSdkImpl(
     override val registerJob =
         RegisterJobOperationProvider(
             jobInstanceStore = jobInstanceStore,
-            serverDomainSdk = serverDomainSdk,
             jobInstanceParamStore = jobInstanceParamStore,
             jobEventSdk = jobEventSdk
         ).registerJob
@@ -73,27 +70,26 @@ class JobInstanceSdkImpl(
         RemoveRunnerJobsAssigneeOperationProvider(
             jobInstanceStore = jobInstanceStore,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
-            serverDomainSdk = serverDomainSdk
         ).removeRunnerJobsAssignee
+
+    private val markJobAsRunningOperationProvider = MarkJobAsRunningOperationProvider(
+        jobInstanceStore = jobInstanceStore,
+    )
 
     override val markJobAsWaiting: Operation<UpdateJobRequest, Unit> =
         MarkJobAsWaitingOperationProvider(
             jobInstanceStore = jobInstanceStore,
-            serverDomainSdk = serverDomainSdk,
-            jobDomainSdk = jobDomainSdk,
         ).markJobAsWaiting
 
     override val markJobAsRunning: Operation<UpdateJobRequest, Unit> =
-        MarkJobAsRunningOperationProvider(
-            jobInstanceStore = jobInstanceStore,
-            serverDomainSdk = serverDomainSdk,
-            jobDomainSdk = jobDomainSdk,
-        ).markJobAsRunning
+        markJobAsRunningOperationProvider.markJobAsRunning
+
+    override val markAssignedJobAsRunning: Operation<JobServerRunnerKeyDto, Boolean> =
+        markJobAsRunningOperationProvider.markAssignedJobAsRunning
 
     override val markJobAsDone: Operation<JobKeyDto, Unit> =
         MarkJobAsDoneWaitingOperationProvider(
             jobInstanceStore = jobInstanceStore,
-            serverDomainSdk = serverDomainSdk,
             jobDomainSdk = jobDomainSdk,
             jobEventSdk = jobEventSdk,
         ).markJobAsDone
@@ -102,32 +98,27 @@ class JobInstanceSdkImpl(
         AssignJobsToRunnerOperationProvider(
             jobInstanceStore = jobInstanceStore,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
-            serverDomainSdk = serverDomainSdk
         ).assignJobsToRunner
 
     override val assignedRunnerJobs: Operation<JobRunnerKeyDto, AssignedJobsToRunnerDto> =
         AssignedRunnerJobsOperationProvider(
             jobInstanceStoreQuery = jobInstanceStore.storeQuery,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
-            serverDomainSdk = serverDomainSdk
         ).assignedRunnerJobs
 
     override val isJobAssignedToRunner =
         IsJobAssignedToRunnerRole(
             jobInstanceStoreQuery = jobInstanceStore.storeQuery,
             schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
-            serverDomainSdk = serverDomainSdk
         )
 
     override val serverJobs = ServerJobsOperationProvider(
         jobInstanceStoreQuery = jobInstanceStore.storeQuery,
-        serverDomainSdk = serverDomainSdk,
         jobInstanceParamStoreQuery = jobInstanceParamStore.storeQuery,
     ).serverJobs
     override val jobRegistered: OperationRole<JobKeyDto, Boolean> =
         JobRegisteredRole(
             jobInstanceStoreQuery = jobInstanceStore.storeQuery,
-            serverDomainSdk = serverDomainSdk
         )
 
     override val runnerJobsWithDueNextExecutionTime: Operation<JobServerRunnerKeyNextExecutionDto, List<JobDetails>> =
@@ -136,7 +127,6 @@ class JobInstanceSdkImpl(
                 RunnerJobsWithDueNextExecutionTimeOperation(
                     jobInstanceStoreQuery = jobInstanceStore.storeQuery,
                     schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
-                    serverDomainSdk = serverDomainSdk,
                     jobInstanceParamStoreQuery = jobInstanceParamStore.storeQuery,
                 )
             )
@@ -146,7 +136,6 @@ class JobInstanceSdkImpl(
             mainOperation(
                 UnregisterJobOperation(
                     jobInstanceStore = jobInstanceStore,
-                    serverDomainSdk = serverDomainSdk,
                     jobEventSdk = jobEventSdk,
                     jobInstanceParamStore = jobInstanceParamStore
                 )
@@ -156,7 +145,6 @@ class JobInstanceSdkImpl(
         operationBuilder {
             mainOperation(
                 JobDetailsOperation(
-                    serverDomainSdk = serverDomainSdk,
                     jobDomainSdk = jobDomainSdk,
                     jobInstanceParamStoreQuery = jobInstanceParamStore.storeQuery,
                 )

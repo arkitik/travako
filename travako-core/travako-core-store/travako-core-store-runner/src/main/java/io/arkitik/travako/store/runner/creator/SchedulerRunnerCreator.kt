@@ -3,7 +3,6 @@ package io.arkitik.travako.store.runner.creator
 import io.arkitik.radix.develop.store.creator.StoreIdentityCreator
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 
 /**
  * Created By [*Ibrahim Al-Tamimi *](https://www.linkedin.com/in/iloom/)
@@ -14,5 +13,5 @@ interface SchedulerRunnerCreator : StoreIdentityCreator<String, SchedulerRunnerD
     fun String.runnerKey(): SchedulerRunnerCreator
     fun String.runnerHost(): SchedulerRunnerCreator
     fun InstanceState.instanceState(): SchedulerRunnerCreator
-    fun ServerDomain.server(): SchedulerRunnerCreator
+    fun String.serverKey(): SchedulerRunnerCreator
 }

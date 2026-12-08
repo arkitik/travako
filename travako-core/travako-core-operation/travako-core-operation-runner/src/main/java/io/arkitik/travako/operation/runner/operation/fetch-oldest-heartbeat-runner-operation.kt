@@ -5,7 +5,6 @@ import io.arkitik.radix.develop.operation.ext.operationBuilder
 import io.arkitik.radix.develop.shared.ext.notAcceptable
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.operation.runner.errors.RunnerErrors
 import io.arkitik.travako.store.runner.query.SchedulerRunnerStoreQuery
@@ -19,13 +18,13 @@ class FetchOldestHeartbeatRunnerOperationProvider(
     private val schedulerRunnerStoreQuery: SchedulerRunnerStoreQuery,
     private val travakoTransactionalExecutor: TravakoTransactionalExecutor,
 ) {
-    val fetchOldestHeartbeatRunner: Operation<ServerDomain, SchedulerRunnerDomain> =
+    val fetchOldestHeartbeatRunner: Operation<String, SchedulerRunnerDomain> =
         operationBuilder {
             mainOperation {
                 travakoTransactionalExecutor.runOnTransaction {
                     with(schedulerRunnerStoreQuery) {
                         findServerOldestRunnerByHeartbeatAndStatus(
-                            server = this@mainOperation,
+                            serverKey = this@mainOperation,
                             status = InstanceState.UP
                         ) ?: throw RunnerErrors.NO_REGISTERED_RUNNER.notAcceptable()
                     }

@@ -19,7 +19,7 @@ class FetchJobInstanceOperationProvider(
         mainOperation {
             with(jobInstanceStoreQuery) {
                 findByServerAndJobKey(
-                    server = server, jobKey = jobKey
+                    serverKey = serverKey, jobKey = jobKey
                 ) ?: throw JobErrors.JOB_IS_NOT_REGISTERED.unprocessableEntity()
             }
         }

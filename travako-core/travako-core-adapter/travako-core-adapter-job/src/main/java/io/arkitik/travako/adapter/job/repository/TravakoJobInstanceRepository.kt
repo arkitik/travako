@@ -5,7 +5,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.entity.job.TravakoJobInstance
 import org.springframework.data.domain.Pageable
 import java.time.LocalDateTime
@@ -16,53 +15,67 @@ import java.time.LocalDateTime
  * Project *travako* [arkitik.io](https://arkitik.io)
  */
 interface TravakoJobInstanceRepository : RadixRepository<String, TravakoJobInstance> {
-    fun findAllByServerAndJobStatusIn(server: ServerDomain, jobStatus: List<JobStatus>): List<TravakoJobInstance>
+    fun findAllByServerKeyAndJobStatusIn(serverKey: String, jobStatus: List<JobStatus>): List<TravakoJobInstance>
 
-    fun findAllByServerAndAssignedTo(
-        server: ServerDomain,
+    fun findAllByServerKeyAndAssignedTo(
+        serverKey: String,
         runner: SchedulerRunnerDomain,
     ): List<TravakoJobInstance>
 
-    fun existsByServerAndJobKeyAndJobStatusIn(
-        server: ServerDomain,
+    fun existsByServerKeyAndJobKeyAndJobStatusIn(
+        serverKey: String,
         jobKey: String,
         jobStatus: List<JobStatus>,
     ): Boolean
 
-    fun existsByServerAndJobKeyIn(server: ServerDomain, jobKeys: List<String>): Boolean
+    fun existsByServerKeyAndJobKeyIn(serverKey: String, jobKeys: List<String>): Boolean
 
-    fun findAllByServerAndJobKeyIn(server: ServerDomain, jobKeys: List<String>): List<TravakoJobInstance>
+    fun findAllByServerKeyAndJobKeyIn(serverKey: String, jobKeys: List<String>): List<TravakoJobInstance>
 
-    fun findByServerAndJobKey(server: ServerDomain, jobKey: String): TravakoJobInstance?
+    fun findByServerKeyAndJobKey(serverKey: String, jobKey: String): TravakoJobInstance?
 
-    fun existsByServerAndAssignedToAndJobKey(
-        server: ServerDomain,
+    fun existsByServerKeyAndAssignedToAndJobKey(
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         jobKey: String,
     ): Boolean
 
-    fun findAllByNextExecutionTimeBeforeAndJobStatusAndServerAndAssignedTo(
+    fun findAllByNextExecutionTimeBeforeAndJobStatusAndServerKeyAndAssignedTo(
         nextExecutionTime: LocalDateTime,
         jobStatus: JobStatus,
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         pageable: Pageable,
     ): List<TravakoJobInstance>
 
-    fun findFirstByServerAndJobKeyAndJobStatus(
-        server: ServerDomain,
+    fun findFirstByServerKeyAndJobKeyAndJobStatusIn(
+        serverKey: String,
+        jobKey: String,
+        jobStatuses: List<JobStatus>,
+    ): TravakoJobInstance?
+
+    fun findFirstByServerKeyAndJobKeyAndJobStatusInAndAssignedToRunnerKeyAndAssignedToRunnerHost(
+        serverKey: String,
+        jobKey: String,
+        jobStatuses: List<JobStatus>,
+        runnerKey: String,
+        runnerHost: String,
+    ): TravakoJobInstance?
+
+    fun findFirstByServerKeyAndJobKeyAndJobStatus(
+        serverKey: String,
         jobKey: String,
         jobStatus: JobStatus,
     ): JobInstanceDomain?
 
-    fun deleteAllByLastRunningTimeBeforeAndJobStatusInAndServer(
+    fun deleteAllByLastRunningTimeBeforeAndJobStatusInAndServerKey(
         lastRunningTimeBefore: LocalDateTime,
         jobStatuses: List<JobStatus>,
-        server: ServerDomain,
+        serverKey: String,
     )
 
-    fun findAllByServerAndAssignedToInstanceState(
-        server: ServerDomain,
+    fun findAllByServerKeyAndAssignedToInstanceState(
+        serverKey: String,
         instanceState: InstanceState,
     ): List<TravakoJobInstance>
 }

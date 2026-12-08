@@ -16,7 +16,6 @@
         <module>travako-core-adapter-exposed-runner</module>
         <module>travako-core-adapter-exposed-job</module>
         <module>travako-core-adapter-exposed-leader</module>
-        <module>travako-core-adapter-exposed-server</module>
         <module>travako-core-adapter-exposed-job-event</module>
     </modules>
 </project>

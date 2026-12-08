@@ -56,10 +56,5 @@
             <artifactId>travako-core-adapter-exposed-runner</artifactId>
             <version>${project.parent.version}</version>
         </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-core-adapter-exposed-server</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
     </dependencies>
 </project>

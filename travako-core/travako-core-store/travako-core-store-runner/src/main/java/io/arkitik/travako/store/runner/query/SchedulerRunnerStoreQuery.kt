@@ -3,7 +3,6 @@ package io.arkitik.travako.store.runner.query
 import io.arkitik.radix.develop.store.query.StoreQuery
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 
 /**
  * Created By [*Ibrahim Al-Tamimi *](https://www.linkedin.com/in/iloom/)
@@ -12,40 +11,40 @@ import io.arkitik.travako.core.domain.server.ServerDomain
  */
 interface SchedulerRunnerStoreQuery : StoreQuery<String, SchedulerRunnerDomain> {
     fun findByServerAndRunnerKeyWithHost(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
     ): SchedulerRunnerDomain?
 
     fun existsServerAndRunnerByKeyWithHost(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
     ): Boolean
 
     fun existsServerAndRunnerByKeyAndHostAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         runnerKey: String,
         runnerHost: String,
         status: InstanceState,
     ): Boolean
 
     fun findServerOldestRunnerByHeartbeatAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
     ): SchedulerRunnerDomain?
 
     fun findAllByServer(
-        server: ServerDomain,
+        serverKey: String,
     ): List<SchedulerRunnerDomain>
 
     fun findAllByServerAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
     ): List<SchedulerRunnerDomain>
 
     fun countByServerAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         status: InstanceState,
     ): Long
 }

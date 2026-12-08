@@ -5,7 +5,6 @@ import io.arkitik.radix.develop.exposed.table.ensureInTransaction
 import io.arkitik.travako.adapter.exposed.job.event.creator.JobEventCreatorImpl
 import io.arkitik.travako.adapter.exposed.job.event.query.JobEventStoreQueryImpl
 import io.arkitik.travako.adapter.exposed.job.event.updater.JobEventUpdaterImpl
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.domain.job.event.JobEventDomain
 import io.arkitik.travako.entity.exposed.job.event.TravakoJobEvent
 import io.arkitik.travako.entity.exposed.job.event.TravakoJobEventTable
@@ -58,7 +57,7 @@ class JobEventStoreImpl(
         this[identityTable.processedFlag] = identity.processedFlag
     }
 
-    override fun deleteAllByServerAndProcessed(server: ServerDomain) {
+    override fun deleteAllByServerAndProcessed(serverKey: String) {
         ensureInTransaction(database) {
             val jobInstanceTable = identityTable.jobInstanceTable
             identityTable.deleteWhere {
@@ -68,7 +67,7 @@ class JobEventStoreImpl(
                             jobInstanceTable
                                 .select(stringLiteral("1"))
                                 .where {
-                                    jobInstanceTable.server.eq(server.uuid)
+                                    jobInstanceTable.serverKey.eq(serverKey)
                                         .and(jobInstanceTable.uuid.eq(identityTable.job))
                                 }
                         )

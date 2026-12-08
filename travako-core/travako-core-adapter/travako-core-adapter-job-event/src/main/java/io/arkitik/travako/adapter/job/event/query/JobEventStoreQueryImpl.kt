@@ -2,10 +2,8 @@ package io.arkitik.travako.adapter.job.event.query
 
 import io.arkitik.radix.adapter.shared.query.StoreQueryImpl
 import io.arkitik.travako.adapter.job.event.repository.TravakoJobEventRepository
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.domain.job.event.JobEventDomain
 import io.arkitik.travako.entity.job.event.TravakoJobEvent
-import io.arkitik.travako.entity.server.TravakoServer
 import io.arkitik.travako.store.job.event.query.JobEventStoreQuery
 
 /**
@@ -18,9 +16,9 @@ class JobEventStoreQueryImpl(
 ) : StoreQueryImpl<String, JobEventDomain, TravakoJobEvent>(
     travakoJobEventRepository
 ), JobEventStoreQuery {
-    override fun findAllPendingEventsForServer(server: ServerDomain) =
-        travakoJobEventRepository.findAllByJobInstanceServerAndProcessedFlagOrderByCreationDateAsc(
-            server = server as TravakoServer,
+    override fun findAllPendingEventsForServer(serverKey: String) =
+        travakoJobEventRepository.findAllByJobInstanceServerKeyAndProcessedFlagOrderByCreationDateAsc(
+            serverKey = serverKey,
             processedFlag = false
         )
 }

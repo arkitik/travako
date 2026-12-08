@@ -4,7 +4,6 @@ import io.arkitik.radix.develop.store.creator.StoreIdentityCreator
 import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
-import io.arkitik.travako.core.domain.server.ServerDomain
 import java.time.LocalDateTime
 
 /**
@@ -17,7 +16,7 @@ interface JobInstanceCreator : StoreIdentityCreator<String, JobInstanceDomain> {
 
     fun String.jobClassName(): JobInstanceCreator
 
-    fun ServerDomain.server(): JobInstanceCreator
+    fun String.serverKey(): JobInstanceCreator
 
     fun JobStatus.jobStatus(): JobInstanceCreator
 

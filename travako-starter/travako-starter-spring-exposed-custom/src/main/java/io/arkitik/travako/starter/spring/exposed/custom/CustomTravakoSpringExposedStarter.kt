@@ -8,7 +8,6 @@ import io.arkitik.travako.adapter.exposed.job.event.JobEventStoreImpl
 import io.arkitik.travako.adapter.exposed.job.event.RunnerJobEventStateStoreImpl
 import io.arkitik.travako.adapter.exposed.leader.LeaderStoreImpl
 import io.arkitik.travako.adapter.exposed.runner.SchedulerRunnerStoreImpl
-import io.arkitik.travako.adapter.exposed.server.ServerStoreImpl
 import io.arkitik.travako.function.transaction.TravakoTransactionalExecutor
 import io.arkitik.travako.protocol.naming.strategy.TravakoExposedNamingStrategy
 import io.arkitik.travako.starter.spring.exposed.custom.units.TravakoExposedDataSourceProperties
@@ -19,7 +18,6 @@ import io.arkitik.travako.store.job.event.JobEventStore
 import io.arkitik.travako.store.job.event.RunnerJobEventStateStore
 import io.arkitik.travako.store.leader.LeaderStore
 import io.arkitik.travako.store.runner.SchedulerRunnerStore
-import io.arkitik.travako.store.server.ServerStore
 import org.jetbrains.exposed.v1.core.DatabaseConfig
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.springframework.beans.factory.annotation.Qualifier
@@ -111,14 +109,6 @@ class CustomTravakoSpringExposedStarter {
         travakoExposedNamingStrategy = travakoExposedNamingStrategy
     )
 
-    @Bean
-    fun serverStore(
-        @Qualifier("travakoExposedAppDatabase") database: Database,
-        travakoExposedNamingStrategy: TravakoExposedNamingStrategy,
-    ): ServerStore = ServerStoreImpl(
-        database = database,
-        travakoExposedNamingStrategy = travakoExposedNamingStrategy
-    )
 
     @Bean
     fun travakoTransactionalExecutor(

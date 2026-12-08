@@ -5,7 +5,6 @@ import io.arkitik.travako.core.domain.job.JobInstanceDomain
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
 import io.arkitik.travako.core.domain.runner.embedded.InstanceState
-import io.arkitik.travako.core.domain.server.ServerDomain
 import java.time.LocalDateTime
 
 /**
@@ -15,44 +14,44 @@ import java.time.LocalDateTime
  */
 interface JobInstanceStoreQuery : StoreQuery<String, JobInstanceDomain> {
     fun findAllByServerAndStatusIn(
-        server: ServerDomain,
+        serverKey: String,
         statuses: List<JobStatus>,
     ): List<JobInstanceDomain>
 
     fun findAllByServerAndRunner(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
     ): List<JobInstanceDomain>
 
     fun existsByServerAndJobKeyAndStatusIn(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
         statuses: List<JobStatus>,
     ): Boolean
 
     fun existsByServerAndJobKeys(
-        server: ServerDomain,
+        serverKey: String,
         jobKeys: List<String>,
     ): Boolean
 
     fun findAllByServerAndJobKeys(
-        server: ServerDomain,
+        serverKey: String,
         jobKeys: List<String>,
     ): List<JobInstanceDomain>
 
     fun findByServerAndJobKey(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
     ): JobInstanceDomain?
 
     fun existsByServerAndAssignedToRunnerAndJobKey(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         jobKey: String,
     ): Boolean
 
     fun findAllByServerAndRunnerAndStatusNextExecutionTimeIsBefore(
-        server: ServerDomain,
+        serverKey: String,
         runner: SchedulerRunnerDomain,
         status: JobStatus,
         nextExecutionTime: LocalDateTime,
@@ -60,13 +59,13 @@ interface JobInstanceStoreQuery : StoreQuery<String, JobInstanceDomain> {
 
 
     fun findByServerAndJobKeyAndStatus(
-        server: ServerDomain,
+        serverKey: String,
         jobKey: String,
         status: JobStatus,
     ): JobInstanceDomain?
 
     fun findAllByServerAndRunnerStateIs(
-        server: ServerDomain,
+        serverKey: String,
         instanceState: InstanceState,
     ): List<JobInstanceDomain>
 }

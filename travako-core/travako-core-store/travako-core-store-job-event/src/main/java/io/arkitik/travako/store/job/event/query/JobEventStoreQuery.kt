@@ -1,7 +1,6 @@
 package io.arkitik.travako.store.job.event.query
 
 import io.arkitik.radix.develop.store.query.StoreQuery
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.domain.job.event.JobEventDomain
 
 /**
@@ -11,6 +10,6 @@ import io.arkitik.travako.domain.job.event.JobEventDomain
  */
 interface JobEventStoreQuery : StoreQuery<String, JobEventDomain> {
     fun findAllPendingEventsForServer(
-        server: ServerDomain,
+        serverKey: String,
     ): List<JobEventDomain>
 }

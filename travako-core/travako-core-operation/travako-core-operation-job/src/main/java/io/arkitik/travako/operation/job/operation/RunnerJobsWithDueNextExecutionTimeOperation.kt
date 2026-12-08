@@ -6,8 +6,6 @@ import io.arkitik.travako.core.domain.job.embedded.JobInstanceTriggerType
 import io.arkitik.travako.core.domain.job.embedded.JobStatus
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
 import io.arkitik.travako.sdk.domain.runner.dto.RunnerDomainDto
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
-import io.arkitik.travako.sdk.domain.server.dto.ServerDomainDto
 import io.arkitik.travako.sdk.job.dto.JobDetails
 import io.arkitik.travako.sdk.job.dto.JobServerRunnerKeyNextExecutionDto
 import io.arkitik.travako.store.job.query.JobInstanceParamStoreQuery
@@ -20,15 +18,13 @@ import io.arkitik.travako.store.job.query.JobInstanceStoreQuery
 internal class RunnerJobsWithDueNextExecutionTimeOperation(
     private val jobInstanceStoreQuery: JobInstanceStoreQuery,
     private val schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
-    private val serverDomainSdk: ServerDomainSdk,
     private val jobInstanceParamStoreQuery: JobInstanceParamStoreQuery,
 ) : Operation<JobServerRunnerKeyNextExecutionDto, List<JobDetails>> {
     override fun JobServerRunnerKeyNextExecutionDto.operate(): List<JobDetails> {
-        val server = serverDomainSdk.fetchServer.runOperation(ServerDomainDto(serverKey))
         val schedulerRunner = schedulerRunnerDomainSdk.fetchSchedulerRunner
             .runOperation(
                 RunnerDomainDto(
-                    server = server,
+                    serverKey = serverKey,
                     runnerKey = runnerKey,
                     runnerHost = runnerHost
                 )
@@ -36,7 +32,7 @@ internal class RunnerJobsWithDueNextExecutionTimeOperation(
         return jobInstanceStoreQuery.findAllByServerAndRunnerAndStatusNextExecutionTimeIsBefore(
             nextExecutionTime = executionTime,
             status = JobStatus.WAITING,
-            server = server,
+            serverKey = serverKey,
             runner = schedulerRunner,
         ).map { job ->
             val jobInstanceParams = jobInstanceParamStoreQuery.findAllByJobInstance(job)

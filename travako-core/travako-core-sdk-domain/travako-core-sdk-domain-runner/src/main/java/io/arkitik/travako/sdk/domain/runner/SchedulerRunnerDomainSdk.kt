@@ -3,7 +3,6 @@ package io.arkitik.travako.sdk.domain.runner
 import io.arkitik.radix.develop.operation.Operation
 import io.arkitik.radix.develop.operation.Operator
 import io.arkitik.travako.core.domain.runner.SchedulerRunnerDomain
-import io.arkitik.travako.core.domain.server.ServerDomain
 import io.arkitik.travako.sdk.domain.runner.dto.RunnerDomainDto
 
 /**
@@ -13,9 +12,9 @@ import io.arkitik.travako.sdk.domain.runner.dto.RunnerDomainDto
  */
 interface SchedulerRunnerDomainSdk {
     val fetchSchedulerRunner: Operation<RunnerDomainDto, SchedulerRunnerDomain>
-    val fetchServerSchedulerRunners: Operation<ServerDomain, List<SchedulerRunnerDomain>>
-    val fetchOldestHeartbeatRunner: Operation<ServerDomain, SchedulerRunnerDomain>
-    val fetchServerSchedulerRunningRunners: Operation<ServerDomain, List<SchedulerRunnerDomain>>
-    val countServerSchedulerRunningRunners: Operation<ServerDomain, Long>
-    val cleanupDownRunners: Operator<ServerDomain, Unit>
+    val fetchServerSchedulerRunners: Operation<String, List<SchedulerRunnerDomain>>
+    val fetchOldestHeartbeatRunner: Operation<String, SchedulerRunnerDomain>
+    val fetchServerSchedulerRunningRunners: Operation<String, List<SchedulerRunnerDomain>>
+    val countServerSchedulerRunningRunners: Operation<String, Long>
+    val cleanupDownRunners: Operator<String, Unit>
 }

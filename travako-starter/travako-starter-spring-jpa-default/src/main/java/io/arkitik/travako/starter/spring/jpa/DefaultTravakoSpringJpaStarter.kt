@@ -5,7 +5,6 @@ import io.arkitik.travako.port.jpa.job.JobInstanceJpaPortContext
 import io.arkitik.travako.port.jpa.job.event.JobEventJpaPortContext
 import io.arkitik.travako.port.jpa.leader.LeaderJpaPortContext
 import io.arkitik.travako.port.jpa.runner.RunnerJpaPortContext
-import io.arkitik.travako.port.jpa.server.ServerJpaPortContext
 import io.arkitik.travako.starter.spring.jpa.units.TravakoTransactionalExecutorImpl
 import org.springframework.boot.persistence.autoconfigure.EntityScan
 import org.springframework.context.annotation.Bean
@@ -24,7 +23,6 @@ import org.springframework.transaction.PlatformTransactionManager
     value = [
         RunnerJpaPortContext::class,
         JobInstanceJpaPortContext::class,
-        ServerJpaPortContext::class,
         LeaderJpaPortContext::class,
         JobEventJpaPortContext::class,
     ]
@@ -34,7 +32,6 @@ import org.springframework.transaction.PlatformTransactionManager
         "io.arkitik.travako.entity.runner",
         "io.arkitik.travako.entity.job",
         "io.arkitik.travako.entity.job.event",
-        "io.arkitik.travako.entity.server",
         "io.arkitik.travako.entity.leader",
     ]
 )
@@ -43,7 +40,6 @@ import org.springframework.transaction.PlatformTransactionManager
         "io.arkitik.travako.adapter.runner.repository",
         "io.arkitik.travako.adapter.job.repository",
         "io.arkitik.travako.adapter.job.event.repository",
-        "io.arkitik.travako.adapter.server.repository",
         "io.arkitik.travako.adapter.leader.repository",
     ]
 )

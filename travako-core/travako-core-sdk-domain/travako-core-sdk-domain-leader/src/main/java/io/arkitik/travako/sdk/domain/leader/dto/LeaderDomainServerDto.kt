@@ -1,6 +1,5 @@
 package io.arkitik.travako.sdk.domain.leader.dto
 
-import io.arkitik.travako.core.domain.server.ServerDomain
 
 /**
  * Created By [*Ibrahim Al-Tamimi *](https://www.linkedin.com/in/iloom/)
@@ -8,5 +7,5 @@ import io.arkitik.travako.core.domain.server.ServerDomain
  * Project *travako* [arkitik.io](https://arkitik.io)
  */
 data class LeaderDomainServerDto(
-    val server: ServerDomain,
+    val serverKey: String,
 )

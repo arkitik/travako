@@ -4,7 +4,6 @@ import io.arkitik.travako.operation.leader.LeaderDomainSdkImpl
 import io.arkitik.travako.operation.leader.LeaderSdkImpl
 import io.arkitik.travako.sdk.domain.leader.LeaderDomainSdk
 import io.arkitik.travako.sdk.domain.runner.SchedulerRunnerDomainSdk
-import io.arkitik.travako.sdk.domain.server.ServerDomainSdk
 import io.arkitik.travako.sdk.leader.LeaderSdk
 import io.arkitik.travako.store.leader.LeaderStore
 import org.springframework.context.annotation.Bean
@@ -25,12 +24,10 @@ class LeaderPortContext {
     @Bean
     fun leaderSdk(
         leaderStore: LeaderStore,
-        serverDomainSdk: ServerDomainSdk,
         schedulerRunnerDomainSdk: SchedulerRunnerDomainSdk,
         leaderDomainSdk: LeaderDomainSdk,
     ): LeaderSdk = LeaderSdkImpl(
         leaderStore = leaderStore,
-        serverDomainSdk = serverDomainSdk,
         schedulerRunnerDomainSdk = schedulerRunnerDomainSdk,
         leaderDomainSdk = leaderDomainSdk,
     )
