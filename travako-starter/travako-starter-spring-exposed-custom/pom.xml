@@ -7,7 +7,7 @@
         <groupId>io.arkitik.travako</groupId>
         <version>v3.0.3</version>
     </parent>
-    <name>Travako Starter Spring JPA Custom - Customizable JPA Persistence Configuration</name>
+    <name>Travako Starter Spring Exposed Custom - Customizable Exposed Persistence Configuration</name>
     <modelVersion>4.0.0</modelVersion>
 
     <artifactId>travako-starter-spring-exposed-custom</artifactId>

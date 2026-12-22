@@ -13,16 +13,13 @@
     <artifactId>travako-core</artifactId>
     <packaging>pom</packaging>
     <modules>
-        <module>travako-core-adapter</module>
         <module>travako-core-domain</module>
-        <module>travako-core-entity</module>
         <module>travako-core-operation</module>
         <module>travako-core-sdk</module>
         <module>travako-core-store</module>
         <module>travako-core-port</module>
         <module>travako-core-function</module>
         <module>travako-core-sdk-domain</module>
-        <module>travako-core-port-jpa</module>
 
         <module>travako-core-entity-exposed</module>
         <module>travako-core-adapter-exposed</module>

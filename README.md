@@ -71,41 +71,40 @@ arkitik:
 
 #### (6) Choose one of the following dependencies to configure the data source for Travako::
 
-* Default Spring `entityManagerFactory` option:
+* Default Spring `DataSource` option:
 
   ```xml
   
   <dependency>
     <groupId>io.arkitik.travako</groupId>
-    <artifactId>travako-starter-spring-jpa-default</artifactId>
+    <artifactId>travako-starter-spring-exposed-default</artifactId>
     <version>${arkitik.travako.version}</version>
   </dependency>
   ```
 
-* Custom Spring `entityManagerFactory` option.
+* Custom (dedicated) `DataSource` option:
 
   ```xml
   
   <dependency>
     <groupId>io.arkitik.travako</groupId>
-    <artifactId>travako-starter-spring-jpa-custom</artifactId>
+    <artifactId>travako-starter-spring-exposed-custom</artifactId>
     <version>${arkitik.travako.version}</version>
   </dependency>
   ```
 
-##### If you choose the custom Spring `entityManagerFactory`, you also need to add the following configuration to your
-
-`application.yml`:
+##### If you choose the custom option, you also need to add the following configuration to your `application.yml`:
 
 ```yaml
 arkitik:
   travako:
     database:
-      datasource:
-        url: ${database_url:jdbc:mysql://localhost:3307/travako}
-        username: ${database_user:travako}
-        password: ${database_password:travako}
-        driver-class-name: ${database_driverClass:com.mysql.cj.jdbc.Driver}
+      exposed:
+        datasource:
+          url: ${database_url:jdbc:mysql://localhost:3307/travako}
+          username: ${database_user:travako}
+          password: ${database_password:travako}
+          driver-class-name: ${database_driverClass:com.mysql.cj.jdbc.Driver}
 ```
 
 ## Upgrading to v4

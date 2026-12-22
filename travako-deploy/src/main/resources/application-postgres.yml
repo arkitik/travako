@@ -6,12 +6,6 @@ spring:
     username: arkitik_travako
     password: arkitik_travako
     driver-class-name: org.postgresql.Driver
-  jpa:
-    hibernate:
-      ddl-auto: update
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
 arkitik:
   travako:
     config:
