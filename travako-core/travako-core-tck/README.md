@@ -1,0 +1,47 @@
+# travako-core-tck
+
+The Travako store contract suite: JUnit 5 test classes that check a `TravakoStore` against every rule of
+[contracts/store-spi.md](../../specs/001-scheduler-engine/contracts/store-spi.md), plus `InMemoryStore`, the reference
+store, and `MutableClock`.
+
+## Test a custom store
+
+One dependency (JUnit 5 comes with it) and one test class.
+
+```xml
+<dependency>
+    <groupId>io.arkitik.travako</groupId>
+    <artifactId>travako-core-tck</artifactId>
+    <version>${travako.version}</version>
+    <scope>test</scope>
+</dependency>
+```
+
+```kotlin
+class MyStoreTest : TravakoStoreContract() {
+    override fun newStore(clock: MutableClock): TravakoStore = MyStore(/* ... */)
+}
+```
+
+- `newStore` is called before every test and must return an empty store.
+- The store must read time from the given `MutableClock` (its `now()` is the single clock, rule 9). The in-memory store
+  takes a `java.time.Clock`; a database store maps "advance" to a time offset that its `now()` applies.
+- `TravakoStoreContract` runs every per-role contract. A store that implements only some roles may extend only those
+  contracts: `StoreContract` is the base, and `ClaimStoreContract`, `ClaimFilterContract`, `CompleteContract`,
+  `ClaimRaceContract`, `JobStoreContract`, `JobStateContract`, `RunnerStoreContract` and `MaintenanceStoreContract` each
+  cover one role.
+- A store whose instances are separate objects over one backing (a database) overrides `callerStores`, so the claim
+  race runs across several instances. A store extending `TravakoStoreContract` overrides
+  `TravakoStoreContract.callerStores`, not `ClaimRaceContract.callerStores`; a store extending `ClaimRaceContract`
+  directly overrides `ClaimRaceContract.callerStores`.
+
+## What the suite catches
+
+`ContractSuiteDetectsFaultTest` wraps `InMemoryStore` with a claim that can be won twice and asserts that
+`ClaimRaceContract` fails against it.
+
+## Build a store from role classes
+
+`TravakoStore` has no methods of its own, so a store can be composed with Kotlin delegation, one class per role
+(`StoreClock`, `RunnerStore`, `MaintenanceStore`, `JobStore`, `ClaimStore`). The `CompositeStoreTest` in
+`travako-engine` shows the engine running on such a store.

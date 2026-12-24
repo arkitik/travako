@@ -151,9 +151,9 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Independent test**: quickstart step 2.
 
-- [ ] T049 [US6] `FaultyClaimStore` test double (claim can be won twice) and `ContractSuiteDetectsFaultTest` asserting `ClaimRaceContract` fails against it (SC-006) in `travako-core/travako-core-tck/src/test/kotlin/P/store/tck/`
-- [ ] T050 [US6] `CompositeStoreTest`: assemble a `TravakoStore` from per-role classes with Kotlin delegation and run the engine on it (spec User Story 6, scenario 3)
-- [ ] T051 [US6] Write the "custom store" usage in the module README `travako-core/travako-core-tck/README.md` (copy of contracts/store-spi.md usage; one dependency and one test class)
+- [X] T049 [US6] `FaultyClaimStore` test double (claim can be won twice) and `ContractSuiteDetectsFaultTest` asserting `ClaimRaceContract` fails against it (SC-006) in `travako-core/travako-core-tck/src/test/kotlin/P/store/tck/`
+- [X] T050 [US6] `CompositeStoreTest`: assemble a `TravakoStore` from per-role classes with Kotlin delegation and run the engine on it (spec User Story 6, scenario 3)
+- [X] T051 [US6] Write the "custom store" usage in the module README `travako-core/travako-core-tck/README.md` (copy of contracts/store-spi.md usage; one dependency and one test class)
 
 ---
 
