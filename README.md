@@ -1,5 +1,20 @@
 # travako
 
+## Modules (v4)
+
+| Module                                    | Package                       | Purpose                                                                  |
+|-------------------------------------------|-------------------------------|--------------------------------------------------------------------------|
+| `travako-protocol`                        | `io.arkitik.travako`          | Public contract: `Job`, `Schedule`, `JobSpec`, the `Travako` facade, `JobView`, `JobFilter`, `TravakoListener`; no dependencies |
+| `travako-core/travako-core-store`         | `io.arkitik.travako.store`    | The store SPI: five role interfaces (`StoreClock`, `RunnerStore`, `MaintenanceStore`, `JobStore`, `ClaimStore`) and the composite `TravakoStore` |
+| `travako-core/travako-core-tck`           | `io.arkitik.travako.store.tck`| Contract test suite for stores, the reference `InMemoryStore`, `MutableClock` (see its [README](travako-core/travako-core-tck/README.md)) |
+| `travako-engine`                          | `io.arkitik.travako.engine`   | The framework-free scheduling engine: `TravakoEngine.builder()` (see its [README](travako-engine/README.md)) |
+| `travako-liquibase`                       | n/a                           | The v3 to v4 database migration changelog                                |
+
+The build (`mvn verify`) enforces the code rules: detekt limits (`config/detekt/detekt.yml`), Maven Enforcer
+dependency bans (no Spring, Exposed or radix in the core modules) and ArchUnit package rules. The design is in
+[docs/design/v4-design.md](docs/design/v4-design.md). The Spring starter and the database store come with specs 002 and
+003; the usage steps below describe v3 and are replaced then.
+
 -----
 
 ## How to use **travako**?

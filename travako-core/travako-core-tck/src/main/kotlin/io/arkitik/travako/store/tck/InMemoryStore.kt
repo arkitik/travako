@@ -19,5 +19,6 @@ class InMemoryStore private constructor(state: InMemoryState) :
     ClaimStore by InMemoryClaimStore(state),
     RunnerStore by InMemoryRunnerStore(state),
     MaintenanceStore by InMemoryMaintenanceStore(state) {
+    @JvmOverloads
     constructor(clock: Clock = Clock.systemUTC()) : this(InMemoryState(clock))
 }

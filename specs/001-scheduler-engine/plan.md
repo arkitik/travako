@@ -136,7 +136,8 @@ travako-engine/                           # io.arkitik.travako.engine    (protoc
     └── test/
         ├── kotlin/io/arkitik/travako/engine/   # one test class per class with behaviour, ManualScheduler, PackageRulesTest,
         │                                       # MultiEngineTest (3 engines, kill and restart), RuntimeRegistrationTest
-        └── java/io/arkitik/travako/engine/     # JavaSmokeTest (Java-friendliness)
+        └── (JavaSmokeTest.java sits in the same kotlin test tree: the root POM sets testSourceDirectory to
+             src/test/kotlin, and javac compiles the .java file from there)
 ```
 
 **Structure Decision**: Four of the design's seven jar modules (section 4.1), with exactly the packages and classes of

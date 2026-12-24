@@ -257,30 +257,39 @@ consumer depends only on the role it uses.
 | Class                                                                                    | Responsibility                                              |
 |------------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | `JobStoreContract`, `ClaimStoreContract`, `RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract` | One abstract contract test class per role, plus the race test |
-| `TravakoStoreContract`                                                                   | Composes the role contracts for a complete store            |
+| `ClaimFilterContract`, `CompleteContract`, `JobStateContract`                            | Further per-role contracts (claim filters, `complete`, job state rules) that `TravakoStoreContract` also runs |
+| `StoreContract`, `ContractFixtures`, `CompletedJob`                                      | The base class every contract extends, shared test data, and the state transition of a `complete` that the in-memory store applies |
+| `TravakoStoreContract`                                                                   | Composes the role contracts for a complete store; `callerStores` is its hook for stores with several instances over one backing |
 | `InMemoryStore`                                                                          | Assembles the in-memory role classes                        |
 | `InMemoryJobStore`, `InMemoryClaimStore`, `InMemoryRunnerStore`, `InMemoryMaintenanceStore` | One role each, over `InMemoryState`                     |
 | `InMemoryState`                                                                          | The shared maps and their locking                           |
 | `MutableClock`                                                                           | A clock tests can advance                                   |
 
-**`travako-engine`** (`io.arkitik.travako.engine`, with sub-packages `loop`, `run`, `handler`, `schedule`)
+**`travako-engine`** (`io.arkitik.travako.engine`, with sub-packages `loop`, `run`, `event`, `handler`, `schedule`)
 
 | Class                                                                | Responsibility                                                            |
 |----------------------------------------------------------------------|---------------------------------------------------------------------------|
 | `TravakoEngine`                                                      | Only the `builder()` entry point                                          |
 | `EngineBuilder`, `EngineConfig`                                      | Collect and validate settings; the immutable settings                     |
+| `EngineSettings`, `EngineWiring`                                     | What the builder collected, and the assembly of every engine part (the only place that knows them all) |
 | `TravakoRuntime`                                                     | Start the loops, and stop gracefully (section 7.5)                        |
+| `DeclaredJobSync`                                                    | Applies the code-declared jobs at `start()` according to `sync` (`declared-wins`, `create-only`, `off`) |
 | `TravakoFacade`                                                      | Implements `Travako` by delegating to `JobAdmin`, `HandlerRegistry`, `TravakoRuntime` |
 | `JobAdmin`                                                           | Job management over `JobStore` (schedule, reschedule, pause, cancel, ...) |
-| `loop.Loop`, `loop.LoopScheduler`                                    | A unit of periodic work (`tick(): Duration`), and the thread that runs it |
+| `loop.Loop`, `loop.LoopScheduler`                                    | A unit of periodic work (`tick(): Duration`), and what runs it again and again |
+| `loop.TaskScheduler`                                                 | Runs a task after a delay (`ExecutorTaskScheduler` in production; a manual one in tests moves virtual time) |
+| `loop.RunningWork`                                                   | A run in progress that a loop may cancel; `run.RunContext` implements it, so `loop` does not depend on `run` |
 | `loop.PollLoop`, `loop.HeartbeatLoop`, `loop.HousekeepingLoop`       | The three loops of section 7.1, one each                                  |
 | `loop.PollWakeup`                                                    | The signal the facade uses to wake the poller                             |
 | `run.WorkerPool`                                                     | A bounded executor that reports its free slots                            |
 | `run.JobRunner`                                                      | Runs one claim from handler to completion                                 |
+| `run.RunExecutor`                                                    | Calls the handler, catches what it throws, reports to the listeners       |
+| `run.TimeoutWatch`                                                   | Enforces `JobSpec.timeout`: interrupts the worker, sets `isCancelled`, the run counts as a failure |
 | `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
 | `run.OutcomeFactory`, `run.Backoff`                                  | Turn a run result into an `Outcome`; compute retry delays                 |
-| `run.RunningJobs`                                                    | Tracks running jobs, cancels them, handles lease loss                     |
+| `run.RunningJobs`                                                    | Tracks running jobs and cancels them on shutdown (the heartbeat handles lease loss) |
 | `run.RunContext`                                                     | Implements `JobContext`                                                   |
+| `event.ListenerDispatcher`                                           | Sends every event to all listeners; a listener that throws is logged and skipped |
 | `handler.HandlerRegistry`                                            | Thread-safe name → `Job` map                                              |
 | `handler.JobResolver`                                                | Registry first, then the `JobFactory`                                     |
 | `handler.JobFactory`, `handler.ClassHandlers`                        | The factory interface, and its default allow-list implementation          |
@@ -337,7 +346,7 @@ comment that says why.
 |-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **detekt** (`config/detekt/detekt.yml`, `detekt-cli` run by `maven-antrun-plugin` in `verify`)  | The limits of rule 2 (`LargeClass`, `LongMethod`, `LongParameterList`, `CyclomaticComplexMethod`, `NestedBlockDepth`, `TooManyFunctions`, `ReturnCount`); forbidden class names (`ClassNaming`). Runs in full analysis mode with the module class path (`LongParameterList` needs type resolution). It does not hold per-module import rules: detekt cannot give each module its own `ForbiddenImport` list |
 | **Maven Enforcer** (`bannedDependencies`, in each of the four module POMs)          | Module direction (rule 5): Spring, Exposed and radix are banned from protocol, core-store, core-tck and engine, transitively; the ban on an engine dependency on a store implementation is added with spec 002, when one exists (R3) |
-| **ArchUnit** (a small `PackageRulesTest` in each module that has sub-packages)      | No framework imports (`org.springframework`, `org.jetbrains.exposed`, `io.arkitik.radix`); no package cycles; `engine.loop` does not use `engine.run` internals; nothing but the starter depends on the root `engine` package |
+| **ArchUnit** (a small `PackageRulesTest` in each module that has sub-packages)      | No framework imports (`org.springframework`, `org.jetbrains.exposed`, `io.arkitik.radix`); no package cycles; `engine.loop` does not use `engine.run` internals; nothing but the starter depends on the root `engine` package (this last rule belongs to the starter module, spec 003, and is not in the engine's test) |
 | **Kotlin `explicitApi()`** (`-Xexplicit-api=strict`, main sources only)             | Visibility (rule 8) in protocol, core-store and engine                                                                                                                                                                                                                                                                                 |
 
 All of this runs in `mvn verify`. The detekt route (CLI through the Ant task, no Maven plugin) was settled in phase 1 of
@@ -461,7 +470,7 @@ interface Travako : AutoCloseable {
     fun handlers(): Set<String>
 
     fun start()
-    // close() = graceful shutdown (section 7.5)
+    override fun close()   // graceful shutdown (section 7.5); redeclared so that Java sees no `throws Exception`
 }
 
 data class JobView(
@@ -470,6 +479,12 @@ data class JobView(
     val owner: String?, val attempt: Int,
 )
 enum class JobStatus { WAITING, RUNNING, PAUSED, DONE, FAILED }
+
+data class JobFilter(
+    val status: Set<JobStatus> = emptySet(),  // empty = any status
+    val handler: String? = null,              // null = any handler
+    val limit: Int = 1000,                    // at least 1
+)
 ```
 
 The protocol module has no dependencies, so it contains only this interface. The implementation is built with
@@ -1092,8 +1107,8 @@ Prefix: `arkitik.travako`. Every key except `cluster` has a default.
 | `class-handlers.instantiate-packages` | empty                               | Packages whose non-bean `Job` classes may be instantiated by reflection (Spring starter); empty means beans only |
 | `class-handlers.negative-cache` | `1m`                                      | How long a node skips a class handler it could not resolve                 |
 | `housekeeping.interval`        | `1h`                                       |                                                                            |
-| `housekeeping.retain-done`     | `2d`                                       | How long `DONE`/`FAILED` jobs are kept (the same as the v3 default)        |
-| `housekeeping.retain-runners`  | `1d`                                       | How long `DOWN` runners are kept                                           |
+| `housekeeping.retain-done`     | `2d`                                       | How long `DONE`/`FAILED` jobs are kept (the same as the v3 default); `EngineConfig.retainDone` |
+| `housekeeping.retain-runners`  | `1d`                                       | How long `DOWN` runners are kept; `EngineConfig.retainRunners`             |
 | `store.exposed.table-prefix`   | none                                       |                                                                            |
 | `store.exposed.schema-mode`    | `none`                                     | `none`, `validate`, `create`                                               |
 | `store.exposed.claim-strategy` | `portable`                                 | `portable` or `skip-locked`                                                |
@@ -1111,18 +1126,19 @@ same host restarts), `leader.*`, `runner.jobs-event`, `misfiring.*`, `cleanup.*`
 
 ```kotlin
 interface TravakoListener {
-    fun onClaimed(job: JobView, scheduledAt: Instant) {}
+    fun onClaimed(ctx: JobContext) {}
     fun onStarted(ctx: JobContext) {}
     fun onSucceeded(ctx: JobContext, took: Duration) {}
-    fun onFailed(ctx: JobContext, took: Duration, error: Throwable, willRetry: Boolean) {}
-    fun onSkipped(job: JobView, scheduledAt: Instant) {}
+    fun onFailed(ctx: JobContext, error: Throwable, willRetry: Boolean) {}
+    fun onSkipped(jobKey: String, scheduledAt: Instant) {}
     fun onLeaseLost(ctx: JobContext) {}
-    fun onHandlerMissing(handler: String) {}
+    fun onHandlerMissing(jobKey: String, handler: String) {}
     fun onStoreError(operation: String, error: Throwable) {}
 }
 ```
 
-Listener exceptions are caught and logged; they never affect scheduling.
+All listeners are called through one class, `event.ListenerDispatcher`. An exception (`Exception`) from a listener is
+caught and logged and the next listener is still called; it never affects scheduling.
 
 **Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `job`, `handler`, `outcome`),
 `travako.jobs.misfires` (counter), `travako.jobs.lease.lost` (counter), `travako.workers.active` and

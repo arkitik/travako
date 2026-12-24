@@ -42,4 +42,7 @@ public interface Travako : AutoCloseable {
     public fun handlers(): Set<String>
 
     public fun start()
+
+    /** Graceful shutdown. Redeclared so that Java callers do not have to handle `Exception` (it never throws one). */
+    public override fun close()
 }

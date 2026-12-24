@@ -177,10 +177,10 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 ## Phase 11: Polish and cross-cutting
 
-- [ ] T056 [P] `JavaSmokeTest` in `travako-engine/src/test/java/P/engine/` (research R12; quickstart step 9) and a minimal example of under 15 lines in `travako-engine/README.md` (SC-001)
-- [ ] T057 [P] Run quickstart steps 1 to 9 end to end and record the results in `specs/001-scheduler-engine/quickstart.md` under a "Last validated" line
-- [ ] T058 [P] Update `README.md` module list and `docs/design/v4-design.md` with decisions that changed during implementation (detekt/Enforcer split, `JobFilter` fields, `retainDone`/`retainRunners` names)
-- [ ] T059 Run `graphify update .` after the last code change (project rule in `CLAUDE.md`); remove the Sync Impact Report comment from `.specify/memory/constitution.md` before the first commit
+- [X] T056 [P] `JavaSmokeTest` in `travako-engine/src/test/java/P/engine/` (research R12; quickstart step 9) and a minimal example of under 15 lines in `travako-engine/README.md` (SC-001)
+- [X] T057 [P] Run quickstart steps 1 to 9 end to end and record the results in `specs/001-scheduler-engine/quickstart.md` under a "Last validated" line
+- [X] T058 [P] Update `README.md` module list and `docs/design/v4-design.md` with decisions that changed during implementation (detekt/Enforcer split, `JobFilter` fields, `retainDone`/`retainRunners` names)
+- [X] T059 Run `graphify update .` after the last code change (project rule in `CLAUDE.md`); remove the Sync Impact Report comment from `.specify/memory/constitution.md` before the first commit
 
 ---
 

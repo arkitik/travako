@@ -90,3 +90,22 @@ mvn -q -pl travako-engine test -Dtest=JavaSmokeTest
 
 Expected: the dependency tree shows only the protocol, core-store, kotlin-stdlib and slf4j-api; the Java test builds an
 engine, schedules a job and sees it run. The minimal example of contract `engine-builder.md` fits in under 15 lines.
+
+## Last validated
+
+Last validated: 2026-12-24 on branch `001-scheduler-engine` (JDK 27 runtime, `-source/-target 21`, Maven 3.9), all steps
+run for real. Commands use `-am` where a module is selected with `-pl`, because without it Maven resolves the sibling
+modules from `~/.m2` (stale) instead of the reactor. Every step passes; the differences between this guide and what
+exists are listed so that nothing is hidden.
+
+| Step | Result | Differences from the text above |
+|------|--------|----------------------------------|
+| 1 build rules | `mvn clean verify`: BUILD SUCCESS. Each scratch change failed and named the offender: 160-line class (detekt `LargeClass`), `FooManager` (detekt `ClassNaming`), `spring-context` dependency in `travako-engine` (Enforcer `BannedDependencies`), `loop` to `run` and back (ArchUnit: "free of cycles" and "loop does not depend on run"). All reverted. | A scratch `import` alone cannot be tested for item 3: it would not compile without the dependency, so the dependency was added instead (Enforcer fails first). |
+| 2 store contract | `travako-core-tck`: 46 tests, 0 failures: 44 contract tests of `InMemoryStoreContractTest` (including the 8-thread claim race) plus 2 in `ContractSuiteDetectsFaultTest` (`ClaimRaceContract` fails against `FaultyClaimStore`, passes against `InMemoryStore`). | "about 60 contract tests" is 44 today. |
+| 3 one node, schedule kinds | 24 tests (`*NextFire*`, `*Cron*`, `JobRunnerTest`), 0 failures, including the daylight-saving gap and overlap cases. | none |
+| 4 three nodes | `MultiEngineTest`: 2 tests, 0 failures (100 once jobs, each exactly once across 3 nodes; recurring jobs, no overlap). | Real time with short intervals (milliseconds), not a simulated hour; the claim race itself is covered by step 2. |
+| 5 crash and shutdown | The scenarios `killedNodeIsRecoveredWithin40Seconds`, `gracefulCloseHandsBackImmediately`, `staleOwnerResultIsDiscarded` are in `MultiEngineRecoveryTest` (not `MultiEngineTest`); with `ShutdownTest`: 9 tests, 0 failures. | Scaled down: the lease is 400 ms and the assertion is recovery under 3 s, not 40 simulated seconds. The "crash" is one node cut off from the shared store. |
+| 6 runtime registration | `RuntimeRegistrationTest`: 8 tests, 0 failures (SC-004: a runtime job runs within 10 s of its due moment). | "a class outside the allow-list is never instantiated" is covered by `ClassHandlersTest`, not by this class. |
+| 7 failures and observability | `RetryTest`, `MisfireCheckTest`, `TimeoutTest`, `ListenerTest`, `ListenerDispatcherTest`: 26 tests, 0 failures. | There is no `MisfireTest`; misfire is `MisfireCheckTest` and the misfire cases of `RetryTest`. |
+| 8 idle budget | `IdleLoadTest`: 2 tests, 0 failures. A steady idle minute measured poll 12, heartbeat 6, reclaim 6 = 24 requests (limit 25). | Virtual time on the real loops, over one minute and over one hour. |
+| 9 Java and framework-free | `dependency:tree` of `travako-engine`: compile scope has only `travako-protocol`, `travako-core-store`, `kotlin-stdlib` (with `org.jetbrains:annotations`) and `slf4j-api`; the rest is test scope. `JavaSmokeTest`: 2 tests, 0 failures. The README example of `travako-engine` is 8 lines. | The Java test lives in `src/test/kotlin` (the root POM sets `testSourceDirectory`). The Java test found two gaps that were then fixed: `Travako.close()` declared `throws Exception` (now redeclared in the interface) and `InMemoryStore()` had no no-argument constructor for Java (now `@JvmOverloads`). |
