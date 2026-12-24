@@ -60,25 +60,25 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 ### Tests (write first)
 
-- [ ] T017 [P] [US1] `CronParserTest`, `CronNextFireTest`: table of expressions to expected instants, including a DST gap, a DST overlap, month ends and the UTC default zone (`P/engine/schedule/`, research R9)
-- [ ] T018 [P] [US1] `FixedRateNextFireTest`, `FixedDelayNextFireTest`, `OnceNextFireTest`, `FirstFireTest`, `NextFireCalculatorTest` (design section 8; no catch-up burst; a `Once` in the past is due immediately)
-- [ ] T019 [P] [US1] `InMemoryStoreContractTest` (extends `TravakoStoreContract`; runs the whole suite against `InMemoryStore`) in `travako-core/travako-core-tck/src/test/kotlin/P/store/tck/`; the contract classes themselves are written in T026
-- [ ] T020 [P] [US1] `JobRunnerTest`, `RunContextTest`, `OutcomeFactoryTest`, `WorkerPoolTest`, `RunningJobsTest` in `travako-engine/src/test/kotlin/P/engine/run/` (job receives params, `scheduledAt`, `attempt`, `fence`, `idempotencyKey`)
-- [ ] T021 [P] [US1] `HandlerRegistryTest`, `JobResolverTest` in `travako-engine/src/test/kotlin/P/engine/handler/`
-- [ ] T022 [US1] `PollLoopTest`, `PollWakeupTest`, `LoopSchedulerTest` plus `ManualScheduler` test helper in `travako-engine/src/test/kotlin/P/engine/loop/` (research R7); `PollLoopTest` includes a store failure: the poll backs off exponentially up to `poll.maxInterval`, fires `onStoreError`, running jobs continue, and polling resumes by itself
+- [X] T017 [P] [US1] `CronParserTest`, `CronNextFireTest`: table of expressions to expected instants, including a DST gap, a DST overlap, month ends and the UTC default zone (`P/engine/schedule/`, research R9)
+- [X] T018 [P] [US1] `FixedRateNextFireTest`, `FixedDelayNextFireTest`, `OnceNextFireTest`, `FirstFireTest`, `NextFireCalculatorTest` (design section 8; no catch-up burst; a `Once` in the past is due immediately)
+- [X] T019 [P] [US1] `InMemoryStoreContractTest` (extends `TravakoStoreContract`; runs the whole suite against `InMemoryStore`) in `travako-core/travako-core-tck/src/test/kotlin/P/store/tck/`; the contract classes themselves are written in T026
+- [X] T020 [P] [US1] `JobRunnerTest`, `RunContextTest`, `OutcomeFactoryTest`, `WorkerPoolTest`, `RunningJobsTest` in `travako-engine/src/test/kotlin/P/engine/run/` (job receives params, `scheduledAt`, `attempt`, `fence`, `idempotencyKey`)
+- [X] T021 [P] [US1] `HandlerRegistryTest`, `JobResolverTest` in `travako-engine/src/test/kotlin/P/engine/handler/`
+- [X] T022 [US1] `PollLoopTest`, `PollWakeupTest`, `LoopSchedulerTest` plus `ManualScheduler` test helper in `travako-engine/src/test/kotlin/P/engine/loop/` (research R7); `PollLoopTest` includes a store failure: the poll backs off exponentially up to `poll.maxInterval`, fires `onStoreError`, running jobs continue, and polling resumes by itself
 
 ### Implementation
 
-- [ ] T023 [P] [US1] Cron: `CronField.kt`, `CronParser.kt`, `CronExpression.kt`, `CronNextFire.kt` in `travako-engine/src/main/kotlin/P/engine/schedule/`
-- [ ] T024 [P] [US1] `FixedRateNextFire.kt`, `FixedDelayNextFire.kt`, `OnceNextFire.kt`, `FirstFire.kt`, `NextFireCalculator.kt` in the same package
-- [ ] T025 [P] [US1] In-memory store: `InMemoryState.kt` (one lock, research R10), `InMemoryJobStore.kt`, `InMemoryClaimStore.kt`, `InMemoryRunnerStore.kt`, `InMemoryMaintenanceStore.kt`, `InMemoryStore.kt` in `travako-core/travako-core-tck/src/main/kotlin/P/store/tck/`
-- [ ] T026 [P] [US1] Contract classes `JobStoreContract.kt`, `ClaimStoreContract.kt`, `TravakoStoreContract.kt` (fully implemented per contracts/store-spi.md rules 1 to 5 and 10) in the same package as T025
-- [ ] T027 [US1] Handlers: `HandlerRegistry.kt`, `JobFactory.kt`, `JobResolver.kt` in `travako-engine/src/main/kotlin/P/engine/handler/`
-- [ ] T028 [US1] Run path: `RunContext.kt`, `RunningJobs.kt`, `WorkerPool.kt`, `OutcomeFactory.kt`, `JobRunner.kt` in `travako-engine/src/main/kotlin/P/engine/run/`
-- [ ] T029 [US1] Loops: `Loop.kt`, `LoopScheduler.kt`, `PollWakeup.kt`, `PollLoop.kt` in `travako-engine/src/main/kotlin/P/engine/loop/`
-- [ ] T030 [US1] Assembly: `EngineConfig.kt` (cite contracts/engine-builder.md settings table), `EngineBuilder.kt`, `TravakoEngine.kt`, `TravakoRuntime.kt`, `JobAdmin.kt`, `TravakoFacade.kt` in `travako-engine/src/main/kotlin/P/engine/`
-- [ ] T030a [P] [US1] `EngineConfigTest` and `EngineBuilderTest` (missing cluster or store, every range of contracts/engine-builder.md, `lease` below 3 x `heartbeat` rejected with a message naming both) in `travako-engine/src/test/kotlin/P/engine/`; write before T030
-- [ ] T031 [US1] Engine test `SingleNodeScheduleTest` covering quickstart step 3 and the acceptance scenarios of spec User Story 1; it also exercises `TravakoRuntime` and `TravakoFacade`
+- [X] T023 [P] [US1] Cron: `CronField.kt`, `CronParser.kt`, `CronExpression.kt`, `CronNextFire.kt` in `travako-engine/src/main/kotlin/P/engine/schedule/`
+- [X] T024 [P] [US1] `FixedRateNextFire.kt`, `FixedDelayNextFire.kt`, `OnceNextFire.kt`, `FirstFire.kt`, `NextFireCalculator.kt` in the same package
+- [X] T025 [P] [US1] In-memory store: `InMemoryState.kt` (one lock, research R10), `InMemoryJobStore.kt`, `InMemoryClaimStore.kt`, `InMemoryRunnerStore.kt`, `InMemoryMaintenanceStore.kt`, `InMemoryStore.kt` in `travako-core/travako-core-tck/src/main/kotlin/P/store/tck/`
+- [X] T026 [P] [US1] Contract classes `JobStoreContract.kt`, `ClaimStoreContract.kt`, `TravakoStoreContract.kt` (fully implemented per contracts/store-spi.md rules 1 to 5 and 10) in the same package as T025
+- [X] T027 [US1] Handlers: `HandlerRegistry.kt`, `JobFactory.kt`, `JobResolver.kt` in `travako-engine/src/main/kotlin/P/engine/handler/`
+- [X] T028 [US1] Run path: `RunContext.kt`, `RunningJobs.kt`, `WorkerPool.kt`, `OutcomeFactory.kt`, `JobRunner.kt` in `travako-engine/src/main/kotlin/P/engine/run/`
+- [X] T029 [US1] Loops: `Loop.kt`, `LoopScheduler.kt`, `PollWakeup.kt`, `PollLoop.kt` in `travako-engine/src/main/kotlin/P/engine/loop/`
+- [X] T030 [US1] Assembly: `EngineConfig.kt` (cite contracts/engine-builder.md settings table), `EngineBuilder.kt`, `TravakoEngine.kt`, `TravakoRuntime.kt`, `JobAdmin.kt`, `TravakoFacade.kt` in `travako-engine/src/main/kotlin/P/engine/`
+- [X] T030a [P] [US1] `EngineConfigTest` and `EngineBuilderTest` (missing cluster or store, every range of contracts/engine-builder.md, `lease` below 3 x `heartbeat` rejected with a message naming both) in `travako-engine/src/test/kotlin/P/engine/`; write before T030
+- [X] T031 [US1] Engine test `SingleNodeScheduleTest` covering quickstart step 3 and the acceptance scenarios of spec User Story 1; it also exercises `TravakoRuntime` and `TravakoFacade`
 
 **Checkpoint**: MVP: a single node schedules and runs jobs of all four kinds; tests of T017 to T022, T031 pass.
 

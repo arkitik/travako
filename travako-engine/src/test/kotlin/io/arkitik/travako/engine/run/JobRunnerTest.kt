@@ -1,0 +1,95 @@
+package io.arkitik.travako.engine.run
+
+import io.arkitik.travako.Job
+import io.arkitik.travako.JobContext
+import io.arkitik.travako.JobSpec
+import io.arkitik.travako.JobStatus
+import io.arkitik.travako.engine.EVERY_MINUTE
+import io.arkitik.travako.engine.Recorder
+import io.arkitik.travako.engine.StoreKit
+import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.handler.HandlerRegistry
+import io.arkitik.travako.engine.handler.JobResolver
+import io.arkitik.travako.engine.handler.MissingHandlerCache
+import io.arkitik.travako.engine.schedule.NextFireCalculator
+import io.arkitik.travako.store.Claim
+import java.time.Clock
+import java.time.Duration
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class JobRunnerTest {
+    private val kit = StoreKit()
+    private val recorder = Recorder()
+    private val registry = HandlerRegistry()
+    private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
+    private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
+    private val executor = RunExecutor(RunningJobs(), ListenerHub(listOf(recorder)), "r1")
+    private val runner = JobRunner(kit.store, JobResolver(registry, null, missing), outcomes, executor)
+
+    private fun run(claim: Claim) = runner.run(claim)
+
+    @Test
+    fun `the job receives its params scheduled time attempt fence and idempotency key`() {
+        var seen: JobContext? = null
+        registry.register("h", Job { seen = it })
+        val claim = kit.claim(JobSpec("k", "h", EVERY_MINUTE, mapOf("p" to "v")))
+        run(claim)
+        val ctx = seen!!
+        assertEquals(mapOf("p" to "v"), ctx.params)
+        assertEquals(claim.scheduledAt, ctx.scheduledAt)
+        assertEquals(1, ctx.attempt)
+        assertEquals(claim.fence, ctx.fence)
+        assertEquals("c/k/${claim.scheduledAt}", ctx.idempotencyKey)
+    }
+
+    @Test
+    fun `success completes the claim with the next fire and tells the listener`() {
+        registry.register("h", Job { })
+        val claim = kit.claim()
+        run(claim)
+        val row = kit.store.find("c", "job")!!
+        assertEquals(JobStatus.WAITING, row.status)
+        assertEquals(claim.scheduledAt.plus(Duration.ofMinutes(1)), row.nextFireAt)
+        assertEquals(listOf("claimed:job", "started:job", "succeeded:job"), recorder.events)
+    }
+
+    @Test
+    fun `a throwing job is retried until its attempts are used`() {
+        registry.register("h", Job { error("boom") })
+        run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, maxAttempts = 2)))
+        val row = kit.store.find("c", "job")!!
+        assertEquals(1, row.attempt)
+        assertEquals("boom", row.lastError)
+        assertTrue(recorder.events.contains("failed:job:boom:retry=true"))
+    }
+
+    @Test
+    fun `a missing handler releases the claim and reports it`() {
+        val claim = kit.claim()
+        run(claim)
+        val row = kit.store.find("c", "job")!!
+        assertEquals(JobStatus.WAITING, row.status)
+        assertEquals(claim.scheduledAt, row.nextFireAt)
+        assertEquals(setOf("h"), missing.excluded())
+        assertEquals(listOf("missing:job:h"), recorder.events)
+    }
+
+    @Test
+    fun `a misfire under the skip policy is skipped without running the job`() {
+        var ran = false
+        registry.register("h", Job { ran = true })
+        val late = kit.clock.instant().minusSeconds(120)
+        run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, misfire = JobSpec.Misfire.Skip), late))
+        assertEquals(false, ran)
+        assertEquals(listOf("skipped:job"), recorder.events)
+    }
+
+    @Test
+    fun `a job removed during its run drops the result and reports a lost lease`() {
+        registry.register("h", Job { kit.store.deleteJob("c", "job") })
+        run(kit.claim())
+        assertTrue(recorder.events.contains("leaseLost:job"))
+    }
+}

@@ -28,6 +28,9 @@ complexity:
     allowedFunctionsPerEnum: 10
 
 naming:
+  FunctionNaming:
+    active: true
+    excludes: ['**/test/**', '**/*Contract.kt']
   ClassNaming:
     active: true
     # Rejects names ending in Impl, Manager, Util, Utils, Helper or Processor (constitution Principle II).
@@ -37,3 +40,9 @@ style:
   ReturnCount:
     active: true
     max: 3
+
+# The contract suite ships in travako-core-tck/src/main but is test code: backticked test names and literal test data
+# are allowed there (the structure limits above still apply).
+  MagicNumber:
+    active: true
+    excludes: ['**/test/**', '**/*Contract.kt', '**/ContractFixtures.kt']

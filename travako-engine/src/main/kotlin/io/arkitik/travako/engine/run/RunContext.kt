@@ -1,0 +1,24 @@
+package io.arkitik.travako.engine.run
+
+import io.arkitik.travako.JobContext
+import io.arkitik.travako.store.Claim
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** What a job sees about its run. Cancelled on shutdown, timeout or a lost lease. */
+internal class RunContext(private val claim: Claim, override val runnerId: String) : JobContext {
+    private val cancelled = AtomicBoolean(false)
+
+    override val jobKey: String get() = claim.job.spec.key
+    override val handler: String get() = claim.job.spec.handler
+    override val params: Map<String, String> get() = claim.job.spec.params
+    override val scheduledAt: Instant get() = claim.scheduledAt
+
+    /** The row counts failed tries so far, so the first try is 1. */
+    override val attempt: Int get() = claim.job.attempt + 1
+    override val fence: Long get() = claim.fence
+    override val idempotencyKey: String get() = "${claim.job.cluster}/$jobKey/${claim.scheduledAt}"
+    override val isCancelled: Boolean get() = cancelled.get()
+
+    fun cancel() = cancelled.set(true)
+}

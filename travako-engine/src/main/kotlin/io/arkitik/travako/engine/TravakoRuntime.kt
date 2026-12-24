@@ -1,0 +1,69 @@
+package io.arkitik.travako.engine
+
+import io.arkitik.travako.engine.loop.LoopHandle
+import io.arkitik.travako.engine.loop.LoopScheduler
+import io.arkitik.travako.engine.loop.PollLoop
+import io.arkitik.travako.engine.loop.PollWakeup
+import io.arkitik.travako.engine.run.RunningJobs
+import io.arkitik.travako.engine.run.WorkerPool
+import io.arkitik.travako.store.RunnerInfo
+import io.arkitik.travako.store.RunnerStore
+import org.slf4j.LoggerFactory
+import java.time.Duration
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Everything the runtime starts and stops. */
+internal data class RuntimeParts(
+    val runners: RunnerStore,
+    val runner: () -> RunnerInfo,
+    val declared: DeclaredJobSync,
+    val loops: LoopScheduler,
+    val poll: PollLoop,
+    val wakeup: PollWakeup,
+    val pool: WorkerPool,
+    val running: RunningJobs,
+    val shutdownTimeout: Duration,
+    val executors: List<ExecutorService>,
+)
+
+private val CANCEL_GRACE: Duration = Duration.ofSeconds(2)
+
+/** The lifecycle of one node: start registers the runner and the poller, close shuts down gracefully (7.5). */
+internal class TravakoRuntime(private val parts: RuntimeParts) {
+    private val log = LoggerFactory.getLogger(TravakoRuntime::class.java)
+    private val started = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
+    private var poller: LoopHandle? = null
+
+    fun start() {
+        check(started.compareAndSet(false, true)) { "Travako is already started" }
+        val runner = parts.runner()
+        parts.runners.registerRunner(runner)
+        parts.declared.sync()
+        poller = parts.loops.start(parts.poll).also { parts.wakeup.attach(it) }
+        log.info("Travako runner {} started in cluster {}", runner.runnerId, runner.cluster)
+    }
+
+    fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        poller?.stop()
+        if (!parts.pool.awaitIdle(parts.shutdownTimeout)) {
+            parts.running.cancelAll()
+            parts.pool.awaitIdle(CANCEL_GRACE)
+        }
+        if (started.get()) deregister()
+        parts.executors.forEach { it.shutdownNow() }
+    }
+
+    // Suppressed on purpose: shutdown must finish even if the store is down; the lease expiry then frees the jobs.
+    @Suppress("TooGenericExceptionCaught")
+    private fun deregister() {
+        val runner = parts.runner()
+        try {
+            parts.runners.deregisterRunner(runner.cluster, runner.runnerId)
+        } catch (e: Exception) {
+            log.warn("Could not deregister runner {}", runner.runnerId, e)
+        }
+    }
+}

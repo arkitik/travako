@@ -1,0 +1,21 @@
+package io.arkitik.travako.engine.handler
+
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+
+/** Handlers this node recently failed to resolve, excluded from claiming until their entry expires. */
+internal class MissingHandlerCache(private val clock: Clock, private val ttl: Duration) {
+    private val expiry = ConcurrentHashMap<String, Instant>()
+
+    fun markMissing(handler: String) {
+        expiry[handler] = clock.instant().plus(ttl)
+    }
+
+    fun excluded(): Set<String> {
+        val now = clock.instant()
+        expiry.values.removeIf { !it.isAfter(now) }
+        return expiry.keys.toSet()
+    }
+}

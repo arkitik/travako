@@ -1,0 +1,96 @@
+package io.arkitik.travako.engine
+
+import io.arkitik.travako.Travako
+import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.handler.HandlerRegistry
+import io.arkitik.travako.engine.handler.JobResolver
+import io.arkitik.travako.engine.handler.MissingHandlerCache
+import io.arkitik.travako.engine.loop.ExecutorTaskScheduler
+import io.arkitik.travako.engine.loop.HandlerSet
+import io.arkitik.travako.engine.loop.LoopScheduler
+import io.arkitik.travako.engine.loop.PollLoop
+import io.arkitik.travako.engine.loop.PollPorts
+import io.arkitik.travako.engine.loop.PollSettings
+import io.arkitik.travako.engine.loop.PollWakeup
+import io.arkitik.travako.engine.run.JobRunner
+import io.arkitik.travako.engine.run.OutcomeFactory
+import io.arkitik.travako.engine.run.RunExecutor
+import io.arkitik.travako.engine.run.RunningJobs
+import io.arkitik.travako.engine.run.WorkerPool
+import io.arkitik.travako.engine.schedule.NextFireCalculator
+import io.arkitik.travako.store.RunnerInfo
+import java.net.InetAddress
+import java.util.concurrent.Executors
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.atomic.AtomicInteger
+
+private const val SCHEDULER_THREADS = 2
+
+/** Builds the object graph of one node from the validated settings. */
+internal class EngineWiring(private val settings: EngineSettings) {
+    private val store = settings.store
+    private val config = settings.config
+    private val events = ListenerHub(settings.listeners)
+    private val registry = HandlerRegistry().also { r -> settings.handlers.forEach { (n, job) -> r.register(n, job) } }
+    private val missing = MissingHandlerCache(settings.clock, config.negativeCache)
+    private val resolver = JobResolver(registry, settings.factory, missing)
+    private val calculator = NextFireCalculator()
+    private val wakeup = PollWakeup()
+    private val running = RunningJobs()
+    private val workerExecutor = Executors.newFixedThreadPool(settings.workers, daemonThreads("travako-worker"))
+    private val schedulerExecutor = Executors.newScheduledThreadPool(SCHEDULER_THREADS, daemonThreads("travako-loop"))
+    private val pool = WorkerPool(workerExecutor, settings.workers) { wakeup.wake() }
+
+    fun assemble(): Travako {
+        val admin = JobAdmin(settings.cluster, store, SpecWriter(settings.cluster, store, store, calculator))
+        val runtime = TravakoRuntime(parts(admin))
+        return TravakoFacade(admin, registry, runtime, wakeup)
+    }
+
+    private fun parts(admin: JobAdmin) = RuntimeParts(
+        runners = store,
+        runner = ::runnerInfo,
+        declared = DeclaredJobSync(admin, settings.jobs, config.sync),
+        loops = LoopScheduler(ExecutorTaskScheduler(schedulerExecutor)),
+        poll = pollLoop(),
+        wakeup = wakeup,
+        pool = pool,
+        running = running,
+        shutdownTimeout = config.shutdownTimeout,
+        executors = listOf(workerExecutor, schedulerExecutor),
+    )
+
+    private fun pollLoop(): PollLoop {
+        val runner = JobRunner(
+            store, resolver, OutcomeFactory(calculator, store, config.misfireThreshold),
+            RunExecutor(running, events, settings.runnerId),
+        )
+        val ports = PollPorts(
+            handlers = { HandlerSet(registry.names(), resolver.prefixes(), resolver.excluded()) },
+            capacity = pool::freeSlots,
+            sink = { claims -> claims.forEach { claim -> pool.submit { runner.run(claim) } } },
+            events = events,
+        )
+        val poll = PollSettings(
+            settings.cluster, settings.runnerId, config.lease, config.pollBatchSize ?: settings.workers,
+            config.pollMinInterval, config.pollMaxInterval,
+        )
+        return PollLoop(store, store, poll, ports)
+    }
+
+    private fun runnerInfo(): RunnerInfo {
+        val version = TravakoRuntime::class.java.`package`.implementationVersion ?: "dev"
+        return RunnerInfo(settings.cluster, settings.runnerId, hostName(), store.now(), version)
+    }
+
+    private fun hostName(): String = try {
+        InetAddress.getLocalHost().hostName
+    } catch (_: java.net.UnknownHostException) {
+        "unknown"
+    }
+
+    private fun daemonThreads(prefix: String): ThreadFactory {
+        val counter = AtomicInteger()
+        return ThreadFactory { task -> Thread(task, "$prefix-${counter.incrementAndGet()}").apply { isDaemon = true } }
+    }
+}

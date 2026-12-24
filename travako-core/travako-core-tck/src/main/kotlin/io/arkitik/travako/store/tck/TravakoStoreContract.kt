@@ -1,0 +1,47 @@
+package io.arkitik.travako.store.tck
+
+import io.arkitik.travako.store.TravakoStore
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.Test
+import java.time.Duration
+
+/**
+ * The whole store contract: one nested class per role contract, plus the clock rule. A store test extends this and
+ * supplies [newStore] (contracts/store-spi.md).
+ */
+abstract class TravakoStoreContract : StoreContract() {
+    @Test
+    fun `now follows the clock the store was given`() {
+        assertEquals(clock.instant(), store.now())
+        clock.advance(Duration.ofMinutes(7))
+        assertEquals(clock.instant(), store.now())
+    }
+
+    private fun create(clock: MutableClock): TravakoStore = newStore(clock)
+
+    @Nested
+    inner class Jobs : JobStoreContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
+    inner class JobStates : JobStateContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
+    inner class Claims : ClaimStoreContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
+    inner class ClaimFilters : ClaimFilterContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
+    inner class Completion : CompleteContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+}
