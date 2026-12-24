@@ -170,8 +170,8 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Goal**: already built in Phase 1; this phase proves it stays true as the code grew.
 
-- [ ] T054 [US8] Run quickstart step 1 again on the finished code base; fix every detekt, Enforcer or ArchUnit finding by restructuring (never by raising limits); any suppression carries an inline reason
-- [ ] T055 [US8] Add a `ClassInventoryTest` in `travako-engine/src/test/kotlin/P/engine/` asserting the packages and public classes match plan.md Source Code (catches drift)
+- [X] T054 [US8] Run quickstart step 1 again on the finished code base; fix every detekt, Enforcer or ArchUnit finding by restructuring (never by raising limits); any suppression carries an inline reason
+- [X] T055 [US8] Add a `ClassInventoryTest` in `travako-engine/src/test/kotlin/P/engine/` asserting the packages and public classes match plan.md Source Code (catches drift)
 
 ---
 
