@@ -36,6 +36,13 @@ class MyStoreTest : TravakoStoreContract() {
   `TravakoStoreContract.callerStores`, not `ClaimRaceContract.callerStores`; a store extending `ClaimRaceContract`
   directly overrides `ClaimRaceContract.callerStores`.
 
+## A database store as the example
+
+`travako-core-exposed` runs this suite on H2 and, through Testcontainers, on PostgreSQL, MySQL and Oracle. Its
+`ContainerStoreContractTest` is a short model: `newStore` empties the tables and returns a store over a pooled
+`DataSource`; `callerStores` returns several store objects over the same database, so the race has real callers.
+The race repeats with `-Dtravako.race.rounds=100` (the default is 3 rounds).
+
 ## What the suite catches
 
 `ContractSuiteDetectsFaultTest` wraps `InMemoryStore` with a claim that can be won twice and asserts that

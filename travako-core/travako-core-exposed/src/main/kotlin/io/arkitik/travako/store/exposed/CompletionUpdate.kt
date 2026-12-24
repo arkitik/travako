@@ -1,0 +1,49 @@
+package io.arkitik.travako.store.exposed
+
+import io.arkitik.travako.JobStatus
+import io.arkitik.travako.store.Claim
+import io.arkitik.travako.store.JobRecord
+import io.arkitik.travako.store.NextFire
+import io.arkitik.travako.store.Outcome
+import java.time.Instant
+
+/**
+ * The row after a fenced `complete` (data-model.md state transitions); the store writes it with a conditional update.
+ * The error text is trimmed to the column size (`JobRecord.lastError`).
+ */
+internal object CompletionUpdate {
+    fun apply(job: JobRecord, claim: Claim, outcome: Outcome, now: Instant): JobRecord {
+        val base = job.copy(owner = null, leaseUntil = null, updatedAt = now)
+        val next = when (outcome) {
+            is Outcome.Succeeded -> finished(base, outcome.next, JobStatus.DONE).copy(lastFireAt = claim.scheduledAt)
+            is Outcome.Failed -> failed(base, outcome, claim)
+            is Outcome.Skipped -> finished(base, outcome.next, JobStatus.DONE)
+            Outcome.Released -> base.copy(status = JobStatus.WAITING)
+        }
+        return pauseIfRequested(next)
+    }
+
+    private fun finished(job: JobRecord, next: NextFire?, whenNone: JobStatus): JobRecord =
+        if (next == null) {
+            job.copy(status = whenNone, nextFireAt = null, attempt = 0, lastError = null)
+        } else {
+            job.copy(status = JobStatus.WAITING, nextFireAt = next.at, attempt = 0, lastError = null)
+        }
+
+    private fun failed(job: JobRecord, outcome: Outcome.Failed, claim: Claim): JobRecord {
+        val base = job.copy(lastError = outcome.error?.take(ERROR_LENGTH), lastFireAt = claim.scheduledAt)
+        val next = outcome.next
+        return when {
+            next == null -> base.copy(status = JobStatus.FAILED, nextFireAt = null, attempt = 0)
+            outcome.retry -> base.copy(status = JobStatus.WAITING, nextFireAt = next.at, attempt = job.attempt + 1)
+            else -> base.copy(status = JobStatus.WAITING, nextFireAt = next.at, attempt = 0)
+        }
+    }
+
+    private fun pauseIfRequested(job: JobRecord): JobRecord =
+        if (job.pauseRequested && job.status == JobStatus.WAITING) {
+            job.copy(status = JobStatus.PAUSED, pauseRequested = false)
+        } else {
+            job.copy(pauseRequested = false)
+        }
+}

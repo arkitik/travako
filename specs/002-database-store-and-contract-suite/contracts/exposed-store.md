@@ -1,0 +1,51 @@
+# Contract: Exposed store
+
+**Spec**: [../spec.md](../spec.md) | The store contract itself is `specs/001-scheduler-engine/contracts/store-spi.md`.
+
+## Public API (`io.arkitik.travako.store.exposed`, explicit API)
+
+```kotlin
+public class ExposedStore(dataSource: DataSource, config: ExposedStoreConfig = ExposedStoreConfig()) : TravakoStore
+
+public data class ExposedStoreConfig(
+    val tablePrefix: String = "",
+    val schemaMode: SchemaMode = SchemaMode.NONE,
+    val claimStrategy: ClaimStrategy = ClaimStrategy.PORTABLE,
+)
+public enum class SchemaMode { NONE, VALIDATE, CREATE }
+public enum class ClaimStrategy { PORTABLE, SKIP_LOCKED }
+```
+
+Java: `new ExposedStore(dataSource)` and `new ExposedStore(dataSource, config)` (`@JvmOverloads`). Everything else is
+`internal`.
+
+## Behaviour
+
+| Topic            | Rule                                                                                                                                      |
+|------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| Construction     | Validates the prefix (`IllegalArgumentException`), then applies the schema mode; schema failures are `StoreFailure` with a message naming the table or column.               |
+| Schema `NONE`    | Changes nothing.                                                                                                                          |
+| Schema `VALIDATE`| Checks both tables and every column; fails at construction listing each missing table or column by name.                                 |
+| Schema `CREATE`  | Creates missing tables and indexes (tests, prototypes).                                                                                   |
+| Claim `SKIP_LOCKED` | Fails at construction with a `StoreFailure` on a database without `SKIP LOCKED` (not PostgreSQL, MySQL 8+, MariaDB 10.6+, Oracle; H2 is rejected). One transaction selects the due jobs `FOR UPDATE SKIP LOCKED` and updates them.                           |
+| Atomicity        | Each store method runs in its own short transaction; none spans a job run; claim and complete are conditional writes fenced by `version`. |
+| Clock            | `now()` and every stored time come from the database clock (cached one second); a wrong node clock changes nothing.                      |
+| Errors           | A broken connection surfaces as `StoreFailure`; a claim either wins a row fully or leaves it untouched.                                  |
+| Limits           | params text 64 KB (write rejected with `InvalidJobSpec`), error text trimmed to 1000 characters.                                          |
+
+## Contract suite use (SC-006)
+
+`ExposedStoreContractTest : TravakoStoreContract` supplies `newStore(clock)` (an empty store whose time source is the
+given `MutableClock`) and overrides `callerStores` to return several `ExposedStore` instances over one `DataSource`.
+Third parties follow the same two steps, documented in the `travako-core-tck` README.
+
+## Database versions and limits
+
+| Database   | Portable claim | `SKIP_LOCKED`                              | Notes                                                                   |
+|------------|----------------|--------------------------------------------|-------------------------------------------------------------------------|
+| H2         | yes            | rejected at start                          | tests only                                                              |
+| PostgreSQL | yes (16 tested)| yes                                        |                                                                         |
+| MySQL      | yes (8.4 tested)| 8.0+; older fails at start               |                                                                         |
+| Oracle     | yes (23ai Free tested) | 23ai or newer; older fails at start (ORA-02014 on `FOR UPDATE` with a row limit) | identifiers of 30+ characters (a prefix over 12 characters) need 12.2 or newer |
+
+Times are stored as epoch milliseconds (sub-millisecond truncated). The store never uses the JVM or session zone.

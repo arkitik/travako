@@ -68,8 +68,9 @@
                                         <exclude>org.springframework.boot</exclude>
                                         <exclude>org.jetbrains.exposed</exclude>
                                         <exclude>io.arkitik.radix</exclude>
+                                        <exclude>io.arkitik.travako:travako-core-exposed</exclude>
                                     </excludes>
-                                    <message>Framework-free core (constitution III): no Spring, Exposed or radix.</message>
+                                    <message>Framework-free core (constitution III): no Spring, Exposed, radix or store implementation.</message>
                                 </bannedDependencies>
                             </rules>
                         </configuration>

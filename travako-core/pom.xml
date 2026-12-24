@@ -15,5 +15,6 @@
     <modules>
         <module>travako-core-store</module>
         <module>travako-core-tck</module>
+        <module>travako-core-exposed</module>
     </modules>
 </project>

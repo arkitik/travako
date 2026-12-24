@@ -52,6 +52,13 @@
         <archunit.version>1.5.1</archunit.version>
         <slf4j.version>2.0.17</slf4j.version>
         <detekt.version>2.0.0-alpha.8</detekt.version>
+        <exposed.version>1.6.2</exposed.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <h2.version>2.4.240</h2.version>
+        <postgresql.version>42.7.14</postgresql.version>
+        <mysql.version>9.6.0</mysql.version>
+        <ojdbc.version>23.9.0.25.07</ojdbc.version>
+        <hikari.version>7.1.0</hikari.version>
 
         <dokka.version>2.2.0</dokka.version>
         <kotlin.version>2.3.20</kotlin.version>
@@ -99,6 +106,20 @@
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
                 <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains.exposed</groupId>
+                <artifactId>exposed-bom</artifactId>
+                <version>${exposed.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>

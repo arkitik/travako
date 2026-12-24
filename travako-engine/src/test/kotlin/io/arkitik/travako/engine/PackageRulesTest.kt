@@ -18,6 +18,8 @@ class PackageRulesTest {
                 "org.springframework..",
                 "org.jetbrains.exposed..",
                 "io.arkitik.radix..",
+                "java.sql..",
+                "io.arkitik.travako.store.exposed..",
             )
             .allowEmptyShould(true)
             .check(classes)

@@ -13,7 +13,10 @@ import java.util.concurrent.TimeUnit
 
 private const val CALLERS = 8
 private const val JOBS = 1000
-private const val ROUNDS = 3
+/** Rounds of the race; raise with `-Dtravako.race.rounds=100` for a long repeat run (SC-002). */
+private val ROUNDS = Integer.getInteger("travako.race.rounds", 3).also {
+    require(it >= 1) { "travako.race.rounds must be at least 1, not $it" }
+}
 
 /** Who claimed each job; a second claim of the same job is a duplicate. */
 private class ClaimLog {

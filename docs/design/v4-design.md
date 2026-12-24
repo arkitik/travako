@@ -244,7 +244,11 @@ consumer depends only on the role it uses.
 |---------------------------------------------------------------------|------------------------------------------------------------------------|
 | `ExposedStore`                                                      | Assembles the four role classes and `DbClock` with Kotlin `by` delegation, and nothing else |
 | `ExposedJobStore`, `ExposedClaimStore`, `ExposedRunnerStore`, `ExposedMaintenanceStore` | One role each, over the tables                          |
-| `DbClock`                                                           | Reads and caches the database time                                     |
+| `DbClock`, `DatabaseTime`                                           | Cache the database time with a monotonic offset; read it as an offset date-time |
+| `StoreParts`                                                        | Builds the roles over one `DataSource` and applies the schema mode     |
+| `Transactions`, `JobUpserts`, `JobPauses`, `JobReleases`, `DamagedRows` | One short transaction per call; the upsert, pause and release statements; the quarantine of unreadable rows |
+| `ClaimQuery`, `ClaimWinner` (`PortableWinner`, `SkipLockedWinner`)  | Candidate query; the two claim strategies                              |
+| `CompletionUpdate`, `SchemaCheck`                                   | The state a completion produces; schema modes none, validate, create   |
 | `JobTable`, `RunnerTable`                                           | Table definitions (prefix applied)                                     |
 | `JobRowMapper`                                                      | Row ↔ `JobRecord`                                                      |
 | `ScheduleColumns`                                                   | `Schedule` ↔ its columns                                               |
@@ -748,13 +752,14 @@ MariaDB, Oracle, SQL Server and H2.
 
 ```sql
 -- 1. candidates: due jobs, plus the next future one (gives nextWakeAt in the same round trip)
-SELECT id, next_fire_at, version
+SELECT *
 FROM travako_job
 WHERE cluster = :cluster
   AND status = 'WAITING'
   AND (handler IN (:handlers) OR handler LIKE :prefix || '%')   -- one LIKE per prefix; omitted when none
   AND handler NOT IN (:excluded)                                -- omitted when empty
-ORDER BY next_fire_at
+  AND job_key NOT IN (:quarantined)                             -- rows found damaged lately; omitted when none
+ORDER BY next_fire_at, job_key
     FETCH FIRST :limit + 1 ROWS ONLY;
 -- LIMIT on other dialects (Exposed's limit())
 
@@ -765,18 +770,28 @@ SET status      = 'RUNNING',
     lease_until = :now + :lease,
     version     = version + 1,
     updated_at  = :now
-WHERE id = :id
+WHERE cluster = :cluster
+  AND job_key = :key
   AND status = 'WAITING'
-  AND version = :version;
+  AND version = :version
+  AND next_fire_at = :nextFireAt     -- the fire time and handler that were read: a replaced job is not
+  AND handler = :handler;            -- claimed on a stale read
 -- rows affected = 1  -> claimed (fence = version + 1)
 -- rows affected = 0  -> another runner won; move on
 
 -- 3. (only for the claimed ids) read the full rows with one SELECT ... WHERE id IN (...)
 ```
 
+Writes that change the fire time or status of a WAITING row (`upsertJob` with `UPDATE`, `triggerNow`, pause and
+resume) raise `version`, so a stale claim cannot win. A spec-only update keeps the version (store-spi rule 12) and is
+covered by the `handler` condition.
+
 An optional fast path (`store.exposed.claim-strategy=skip-locked`) uses `SELECT ... FOR UPDATE SKIP LOCKED` on
-PostgreSQL, MySQL 8+, MariaDB 10.6+ and Oracle to claim the batch in one UPDATE round trip. The portable path is the
-default.
+PostgreSQL, MySQL 8+, MariaDB 10.6+ and Oracle 23ai or newer. It is one transaction: a locking SELECT for the due jobs
+(limit rows, no `limit + 1`), one UPDATE for the keys it got, and a non-locking SELECT for the next wake time; so it is
+three statements, not one round trip, but no node waits for or repeats another's candidates. Oracle before 23ai
+rejects `FOR UPDATE` with a row limit (ORA-02014), MySQL before 8 has no `SKIP LOCKED`; both fail at startup. The
+portable path is the default.
 
 **complete** (success, with a next fire):
 
@@ -790,9 +805,12 @@ SET status       = 'WAITING',
     attempt      = 0,
     last_error   = NULL,
     updated_at   = :now
-WHERE id = :id
+WHERE cluster = :cluster
+  AND job_key = :key
   AND owner = :runner
-  AND version = :fence;
+  AND version = :fence
+  AND pause_requested = :read        -- the row was read first; if a pause request or another change
+  AND updated_at = :readUpdatedAt;   -- landed meanwhile the row is read again and the update repeated
 ```
 
 Failure with retry sets `attempt = attempt + 1` and `next_fire_at = now + backoff * attempt` (keeping `WAITING`).
@@ -829,8 +847,12 @@ WHERE cluster = :cluster
   AND lease_until < :now;
 ```
 
-**now()**: `SELECT CURRENT_TIMESTAMP` (dialect specific, such as `FROM DUAL` on Oracle), cached with a monotonic offset
-for 1 second so that it does not become a query per call.
+**now()**: the database time as epoch seconds with milliseconds, read with a dialect-specific query
+(`SELECT UNIX_TIMESTAMP(NOW(3))` on MySQL, `EXTRACT(EPOCH FROM clock_timestamp())` on PostgreSQL, arithmetic on
+`SYS_EXTRACT_UTC(SYSTIMESTAMP)` on Oracle, `EXTRACT(EPOCH FROM CURRENT_TIMESTAMP(3))` on H2). A number has no zone, so
+the JVM and session zones cannot shift it. It is cached with a monotonic offset for 1 second so that it does not become
+a query per call. Times are stored as epoch milliseconds, so the sub-millisecond part of an `Instant` is truncated on
+write.
 
 Schema creation is **not** done by default (Liquibase owns it); see 9.4 for the optional `schema-mode`.
 
@@ -1028,7 +1050,7 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 | Column                     | Type              | Notes                                                    |
 |----------------------------|-------------------|----------------------------------------------------------|
 | `id`                       | `VARCHAR(36)` PK  | UUID                                                     |
-| `cluster`                  | `VARCHAR(100)`    | v3 `server_key`                                          |
+| `cluster_name`             | `VARCHAR(100)`    | v3 `server_key`; not `cluster`, a reserved word on Oracle |
 | `job_key`                  | `VARCHAR(190)`    | unique per cluster                                       |
 | `handler`                  | `VARCHAR(190)`    | handler name                                             |
 | `schedule_type`            | `VARCHAR(16)`     | `CRON`, `FIXED_RATE`, `FIXED_DELAY`, `ONCE`              |
@@ -1037,10 +1059,10 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 | `initial_delay_ms`         | `BIGINT`          | null for CRON/ONCE                                       |
 | `status`                   | `VARCHAR(16)`     | `WAITING`, `RUNNING`, `PAUSED`, `DONE`, `FAILED`         |
 | `pause_requested`          | `SMALLINT`        | 0/1, applied at completion of a running job              |
-| `next_fire_at`             | `TIMESTAMP` (UTC) | null when `DONE`/`FAILED`/`PAUSED` without a time        |
-| `last_fire_at`             | `TIMESTAMP`       |                                                          |
+| `next_fire_at`             | `BIGINT` (epoch ms)| null when `DONE`/`FAILED`/`PAUSED` without a time        |
+| `last_fire_at`             | `BIGINT` (epoch ms)       |                                                          |
 | `owner`                    | `VARCHAR(190)`    | runner id while `RUNNING`                                |
-| `lease_until`              | `TIMESTAMP`       | while `RUNNING`                                          |
+| `lease_until`              | `BIGINT` (epoch ms)       | while `RUNNING`                                          |
 | `version`                  | `BIGINT`          | fencing token, +1 on every claim and reclaim             |
 | `attempt`                  | `INT`             | current attempt within this fire                         |
 | `max_attempts`             | `INT`             |                                                          |
@@ -1049,13 +1071,13 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 | `misfire_policy`           | `VARCHAR(16)`     | `FIRE_NOW`, `SKIP`                                       |
 | `params`                   | `TEXT`/`CLOB`     | flat JSON object of strings                              |
 | `last_error`               | `VARCHAR(1000)`   |                                                          |
-| `created_at`, `updated_at` | `TIMESTAMP`       |                                                          |
+| `created_at`, `updated_at` | `BIGINT` (epoch ms)|                                                          |
 
 Constraints and indexes:
 
-- `UNIQUE (cluster, job_key)`
-- `INDEX (cluster, status, next_fire_at)` serves the claim query
-- `INDEX (cluster, status, lease_until)` serves `reclaimExpired`
+- `UNIQUE (cluster_name, job_key)`
+- `INDEX (cluster_name, status, next_fire_at)` serves the claim query
+- `INDEX (cluster_name, status, lease_until)` serves `reclaimExpired`
 - `INDEX (owner)` serves heartbeat lease extension and shutdown release
 
 Compared with v3: the params table is gone (JSON column, no join and no N+1), keys are fewer and shorter, and every hot
@@ -1065,11 +1087,11 @@ query has an index.
 
 | Column                         | Type           | Notes                          |
 |--------------------------------|----------------|--------------------------------|
-| `cluster`                      | `VARCHAR(100)` | PK part 1                      |
+| `cluster_name`                 | `VARCHAR(100)` | PK part 1                      |
 | `runner_id`                    | `VARCHAR(190)` | PK part 2                      |
 | `host`                         | `VARCHAR(255)` | informational                  |
-| `state`                        | `VARCHAR(8)`   | `UP`, `DOWN`                   |
-| `started_at`, `last_heartbeat` | `TIMESTAMP`    |                                |
+| `runner_state`                  | `VARCHAR(8)`   | `UP`, `DOWN`                   |
+| `started_at`, `last_heartbeat` | `BIGINT` (epoch ms)|                                |
 | `version`                      | `VARCHAR(32)`  | library version, informational |
 
 This table is for observability and duplicate-id detection only. **Liveness of jobs does not depend on it**; it depends

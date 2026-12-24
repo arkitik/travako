@@ -7,6 +7,7 @@
 | `travako-protocol`                        | `io.arkitik.travako`          | Public contract: `Job`, `Schedule`, `JobSpec`, the `Travako` facade, `JobView`, `JobFilter`, `TravakoListener`; no dependencies |
 | `travako-core/travako-core-store`         | `io.arkitik.travako.store`    | The store SPI: five role interfaces (`StoreClock`, `RunnerStore`, `MaintenanceStore`, `JobStore`, `ClaimStore`) and the composite `TravakoStore` |
 | `travako-core/travako-core-tck`           | `io.arkitik.travako.store.tck`| Contract test suite for stores, the reference `InMemoryStore`, `MutableClock` (see its [README](travako-core/travako-core-tck/README.md)) |
+| `travako-core/travako-core-exposed`       | `io.arkitik.travako.store.exposed` | The default database store over Exposed (`ExposedStore`), checked by the contract suite on H2, PostgreSQL, MySQL and Oracle |
 | `travako-engine`                          | `io.arkitik.travako.engine`   | The framework-free scheduling engine: `TravakoEngine.builder()` (see its [README](travako-engine/README.md)) |
 | `travako-liquibase`                       | n/a                           | The v3 to v4 database migration changelog                                |
 
