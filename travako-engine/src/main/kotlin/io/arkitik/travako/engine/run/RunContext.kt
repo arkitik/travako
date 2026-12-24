@@ -1,13 +1,16 @@
 package io.arkitik.travako.engine.run
 
-import io.arkitik.travako.JobContext
+import io.arkitik.travako.engine.loop.RunningWork
 import io.arkitik.travako.store.Claim
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What a job sees about its run. Cancelled on shutdown, timeout or a lost lease. */
-internal class RunContext(private val claim: Claim, override val runnerId: String) : JobContext {
+internal class RunContext(private val claim: Claim, override val runnerId: String) : RunningWork {
     private val cancelled = AtomicBoolean(false)
+
+    @Volatile
+    private var thread: Thread? = null
 
     override val jobKey: String get() = claim.job.spec.key
     override val handler: String get() = claim.job.spec.handler
@@ -20,5 +23,14 @@ internal class RunContext(private val claim: Claim, override val runnerId: Strin
     override val idempotencyKey: String get() = "${claim.job.cluster}/$jobKey/${claim.scheduledAt}"
     override val isCancelled: Boolean get() = cancelled.get()
 
-    fun cancel() = cancelled.set(true)
+    override fun cancel() = cancelled.set(true)
+
+    /** Remembers the worker thread so that shutdown can interrupt it. */
+    fun bind(worker: Thread?) {
+        thread = worker
+    }
+
+    fun interrupt() {
+        thread?.interrupt()
+    }
 }

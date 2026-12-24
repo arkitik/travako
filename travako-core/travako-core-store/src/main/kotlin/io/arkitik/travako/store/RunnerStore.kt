@@ -3,7 +3,10 @@ package io.arkitik.travako.store
 import java.time.Instant
 
 public interface RunnerStore {
-    /** Upsert; also releases jobs a previous process with this id left RUNNING. */
+    /**
+     * Upsert; also releases jobs a previous process with this id left RUNNING. Throws
+     * [io.arkitik.travako.DuplicateRunnerId] if another host holds the id and its heartbeat is recent.
+     */
     public fun registerRunner(runner: RunnerInfo)
 
     /** Extends the leases of the runner's RUNNING jobs; reports `runnerKnown=false` if the runner row is gone. */

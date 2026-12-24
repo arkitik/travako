@@ -7,6 +7,13 @@ import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
 import io.arkitik.travako.engine.loop.ExecutorTaskScheduler
 import io.arkitik.travako.engine.loop.HandlerSet
+import io.arkitik.travako.engine.loop.HeartbeatLoop
+import io.arkitik.travako.engine.loop.HeartbeatPorts
+import io.arkitik.travako.engine.loop.HeartbeatSettings
+import io.arkitik.travako.engine.loop.HeartbeatStores
+import io.arkitik.travako.engine.loop.HousekeepingLoop
+import io.arkitik.travako.engine.loop.HousekeepingSettings
+import io.arkitik.travako.engine.loop.HousekeepingStores
 import io.arkitik.travako.engine.loop.LoopScheduler
 import io.arkitik.travako.engine.loop.PollLoop
 import io.arkitik.travako.engine.loop.PollPorts
@@ -25,6 +32,7 @@ import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
 
 private const val SCHEDULER_THREADS = 2
+private const val OVERDUE_LEASES = 2L
 
 /** Builds the object graph of one node from the validated settings. */
 internal class EngineWiring(private val settings: EngineSettings) {
@@ -53,6 +61,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
         declared = DeclaredJobSync(admin, settings.jobs, config.sync),
         loops = LoopScheduler(ExecutorTaskScheduler(schedulerExecutor)),
         poll = pollLoop(),
+        background = listOf(heartbeatLoop(), housekeepingLoop()),
         wakeup = wakeup,
         pool = pool,
         running = running,
@@ -78,9 +87,24 @@ internal class EngineWiring(private val settings: EngineSettings) {
         return PollLoop(store, store, poll, ports)
     }
 
+    private fun heartbeatLoop(): HeartbeatLoop = HeartbeatLoop(
+        HeartbeatStores(store, store, store), store,
+        HeartbeatSettings(settings.cluster, settings.runnerId, config.heartbeatInterval, config.lease),
+        HeartbeatPorts({ running.current() }, ::runnerInfo, events),
+    )
+
+    private fun housekeepingLoop(): HousekeepingLoop = HousekeepingLoop(
+        HousekeepingStores(store, store), store,
+        HousekeepingSettings(
+            settings.cluster, config.housekeepingInterval, config.retainDone, config.retainRunners,
+            config.lease.multipliedBy(OVERDUE_LEASES),
+        ),
+        events,
+    )
+
     private fun runnerInfo(): RunnerInfo {
         val version = TravakoRuntime::class.java.`package`.implementationVersion ?: "dev"
-        return RunnerInfo(settings.cluster, settings.runnerId, hostName(), store.now(), version)
+        return RunnerInfo(settings.cluster, settings.runnerId, hostName(), store.now(), version, config.lease)
     }
 
     private fun hostName(): String = try {

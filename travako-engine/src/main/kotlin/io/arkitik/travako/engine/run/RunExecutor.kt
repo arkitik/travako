@@ -22,6 +22,7 @@ internal class RunExecutor(
     fun run(job: Job, claim: Claim): RunResult {
         val ctx = RunContext(claim, runnerId)
         running.add(ctx)
+        ctx.bind(Thread.currentThread())
         val started = System.nanoTime()
         var error: Throwable? = null
         try {
@@ -31,6 +32,8 @@ internal class RunExecutor(
         } catch (e: Throwable) {
             error = e
         } finally {
+            ctx.bind(null)
+            Thread.interrupted()
             running.remove(ctx)
         }
         return RunResult(ctx, error, Duration.ofNanos(System.nanoTime() - started))

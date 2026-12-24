@@ -106,11 +106,11 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Independent test**: `MultiEngineTest` crash and close scenarios (quickstart step 5).
 
-- [ ] T037 [P] [US3] `RunnerStoreContract.kt` (rule 7; `registerRunner` of an id that is currently UP with a recent heartbeat is rejected unless it is the same host restarting, per design section 10 removed-keys note) and `MaintenanceStoreContract.kt` (rule 8) plus the fencing cases of rule 3 in `ClaimStoreContract` in `travako-core/travako-core-tck/src/main/kotlin/P/store/tck/`; make `InMemoryStore` pass
-- [ ] T038 [P] [US3] `HeartbeatLoopTest`, `HousekeepingLoopTest`, `ShutdownTest` in `travako-engine/src/test/kotlin/P/engine/loop/`
-- [ ] T039 [US3] Implement `HeartbeatLoop.kt` (heartbeat then `reclaimExpired`; re-register when `runnerKnown=false`; set `isCancelled` and call `onLeaseLost` when `leasesExtended` is lower than running count) and `HousekeepingLoop.kt` (`purge`, log jobs without a live handler)
-- [ ] T040 [US3] Graceful shutdown in `TravakoRuntime.kt`: stop poller, wait `shutdownTimeout`, cancel and interrupt leftovers, one `deregisterRunner`, stop threads (design 7.5); restart with the same runner id releases leftovers in `registerRunner`
-- [ ] T041 [US3] Add `killedNodeIsRecoveredWithin40Seconds`, `gracefulCloseHandsBackImmediately`, `staleOwnerResultIsDiscarded`, `skewedNodeClockChangesNothing` (one engine's `Clock` set 10 minutes off; due times and leases still come from `StoreClock`, FR-007), `duplicateRunnerIdIsRejected` to `MultiEngineTest`
+- [X] T037 [P] [US3] `RunnerStoreContract.kt` (rule 7; `registerRunner` of an id that is currently UP with a recent heartbeat is rejected unless it is the same host restarting, per design section 10 removed-keys note) and `MaintenanceStoreContract.kt` (rule 8) plus the fencing cases of rule 3 in `ClaimStoreContract` in `travako-core/travako-core-tck/src/main/kotlin/P/store/tck/`; make `InMemoryStore` pass
+- [X] T038 [P] [US3] `HeartbeatLoopTest`, `HousekeepingLoopTest`, `ShutdownTest` in `travako-engine/src/test/kotlin/P/engine/loop/`
+- [X] T039 [US3] Implement `HeartbeatLoop.kt` (heartbeat then `reclaimExpired`; re-register when `runnerKnown=false`; set `isCancelled` and call `onLeaseLost` when `leasesExtended` is lower than running count) and `HousekeepingLoop.kt` (`purge`, log jobs without a live handler)
+- [X] T040 [US3] Graceful shutdown in `TravakoRuntime.kt`: stop poller, wait `shutdownTimeout`, cancel and interrupt leftovers, one `deregisterRunner`, stop threads (design 7.5); restart with the same runner id releases leftovers in `registerRunner`
+- [X] T041 [US3] Add `killedNodeIsRecoveredWithin40Seconds`, `gracefulCloseHandsBackImmediately`, `staleOwnerResultIsDiscarded`, `skewedNodeClockChangesNothing` (one engine's `Clock` set 10 minutes off; due times and leases still come from `StoreClock`, FR-007), `duplicateRunnerIdIsRejected` to `MultiEngineTest`
 
 **Checkpoint**: SC-003 verified.
 

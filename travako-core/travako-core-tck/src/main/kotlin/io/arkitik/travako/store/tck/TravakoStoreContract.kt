@@ -41,6 +41,16 @@ abstract class TravakoStoreContract : StoreContract() {
     }
 
     @Nested
+    inner class Runners : RunnerStoreContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
+    inner class Maintenance : MaintenanceStoreContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
     inner class Races : ClaimRaceContract() {
         override fun newStore(clock: MutableClock): TravakoStore = create(clock)
 

@@ -8,3 +8,6 @@ public class InvalidJobSpec(message: String) : TravakoException(message)
 
 /** The store failed in a way the engine cannot recover from by itself. */
 public class StoreFailure(message: String, cause: Throwable? = null) : TravakoException(message, cause)
+
+/** Another live process already uses this runner id in the cluster (registration is refused). */
+public class DuplicateRunnerId(message: String) : TravakoException(message)

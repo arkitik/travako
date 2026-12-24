@@ -30,12 +30,14 @@ internal class LoopHandle(private val loop: Loop, private val scheduler: TaskSch
     /** Runs the next tick now instead of at its planned time. */
     fun wake() = scheduleIn(Duration.ZERO)
 
+    /** Stops the loop and waits for a tick that is already running, so no store call follows the return. */
     fun stop() {
         stopped = true
         scheduleLock.withLock {
             pending?.cancel()
             pending = null
         }
+        tickLock.withLock { }
     }
 
     private fun scheduleIn(delay: Duration) {

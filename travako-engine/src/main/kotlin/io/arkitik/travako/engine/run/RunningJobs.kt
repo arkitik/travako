@@ -1,5 +1,6 @@
 package io.arkitik.travako.engine.run
 
+import io.arkitik.travako.engine.loop.RunningWork
 import java.util.concurrent.ConcurrentHashMap
 
 /** The runs in progress on this node. */
@@ -16,5 +17,11 @@ internal class RunningJobs {
 
     fun count(): Int = runs.size
 
-    fun cancelAll() = runs.forEach { it.cancel() }
+    /** Shutdown: tells every run to stop and interrupts its thread. */
+    fun cancelAll() = runs.forEach {
+        it.cancel()
+        it.interrupt()
+    }
+
+    fun current(): List<RunningWork> = runs.toList()
 }

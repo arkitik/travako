@@ -1,5 +1,6 @@
 package io.arkitik.travako.store.tck
 
+import io.arkitik.travako.DuplicateRunnerId
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
@@ -9,6 +10,7 @@ import java.time.Instant
 internal class InMemoryRunnerStore(private val state: InMemoryState) : RunnerStore {
     override fun registerRunner(runner: RunnerInfo) {
         state.atomically {
+            rejectDuplicate(runner)
             state.releaseJobsOf(runner.cluster, runner.runnerId)
             state.runners[runner.cluster to runner.runnerId] = RunnerRow(runner, true, state.now())
         }
@@ -28,5 +30,13 @@ internal class InMemoryRunnerStore(private val state: InMemoryState) : RunnerSto
     override fun deregisterRunner(cluster: String, runnerId: String): Int = state.atomically {
         state.runners[cluster to runnerId]?.let { state.runners[cluster to runnerId] = it.copy(up = false) }
         state.releaseJobsOf(cluster, runnerId)
+    }
+
+    private fun rejectDuplicate(runner: RunnerInfo) {
+        val existing = state.runners[runner.cluster to runner.runnerId] ?: return
+        val live = existing.up && existing.lastHeartbeat.plus(runner.aliveWithin).isAfter(state.now())
+        if (live && existing.info.host != runner.host) {
+            throw DuplicateRunnerId("runner id ${runner.runnerId} is in use by host ${existing.info.host}")
+        }
     }
 }

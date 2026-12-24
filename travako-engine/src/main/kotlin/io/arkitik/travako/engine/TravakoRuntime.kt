@@ -1,5 +1,6 @@
 package io.arkitik.travako.engine
 
+import io.arkitik.travako.engine.loop.Loop
 import io.arkitik.travako.engine.loop.LoopHandle
 import io.arkitik.travako.engine.loop.LoopScheduler
 import io.arkitik.travako.engine.loop.PollLoop
@@ -20,6 +21,7 @@ internal data class RuntimeParts(
     val declared: DeclaredJobSync,
     val loops: LoopScheduler,
     val poll: PollLoop,
+    val background: List<Loop>,
     val wakeup: PollWakeup,
     val pool: WorkerPool,
     val running: RunningJobs,
@@ -35,12 +37,16 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private var poller: LoopHandle? = null
+    private var registered: RunnerInfo? = null
+    private var backgroundHandles: List<LoopHandle> = emptyList()
 
     fun start() {
         check(started.compareAndSet(false, true)) { "Travako is already started" }
         val runner = parts.runner()
         parts.runners.registerRunner(runner)
+        registered = runner
         parts.declared.sync()
+        backgroundHandles = parts.background.map { parts.loops.start(it) }
         poller = parts.loops.start(parts.poll).also { parts.wakeup.attach(it) }
         log.info("Travako runner {} started in cluster {}", runner.runnerId, runner.cluster)
     }
@@ -52,14 +58,14 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
             parts.running.cancelAll()
             parts.pool.awaitIdle(CANCEL_GRACE)
         }
-        if (started.get()) deregister()
+        backgroundHandles.forEach { it.stop() }
+        registered?.let { deregister(it) }
         parts.executors.forEach { it.shutdownNow() }
     }
 
     // Suppressed on purpose: shutdown must finish even if the store is down; the lease expiry then frees the jobs.
     @Suppress("TooGenericExceptionCaught")
-    private fun deregister() {
-        val runner = parts.runner()
+    private fun deregister(runner: RunnerInfo) {
         try {
             parts.runners.deregisterRunner(runner.cluster, runner.runnerId)
         } catch (e: Exception) {

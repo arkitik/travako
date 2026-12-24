@@ -12,7 +12,18 @@ internal class JobRunner(
     private val outcomes: OutcomeFactory,
     private val executor: RunExecutor,
 ) {
+    // Suppressed on purpose: a store failure while deciding the outcome must not escape the worker thread; the job
+    // then stays RUNNING until its lease expires and another node takes it over.
+    @Suppress("TooGenericExceptionCaught")
     fun run(claim: Claim) {
+        try {
+            runClaim(claim)
+        } catch (e: Exception) {
+            executor.storeError("run", e)
+        }
+    }
+
+    private fun runClaim(claim: Claim) {
         val job = resolver.resolve(claim.job.spec.handler)
         if (job == null) {
             resolver.markMissing(claim.job.spec.handler)
@@ -27,10 +38,14 @@ internal class JobRunner(
             return
         }
         val result = executor.run(job, claim)
-        val outcome = outcomes.of(claim, result.error)
+        val outcome = outcomeOf(claim, result)
         executor.report(result, outcome is Outcome.Failed && outcome.retry)
         if (!complete(claim, outcome)) executor.leaseLost(result)
     }
+
+    /** A run cut short by cancellation is handed back (Released) so another node runs it, not counted as a failure. */
+    private fun outcomeOf(claim: Claim, result: RunResult): Outcome =
+        if (result.error != null && result.ctx.isCancelled) Outcome.Released else outcomes.of(claim, result.error)
 
     // Suppressed on purpose: a store may fail with any exception; the run is then left to lease expiry.
     @Suppress("TooGenericExceptionCaught")
