@@ -4,7 +4,7 @@ import io.arkitik.travako.JobStatus
 import io.arkitik.travako.engine.CLUSTER
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.spec
 import io.arkitik.travako.store.MaintenanceStore
 import io.arkitik.travako.store.NewJob
@@ -24,7 +24,7 @@ class HousekeepingLoopTest {
     )
 
     private fun loop(maintenance: MaintenanceStore = kit.store) = HousekeepingLoop(
-        HousekeepingStores(maintenance, kit.store), kit.store, settings, ListenerHub(listOf(recorder)),
+        HousekeepingStores(maintenance, kit.store), kit.store, settings, ListenerDispatcher(listOf(recorder)),
     )
 
     @Test

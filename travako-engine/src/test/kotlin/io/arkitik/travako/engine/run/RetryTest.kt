@@ -7,7 +7,7 @@ import io.arkitik.travako.Schedule
 import io.arkitik.travako.engine.EVERY_MINUTE
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
@@ -32,7 +32,7 @@ class RetryTest {
         kit.store,
         JobResolver(registry, null, MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))),
         OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30)),
-        RunExecutor(RunningJobs(), ListenerHub(listOf(recorder)), "r1", TimeoutWatch(timer)),
+        RunExecutor(RunningJobs(), ListenerDispatcher(listOf(recorder)), "r1", TimeoutWatch(timer)),
     )
     private val retrying = JobSpec("job", "h", EVERY_MINUTE, maxAttempts = 3, backoff = Duration.ofSeconds(10))
 

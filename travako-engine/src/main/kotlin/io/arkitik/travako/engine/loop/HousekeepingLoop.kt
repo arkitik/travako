@@ -2,7 +2,7 @@ package io.arkitik.travako.engine.loop
 
 import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.store.JobStore
 import io.arkitik.travako.store.MaintenanceStore
 import io.arkitik.travako.store.StoreClock
@@ -27,7 +27,7 @@ internal class HousekeepingLoop(
     private val stores: HousekeepingStores,
     private val clock: StoreClock,
     private val settings: HousekeepingSettings,
-    private val events: ListenerHub,
+    private val events: ListenerDispatcher,
 ) : Loop {
     private val log = LoggerFactory.getLogger(HousekeepingLoop::class.java)
 

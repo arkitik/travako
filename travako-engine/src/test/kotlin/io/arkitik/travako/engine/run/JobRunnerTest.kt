@@ -7,7 +7,7 @@ import io.arkitik.travako.JobStatus
 import io.arkitik.travako.engine.EVERY_MINUTE
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
@@ -27,7 +27,7 @@ class JobRunnerTest {
     private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
     private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
-    private val executor = RunExecutor(RunningJobs(), ListenerHub(listOf(recorder)), "r1", TimeoutWatch(timer))
+    private val executor = RunExecutor(RunningJobs(), ListenerDispatcher(listOf(recorder)), "r1", TimeoutWatch(timer))
     private val runner = JobRunner(kit.store, JobResolver(registry, null, missing), outcomes, executor)
 
     private fun run(claim: Claim) = runner.run(claim)

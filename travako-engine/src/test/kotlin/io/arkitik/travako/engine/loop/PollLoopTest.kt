@@ -3,7 +3,7 @@ package io.arkitik.travako.engine.loop
 import io.arkitik.travako.engine.CLUSTER
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.spec
 import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.ClaimRequest
@@ -42,7 +42,7 @@ class PollLoopTest {
         handlers = { HandlerSet(setOf("h"), emptySet(), emptySet()) },
         capacity = { free },
         sink = { received += it },
-        events = ListenerHub(listOf(recorder)),
+        events = ListenerDispatcher(listOf(recorder)),
     )
     private val loop = PollLoop(claims, kit.store, settings, ports)
 

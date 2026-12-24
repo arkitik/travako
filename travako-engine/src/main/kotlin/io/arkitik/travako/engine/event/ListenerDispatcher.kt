@@ -10,8 +10,8 @@ import java.time.Instant
  * Fans every event out to all listeners. A listener that throws is logged and skipped; it never reaches
  * scheduling (FR-020).
  */
-internal class ListenerHub(private val listeners: List<TravakoListener>) : TravakoListener {
-    private val log = LoggerFactory.getLogger(ListenerHub::class.java)
+internal class ListenerDispatcher(private val listeners: List<TravakoListener>) : TravakoListener {
+    private val log = LoggerFactory.getLogger(ListenerDispatcher::class.java)
 
     // Suppressed on purpose: a listener is foreign code, and any exception from it must stay out of scheduling.
     @Suppress("TooGenericExceptionCaught")

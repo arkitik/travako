@@ -1,6 +1,6 @@
 package io.arkitik.travako.engine.loop
 
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
@@ -36,7 +36,7 @@ internal data class PollPorts(
     val handlers: HandlerSource,
     val capacity: Capacity,
     val sink: ClaimSink,
-    val events: ListenerHub,
+    val events: ListenerDispatcher,
 )
 
 private const val MAX_BACKOFF_DOUBLINGS = 20

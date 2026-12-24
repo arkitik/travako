@@ -1,7 +1,7 @@
 package io.arkitik.travako.engine.run
 
 import io.arkitik.travako.Job
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.store.Claim
 import org.slf4j.LoggerFactory
 import java.time.Duration
@@ -13,7 +13,7 @@ internal data class RunResult(val ctx: RunContext, val error: Throwable?, val to
 /** Calls handlers and reports what happens to the listeners and the log. */
 internal class RunExecutor(
     private val running: RunningJobs,
-    private val events: ListenerHub,
+    private val events: ListenerDispatcher,
     private val runnerId: String,
     private val watch: TimeoutWatch,
 ) {

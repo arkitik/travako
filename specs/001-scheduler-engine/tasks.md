@@ -161,8 +161,8 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Goal**: events reach listeners; a failing listener cannot affect scheduling.
 
-- [ ] T052 [P] [US7] `ListenerTest`, `ListenerDispatcherTest`, `IdleLoadTest` (counting store wrapper that counts per operation: poll, heartbeat, reclaim, about 24 per minute expected, at most 25 allowed, SC-005) in `travako-engine/src/test/kotlin/P/engine/`
-- [ ] T053 [US7] Fire `onClaimed`, `onStarted`, `onSucceeded`, `onFailed`, `onSkipped`, `onLeaseLost`, `onHandlerMissing`, `onStoreError` from the engine through one safe dispatcher class `ListenerDispatcher.kt` in `travako-engine/src/main/kotlin/P/engine/` (catches and logs listener exceptions)
+- [X] T052 [P] [US7] `ListenerTest`, `ListenerDispatcherTest`, `IdleLoadTest` (counting store wrapper that counts per operation: poll, heartbeat, reclaim, about 24 per minute expected, at most 25 allowed, SC-005) in `travako-engine/src/test/kotlin/P/engine/`
+- [X] T053 [US7] Fire `onClaimed`, `onStarted`, `onSucceeded`, `onFailed`, `onSkipped`, `onLeaseLost`, `onHandlerMissing`, `onStoreError` from the engine through one safe dispatcher class `ListenerDispatcher.kt` in `travako-engine/src/main/kotlin/P/engine/` (catches and logs listener exceptions)
 
 ---
 

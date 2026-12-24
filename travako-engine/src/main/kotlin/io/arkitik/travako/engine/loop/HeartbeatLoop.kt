@@ -1,6 +1,6 @@
 package io.arkitik.travako.engine.loop
 
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.JobStore
 import io.arkitik.travako.store.MaintenanceStore
@@ -22,7 +22,7 @@ internal data class HeartbeatSettings(
 internal data class HeartbeatPorts(
     val running: RunningSource,
     val runner: () -> RunnerInfo,
-    val events: ListenerHub,
+    val events: ListenerDispatcher,
 )
 
 /**

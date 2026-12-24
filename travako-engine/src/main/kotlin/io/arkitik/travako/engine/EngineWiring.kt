@@ -1,7 +1,7 @@
 package io.arkitik.travako.engine
 
 import io.arkitik.travako.Travako
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
@@ -39,7 +39,7 @@ private const val OVERDUE_LEASES = 2L
 internal class EngineWiring(private val settings: EngineSettings) {
     private val store = settings.store
     private val config = settings.config
-    private val events = ListenerHub(settings.listeners)
+    private val events = ListenerDispatcher(settings.listeners)
     private val registry = HandlerRegistry().also { r -> settings.handlers.forEach { (n, job) -> r.register(n, job) } }
     private val missing = MissingHandlerCache(settings.clock, config.negativeCache)
     private val resolver = JobResolver(registry, settings.factory, missing)

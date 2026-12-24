@@ -4,7 +4,7 @@ import io.arkitik.travako.engine.CLUSTER
 import io.arkitik.travako.engine.REQUEST
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
-import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.run.RunContext
 import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.engine.spec
@@ -30,7 +30,7 @@ class HeartbeatLoopTest {
 
     private fun loop(runners: RunnerStore = kit.store) = HeartbeatLoop(
         HeartbeatStores(runners, kit.store, kit.store), kit.store, settings,
-        HeartbeatPorts({ running.toList() }, { info }, ListenerHub(listOf(recorder))),
+        HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder))),
     )
 
     @Test
