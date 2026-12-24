@@ -66,8 +66,18 @@ internal abstract class DamagedRowScenarios(
 
     @Test
     fun `params over the size limit are rejected on write`() {
-        val big = JobSpec("k", "h", Schedule.Once(clock.instant()), mapOf("p" to "x".repeat(ParamsJson.MAX_CHARS)))
+        val big = JobSpec("k", "h", Schedule.Once(clock.instant()), mapOf("p" to "x".repeat(ParamsJson.MAX_BYTES)))
         assertFailsWith<InvalidJobSpec> { store.upsertJob(NewJob("c", big, clock.instant())) }
+    }
+
+    @Test
+    fun `multi-byte params are checked in bytes and come back unchanged`() {
+        fun spec(text: String) = JobSpec("k", "h", Schedule.Once(clock.instant()), mapOf("p" to text))
+        val tooBig = spec("\u0639".repeat(ParamsJson.MAX_BYTES / 2))
+        assertFailsWith<InvalidJobSpec> { store.upsertJob(NewJob("c", tooBig, clock.instant())) }
+        val fits = "\u0639".repeat(ParamsJson.MAX_BYTES / 2 - 100)
+        store.upsertJob(NewJob("c", spec(fits), clock.instant()))
+        assertEquals(fits, store.find("c", "k")?.spec?.params?.get("p"))
     }
 
     @Test

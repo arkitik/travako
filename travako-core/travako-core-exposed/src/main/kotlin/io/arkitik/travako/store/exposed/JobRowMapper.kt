@@ -10,7 +10,10 @@ import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import java.time.Duration
 
 /** Rows of `travako_job` to [JobRecord]s, and the spec columns of a [JobSpec] to a statement. */
-internal class JobRowMapper(private val jobs: JobTable, private val damaged: DamagedRows = DamagedRows()) {
+internal class JobRowMapper(val jobs: JobTable, private val damaged: DamagedRows = DamagedRows()) {
+    /** The row is readable again, so it leaves the quarantine. */
+    fun repaired(cluster: String, key: String) = damaged.clear(cluster, key)
+
     /** The record of [row]; a row that cannot be read raises a [StoreFailure] that names the job. */
     fun record(row: ResultRow): JobRecord = try {
         read(row)

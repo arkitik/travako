@@ -20,7 +20,7 @@ Stored form of the records of spec 001 (`JobRecord`, `RunnerInfo`). No new store
 | `attempt`, `max_attempts`  | `INT`                | `JobRecord.attempt`, `JobSpec.maxAttempts`                        |
 | `backoff_ms`, `timeout_ms` | `BIGINT`             | `JobSpec.backoff`, `JobSpec.timeout`                              |
 | `misfire_policy`           | `VARCHAR(16)`        | `JobSpec.misfire`                                                 |
-| `params`                   | `CLOB`/`TEXT`        | flat JSON object of strings, at most 64 KB                        |
+| `params`                   | `CLOB`/`TEXT`        | flat JSON object of strings, at most 65,535 bytes in UTF-8         |
 | `last_error`               | `VARCHAR(1000)`      | `JobRecord.lastError`, trimmed on write                           |
 | `created_at`, `updated_at` | `BIGINT` (epoch ms)| `createdAt`, `updatedAt`                                          |
 
@@ -42,7 +42,7 @@ row has the claim's owner and version and status RUNNING.
 ## Validation rules
 
 - Table prefix: `[A-Za-z][A-Za-z0-9_]{0,30}` or empty.
-- Params text over 64 KB: rejected on write. Error text over 1000 characters: trimmed on write.
+- Params text over 65,535 UTF-8 bytes (the size of a MySQL `TEXT`): rejected on write. Error text over 1000 characters: trimmed on write.
 - A stored schedule or params value that cannot be read: `StoreFailure` for `find`; skipped and logged by `list` and
   `claimDue`.
 
@@ -57,3 +57,13 @@ row has the claim's owner and version and status RUNNING.
 - **Identifier length.** The longest index name is `<prefix>travako_job_owner` (prefix up to 31 characters plus 18).
   PostgreSQL (63) and MySQL (64) accept it; Oracle accepts it from 12.2 (128). With a prefix longer than 12 characters,
   Oracle 12.1 and older cannot be used; the tested Oracle is 23ai (Free).
+
+## Damaged rows
+
+A job row that cannot be read is quarantined. Declaring the job again repairs it by status: RUNNING and PAUSED rows
+keep `status`, `owner`, `lease_until` and `version` and get their spec columns only; WAITING, DONE and FAILED rows are
+restarted as WAITING (`attempt` 0, `last_error` and `last_fire_at` cleared, `version` + 1) by `UPDATE` and `KEEP`.
+
+A row whose `status` holds a value that is not one of the five statuses cannot be repaired by any upsert mode: every
+upsert throws a `StoreFailure` that names the job, and the state, owner, lease and version are left as they are. An
+operator must fix the row by hand.

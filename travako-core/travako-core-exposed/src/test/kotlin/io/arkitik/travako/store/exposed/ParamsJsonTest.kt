@@ -39,7 +39,17 @@ class ParamsJsonTest {
 
     @Test
     fun `params longer than the limit are rejected on write`() {
-        val big = mapOf("k" to "x".repeat(ParamsJson.MAX_CHARS))
+        val big = mapOf("k" to "x".repeat(ParamsJson.MAX_BYTES))
         assertFailsWith<InvalidJobSpec> { ParamsJson.encode(big) }
+    }
+
+    @Test
+    fun `the limit counts UTF-8 bytes, not characters`() {
+        val arabic = "\u0639".repeat(ParamsJson.MAX_BYTES / 2)
+        assertFailsWith<InvalidJobSpec> { ParamsJson.encode(mapOf("k" to arabic)) }
+        val emoji = "\uD83D\uDE00".repeat(ParamsJson.MAX_BYTES / 4)
+        assertFailsWith<InvalidJobSpec> { ParamsJson.encode(mapOf("k" to emoji)) }
+        val fits = "\u0639".repeat(ParamsJson.MAX_BYTES / 2 - 10)
+        assertEquals(mapOf("k" to fits), ParamsJson.decode(ParamsJson.encode(mapOf("k" to fits))))
     }
 }

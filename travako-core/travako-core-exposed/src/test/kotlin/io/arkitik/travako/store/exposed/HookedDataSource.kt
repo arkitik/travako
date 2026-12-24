@@ -32,10 +32,37 @@ internal class HookedDataSource(private val delegate: DataSource) : DataSource b
         }
     }
 
+    /**
+     * Fails every statement for which [matches] holds, with the given SQL state and vendor code, until the test ends;
+     * a test counts the statements it is asked about, so a repeat of a failed call shows as a second one.
+     */
+    fun failEvery(sqlState: String, errorCode: Int, matches: (String) -> Boolean) {
+        hook = Hook(matches, Int.MAX_VALUE) {
+            throw SQLException("failure of the test", sqlState, errorCode)
+        }
+    }
+
+    @Volatile private var onConnect: ((Connection) -> Unit)? = null
+
+    /** Runs [action] on every connection that is handed out, for example to set the session zone. */
+    fun onConnection(action: (Connection) -> Unit) {
+        onConnect = action
+    }
+
     /** Fails the next [times] requests for a connection, after [skip] have succeeded. */
     fun failConnections(skip: Int, times: Int) {
         connectionsToSkip = skip
         connectionsToFail = times
+    }
+
+    @Volatile private var commitTrigger: ((String) -> Boolean)? = null
+
+    /**
+     * The commit of the transaction that runs the next statement for which [matches] holds really commits and then
+     * fails once, as a lost reply to a commit does: the change is stored and the caller is told it failed.
+     */
+    fun loseCommitReplyAfter(matches: (String) -> Boolean) {
+        commitTrigger = matches
     }
 
     @Volatile private var connectionsToSkip = 0
@@ -48,21 +75,35 @@ internal class HookedDataSource(private val delegate: DataSource) : DataSource b
             connectionsToFail--
             throw SQLException("no connection for the test", "08001")
         }
-        return wrap(delegate.connection)
+        return wrap(delegate.connection.also { onConnect?.invoke(it) })
     }
 
-    private fun wrap(connection: Connection): Connection = Proxy.newProxyInstance(
-        Connection::class.java.classLoader,
-        arrayOf(Connection::class.java),
-    ) { _, method, args ->
-        val sql = args?.firstOrNull() as? String
-        if (method.name == "prepareStatement" && sql != null) fire(sql, connection)
-        try {
-            method.invoke(connection, *(args ?: emptyArray()))
-        } catch (e: InvocationTargetException) {
-            throw e.targetException
-        }
-    } as Connection
+    private fun wrap(connection: Connection): Connection {
+        var commitFails = false
+        val loader = Connection::class.java.classLoader
+        return Proxy.newProxyInstance(loader, arrayOf(Connection::class.java)) { _, method, args ->
+            val sql = args?.firstOrNull() as? String
+            if (method.name == "prepareStatement" && sql != null) {
+                fire(sql, connection)
+                if (commitTrigger?.invoke(sql) == true) {
+                    commitTrigger = null
+                    commitFails = true
+                }
+            }
+            val result = invoke(connection, method, args)
+            if (method.name == "commit" && commitFails) {
+                commitFails = false
+                throw SQLException("the reply to the commit was lost (test)", "08006")
+            }
+            result
+        } as Connection
+    }
+
+    private fun invoke(connection: Connection, method: java.lang.reflect.Method, args: Array<Any?>?): Any? = try {
+        method.invoke(connection, *args.orEmpty())
+    } catch (e: InvocationTargetException) {
+        throw e.targetException
+    }
 
     private fun fire(sql: String, connection: Connection) {
         val current = hook ?: return

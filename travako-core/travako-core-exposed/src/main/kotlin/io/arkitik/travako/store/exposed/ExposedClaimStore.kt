@@ -22,12 +22,11 @@ private const val COMPLETE_ATTEMPTS = 5
 /** The [ClaimStore] role: the winner takes the jobs (rules 1 and 3), complete is a fenced update. */
 internal class ExposedClaimStore(
     private val tx: Transactions,
-    tables: Tables,
+    private val mapper: JobRowMapper,
     private val clock: StoreClock,
     private val winner: ClaimWinner,
 ) : ClaimStore {
-    private val jobs = tables.jobs
-    private val mapper = JobRowMapper(jobs)
+    private val jobs = mapper.jobs
     private val log = LoggerFactory.getLogger(ExposedClaimStore::class.java)
 
     override fun claimDue(request: ClaimRequest): ClaimResult {

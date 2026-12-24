@@ -32,22 +32,25 @@ internal class ExposedRunnerStore(
     /**
      * The runner row is taken over by one conditional update (same host, or the old node is down or silent), so that
      * two nodes registering one id at once cannot both succeed whatever the isolation level. If the id is not there,
-     * it is inserted; the loser of a concurrent insert looks again and meets the winner's row.
+     * it is inserted; the loser of a concurrent insert looks again and meets the winner's row. The update, the check
+     * and the insert are separate transactions: an update that finds no row and an insert in one transaction make
+     * two nodes deadlock on MySQL, and the store does not retry a deadlock.
      */
     override fun registerRunner(runner: RunnerInfo) {
         repeat(REGISTER_ATTEMPTS) {
-            val done = tx.orNullOnConflict {
-                if (takeOver(runner)) {
-                    releaseJobsOf(runner.cluster, runner.runnerId)
-                } else if (exists(runner)) {
-                    throw DuplicateRunnerId("runner id ${runner.runnerId} is in use by another host")
-                } else {
-                    insertRunner(runner)
-                }
+            if (tx.run { takeOverAndRelease(runner) }) return
+            if (tx.run { exists(runner) }) {
+                throw DuplicateRunnerId("runner id ${runner.runnerId} is in use by another host")
             }
-            if (done != null) return
+            if (tx.orNullOnConflict { insertRunner(runner); true } != null) return
         }
         throw DuplicateRunnerId("runner id ${runner.runnerId} is being registered by another node")
+    }
+
+    private fun takeOverAndRelease(runner: RunnerInfo): Boolean {
+        if (!takeOver(runner)) return false
+        releaseJobsOf(runner.cluster, runner.runnerId)
+        return true
     }
 
     private fun exists(runner: RunnerInfo) =

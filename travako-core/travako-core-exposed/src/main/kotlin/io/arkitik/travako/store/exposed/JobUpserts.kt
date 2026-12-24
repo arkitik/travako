@@ -13,6 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 private const val ATTEMPTS = 5
@@ -24,10 +25,16 @@ internal class JobUpserts(
     private val mapper: JobRowMapper,
     private val clock: StoreClock,
 ) {
+    private val repairs = JobRepairs(tx, jobs, mapper, clock)
+
     fun upsert(job: NewJob): UpsertResult {
         repeat(ATTEMPTS) {
             val existing = find(job)
-            val result = if (existing == null) create(job) else change(existing, job)
+            val result = when {
+                existing != null -> change(existing, job)
+                repairs.exists(job) -> repairs.repair(job)?.let { repaired -> UpsertResult(repaired, false) }
+                else -> create(job)
+            }
             if (result != null) return result
         }
         throw StoreFailure("job '${job.spec.key}' kept changing during upsert")
@@ -35,7 +42,7 @@ internal class JobUpserts(
 
     private fun find(job: NewJob): JobRecord? = tx.run {
         jobs.selectAll().where { (jobs.cluster eq job.cluster) and (jobs.jobKey eq job.spec.key) }
-            .singleOrNull()?.let { mapper.record(it) }
+            .singleOrNull()?.let { mapper.recordOrNull(it) }
     }
 
     /** Null means "look again": a concurrent insert won the unique key. */
@@ -49,12 +56,13 @@ internal class JobUpserts(
         return inserted?.let { UpsertResult(it, true) }
     }
 
+    /** Times are stored as epoch milliseconds, so the record that is returned has milliseconds too. */
     private fun fresh(job: NewJob): JobRecord {
-        val now = clock.now()
+        val now = clock.now().truncatedTo(ChronoUnit.MILLIS)
         return JobRecord(
             cluster = job.cluster, spec = job.spec, status = JobStatus.WAITING, pauseRequested = false,
-            nextFireAt = job.nextFireAt, lastFireAt = null, owner = null, leaseUntil = null, version = 0,
-            attempt = 0, lastError = null, createdAt = now, updatedAt = now,
+            nextFireAt = job.nextFireAt.truncatedTo(ChronoUnit.MILLIS), lastFireAt = null, owner = null,
+            leaseUntil = null, version = 0, attempt = 0, lastError = null, createdAt = now, updatedAt = now,
         )
     }
 

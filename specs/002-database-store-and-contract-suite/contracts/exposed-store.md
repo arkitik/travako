@@ -31,7 +31,7 @@ Java: `new ExposedStore(dataSource)` and `new ExposedStore(dataSource, config)` 
 | Atomicity        | Each store method runs in its own short transaction; none spans a job run; claim and complete are conditional writes fenced by `version`. |
 | Clock            | `now()` and every stored time come from the database clock (cached one second); a wrong node clock changes nothing.                      |
 | Errors           | A broken connection surfaces as `StoreFailure`; a claim either wins a row fully or leaves it untouched.                                  |
-| Limits           | params text 64 KB (write rejected with `InvalidJobSpec`), error text trimmed to 1000 characters.                                          |
+| Limits           | params text 65,535 bytes in UTF-8 (write rejected with `InvalidJobSpec`), error text trimmed to 1000 characters.                                          |
 
 ## Contract suite use (SC-006)
 
@@ -48,4 +48,18 @@ Third parties follow the same two steps, documented in the `travako-core-tck` RE
 | MySQL      | yes (8.4 tested)| 8.0+; older fails at start               |                                                                         |
 | Oracle     | yes (23ai Free tested) | 23ai or newer; older fails at start (ORA-02014 on `FOR UPDATE` with a row limit) | identifiers of 30+ characters (a prefix over 12 characters) need 12.2 or newer |
 
+SQL Server: the clock query exists (`DATEDIFF_BIG`) but SQL Server is untested; MariaDB is untested too. A database with no known time query is refused at start with a `StoreFailure`.
+
 Times are stored as epoch milliseconds (sub-millisecond truncated). The store never uses the JVM or session zone.
+
+## Failures and damaged rows
+
+- **The store never retries.** Each call runs once; any database failure is one `StoreFailure`. The engine loops try
+  again on their next beat. After a failed claim update the claim re-reads its own candidate rows (not a retry) to see
+  whether the update committed; only a row RUNNING for this runner at the version after the one read is returned.
+- **Declaring a job whose row cannot be read** (`upsertJob`): RUNNING and PAUSED rows keep status, owner, lease and
+  version and only their spec columns are rewritten, with every `OnConflict` mode; WAITING, DONE and FAILED rows are
+  rewritten as a new WAITING job by `UPDATE` and `KEEP`, spec only by `UPDATE_SPEC`. The row leaves the quarantine.
+- **A row whose `status` holds an unknown value** cannot be repaired by any upsert mode: every `upsertJob` (`UPDATE`,
+  `KEEP`, `UPDATE_SPEC`) throws a `StoreFailure` naming the job, and the state, owner, lease and version of the row are
+  not changed. An operator must fix the row by hand.

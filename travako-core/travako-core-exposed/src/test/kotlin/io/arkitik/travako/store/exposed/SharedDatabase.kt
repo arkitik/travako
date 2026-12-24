@@ -4,6 +4,8 @@ import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.containers.JdbcDatabaseContainer
+import java.sql.Connection
+import java.sql.DriverManager
 import javax.sql.DataSource
 
 private const val POOL_SIZE = 12
@@ -29,6 +31,23 @@ internal class SharedDatabase(
                 maximumPoolSize = POOL_SIZE
             },
         )
+    }
+
+    override fun withoutGrants(): DataSource? {
+        val (drop, create) = when (name) {
+            "PostgreSQL" -> "DROP USER IF EXISTS limited" to "CREATE USER limited PASSWORD 'limited'"
+            "MySQL" -> "DROP USER IF EXISTS 'limited'@'%'" to "CREATE USER 'limited'@'%' IDENTIFIED BY 'limited'"
+            else -> return null
+        }
+        // The test user of the MySQL container may not create users; its root has the same password.
+        val admin = if (name == "MySQL") "root" else started.username
+        DriverManager.getConnection(started.jdbcUrl, admin, started.password).use { c ->
+            c.createStatement().use { st -> listOf(drop, create).forEach { st.execute(it) } }
+        }
+        return object : DataSource by dataSource {
+            override fun getConnection(): Connection =
+                DriverManager.getConnection(started.jdbcUrl, "limited", "limited")
+        }
     }
 
     /** Skips, or fails when Docker is missing, as `-Dtravako.containers` says (see [Containers]). */

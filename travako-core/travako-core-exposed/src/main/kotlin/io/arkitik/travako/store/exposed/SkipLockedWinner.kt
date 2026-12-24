@@ -1,5 +1,6 @@
 package io.arkitik.travako.store.exposed
 
+import io.arkitik.travako.JobStatus
 import io.arkitik.travako.StoreFailure
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.JobRecord
@@ -12,6 +13,7 @@ import org.jetbrains.exposed.v1.core.vendors.OracleDialect
 import org.jetbrains.exposed.v1.core.vendors.PostgreSQLDialect
 import org.jetbrains.exposed.v1.core.vendors.currentDialect
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
+import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.sql.Connection
 import java.time.Instant
 
@@ -55,9 +57,43 @@ internal class SkipLockedWinner(
         }
     }
 
-    override fun win(request: ClaimRequest, now: Instant): Won = tx.run {
+    /**
+     * If the transaction fails, the jobs this very call selected (and locked, so no other claim could take them) are
+     * read again, once: those that are RUNNING for this runner at the version after the one this call read were won
+     * by a commit whose reply was lost, and are returned (as they were before the update). A job that another call
+     * of the same runner won is not among them, since it is not one of this call's rows at the version read.
+     * Otherwise the failure goes on.
+     */
+    override fun win(request: ClaimRequest, now: Instant): Won {
+        val selected = mutableMapOf<String, Long>()
+        return try {
+            claim(request, now, selected)
+        } catch (e: StoreFailure) {
+            recovered(request, selected) ?: throw e
+        }
+    }
+
+    private fun recovered(request: ClaimRequest, selected: Map<String, Long>): Won? = try {
+        val rows = if (selected.isEmpty()) emptyList() else ownRows(request, selected)
+        if (rows.isEmpty()) null else Won(rows.map { it.beforeClaim() }, null)
+    } catch (_: StoreFailure) {
+        null
+    }
+
+    private fun ownRows(request: ClaimRequest, selected: Map<String, Long>): List<JobRecord> = tx.run {
+        jobs.selectAll().where {
+            (jobs.cluster eq request.cluster) and (jobs.jobKey inList selected.keys) and
+                (jobs.status eq JobStatus.RUNNING.name) and (jobs.owner eq request.runnerId)
+        }.mapNotNull { mapper.recordOrNull(it) }.filter { selected[it.spec.key]?.plus(1) == it.version }
+    }
+
+    private fun JobRecord.beforeClaim() =
+        copy(status = JobStatus.WAITING, owner = null, leaseUntil = null, version = version - 1)
+
+    private fun claim(request: ClaimRequest, now: Instant, selected: MutableMap<String, Long>): Won = tx.run {
         val rows = dueRows(request, now)
         val keys = rows.map { it.spec.key }
+        rows.forEach { selected[it.spec.key] = it.version }
         // Every read comes before the update, so the update is the last statement of the transaction.
         val next = query.nextFireAfter(this, request, keys)
         if (keys.isNotEmpty()) {

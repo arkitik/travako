@@ -18,16 +18,30 @@ internal class DbClock(
     private class Sample(val database: Instant, val nanos: Long)
 
     private val sample = AtomicReference<Sample?>()
+    private val last = AtomicReference(Instant.MIN)
 
-    override fun now(): Instant {
-        val current = sample.get()
-        if (current != null) {
-            val elapsed = Duration.ofNanos(nanoTime() - current.nanos)
-            if (elapsed < REFRESH_AFTER) return current.database.plus(elapsed)
+    /** Never earlier than an answer already given, so a refresh cannot make time run backwards. */
+    override fun now(): Instant = last.updateAndGet { maxOf(it, current()) }
+
+    private fun current(): Instant {
+        val known = sample.get()
+        if (known != null) {
+            val elapsed = Duration.ofNanos(nanoTime() - known.nanos)
+            if (elapsed < REFRESH_AFTER) return known.database.plus(elapsed)
         }
+        return refresh()
+    }
+
+    /**
+     * The database answered at some moment of the round trip, which is unknown, so the sample is anchored at the
+     * middle of it: the error is at most half the round trip either way, and not the whole of it.
+     */
+    private fun refresh(): Instant {
         val before = nanoTime()
-        val fresh = Sample(read(), before)
-        sample.set(fresh)
-        return fresh.database
+        val database = read()
+        val after = nanoTime()
+        val middle = before + (after - before) / 2
+        sample.set(Sample(database, middle))
+        return database.plus(Duration.ofNanos(after - middle))
     }
 }

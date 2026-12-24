@@ -34,8 +34,9 @@ internal class SchemaCheck(private val tx: Transactions, private val tables: Tab
     private fun has(table: Table, column: Column<*>): Boolean = exists { table.select(column).limit(1).toList() }
 
     /**
-     * False when the database says the table or column does not exist (SQL state class 42); any other failure, such
-     * as an unreachable database, is a [StoreFailure] that says the schema could not be checked.
+     * False when the database says the table or column does not exist (see [isMissingObject]); any other failure,
+     * such as an unreachable database or a missing grant, is a [StoreFailure] that says the schema could not be
+     * checked.
      */
     private fun exists(probe: JdbcTransaction.() -> Unit): Boolean = try {
         tx.run(probe)
@@ -45,6 +46,19 @@ internal class SchemaCheck(private val tx: Transactions, private val tables: Tab
     }
 
     private fun isMissing(failure: Throwable): Boolean = generateSequence(failure) { it.cause }
-        .filterIsInstance<SQLException>().map { it.sqlState.orEmpty() }
-        .any { it.startsWith("42") || it.startsWith("S0") }
+        .filterIsInstance<SQLException>().any { isMissingObject(it.sqlState.orEmpty(), it.errorCode) }
 }
+
+private val MISSING_STATES = setOf("42P01", "42703", "42S02", "42S04", "42S22")
+private const val ORACLE_STATE = "42000"
+private val ORACLE_MISSING_CODES = setOf(942, 904)
+
+/**
+ * Whether a failed probe means that the table or column does not exist: PostgreSQL `42P01`, `42703`; MySQL
+ * `42S02`, `42S22`; H2 `42S04`, `42S22`; Oracle `42000` with ORA-00942 or ORA-00904.
+ * Other 42xxx states, such as a missing grant (PostgreSQL `42501`, MySQL error 1142), are not "missing".
+ * Oracle reports a table that the user may not see as
+ * ORA-00942 too; that cannot be told apart.
+ */
+internal fun isMissingObject(sqlState: String, errorCode: Int): Boolean =
+    sqlState in MISSING_STATES || (sqlState == ORACLE_STATE && errorCode in ORACLE_MISSING_CODES)

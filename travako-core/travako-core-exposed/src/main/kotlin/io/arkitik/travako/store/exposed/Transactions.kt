@@ -9,7 +9,12 @@ import java.sql.SQLException
 
 private const val INTEGRITY_VIOLATION = "23"
 
-/** Runs each store call in its own short transaction; a database failure becomes a [StoreFailure]. */
+/**
+ * Runs each store call in its own short transaction, exactly once; a database failure becomes a [StoreFailure]. The
+ * store never retries or replays a statement or a transaction, not even one the database rolled back: a replay of a
+ * call whose commit did succeed (a lost reply) would see "lost" and misreport it, and the loops of the engine try
+ * again on their next beat anyway. Exposed's own retry is off for the same reason (see `StoreParts`).
+ */
 internal class Transactions(private val database: Database) {
     fun <T> run(block: JdbcTransaction.() -> T): T = try {
         transaction(database) { block() }

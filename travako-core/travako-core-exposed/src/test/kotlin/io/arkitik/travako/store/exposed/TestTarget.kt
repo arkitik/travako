@@ -25,6 +25,9 @@ internal interface TestTarget {
         dataSource.connection.use { c -> c.createStatement().use { it.execute(sql) } }
     }
 
+    /** A database user who has no privilege on the tables, or null where the target cannot make one. */
+    fun withoutGrants(): DataSource? = null
+
     /** Names of the Travako tables that exist now, as the database stores them (case differs by database). */
     fun existingTables(): List<String> = dataSource.connection.use { c ->
         c.metaData.getTables(c.catalog, c.schema, "%", arrayOf("TABLE")).use { rs ->

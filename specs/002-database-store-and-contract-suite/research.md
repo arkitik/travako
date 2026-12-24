@@ -65,8 +65,8 @@ that the spec left to the plan and the facts checked before coding.
 - **Decision**: params are one flat JSON object of strings in a text/CLOB column (`ParamsJson`, a small writer and
   parser, no JSON library: the module stays dependency-light); the schedule is the four columns of design 9.1
   (`ScheduleColumns`). A damaged value raises a typed `StoreFailure` naming the job; `list` and `claimDue` skip the
-  damaged row and log it, so other jobs keep running (spec edge case). Size limit: params text 64 KB (checked on write,
-  `InvalidJobSpec`), error text trimmed to 1000 characters.
+  damaged row and log it, so other jobs keep running (spec edge case). Size limit: params text at most 65,535 bytes in UTF-8 (the size of a MySQL `TEXT`;
+  checked on write in bytes, not characters, `InvalidJobSpec`), error text trimmed to 1000 characters.
 
 ## R8. Table prefix
 
@@ -84,3 +84,32 @@ that the spec left to the plan and the facts checked before coding.
   not needed; one pooled `DataSource`, several store objects) to mirror several nodes. A small pool (HikariCP is not
   added; tests use the driver's own `DataSource` or Testcontainers' with a tiny pool implemented by H2/PG pooling
   support) is configured per database in the test base class.
+
+## R10. Review fixes (code review of 23b7319)
+
+- **Clock on an unknown database**: the time query exists for H2, PostgreSQL, MySQL, MariaDB, Oracle and SQL Server
+  (`DATEDIFF_BIG(MILLISECOND, ..., SYSUTCDATETIME())`; SQL Server has no container in the tests, so it is untested).
+  Any other database is refused at the start with a `StoreFailure` that names it, never with an
+  `IllegalStateException` on the first claim. The spec asks for no database-specific code beyond the clock; this is the
+  clock.
+- **MySQL clock** is `TIMESTAMPDIFF(MICROSECOND, TIMESTAMP '1970-01-01 00:00:00', UTC_TIMESTAMP(3))`. `UNIX_TIMESTAMP(NOW(3))` converts a
+  zone-less local time and picks one instant in the repeated hour (verified with `SET timestamp`: it read
+  `06:30Z` as `05:30Z` in `America/New_York`, and one hour off in `Europe/Berlin`).
+- **The store never retries** (owner decision): Exposed's retry is off (`defaultMaxAttempts = 1`) and nothing replays a
+  rolled-back transaction (SQL state class 40) either, because replaying a claim, completion, heartbeat or
+  registration whose commit succeeded (lost reply) answers "lost" and leaves a job RUNNING for its runner. A failure
+  surfaces once as a `StoreFailure`; the engine loops (poll, heartbeat, housekeeping, completion) try again on their
+  next beat and report `onStoreError`. The claim re-reads the row of its own candidate after a failed update (a read,
+  not a retry): RUNNING for this runner at the version after the one it read means the update did commit. Calls of one
+  portable winner take turns, and the skip-locked claim recovers only the keys and versions it selected, never
+  by time, so two claims of one runner in one millisecond cannot return one job twice.
+- **No call relied on the replay except `registerRunner`**: its update (no row) and insert in one transaction made two
+  nodes deadlock on MySQL (the replay hid it). They are now separate transactions (update and release; check; insert),
+  so a unique-key loser looks again and gets `DuplicateRunnerId`. `find`, `heartbeat` and the other calls are idempotent
+  or re-read by the loops, so a single failure only costs one beat.
+- **Upsert over an unreadable row** is guarded by the status: RUNNING and PAUSED rows get their spec columns only
+  (state, owner, lease and version stay, so no other node can claim a job that is running and a paused job stays
+  paused); a WAITING, DONE or FAILED row is rewritten as a new waiting job by `UPDATE` and `KEEP`, and spec only by
+  `UPDATE_SPEC`. The row leaves the quarantine.
+- **Schema check** takes only the states of a missing table or column as "missing"; a missing grant is "could not be
+  checked".

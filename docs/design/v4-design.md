@@ -848,11 +848,25 @@ WHERE cluster = :cluster
 ```
 
 **now()**: the database time as epoch seconds with milliseconds, read with a dialect-specific query
-(`SELECT UNIX_TIMESTAMP(NOW(3))` on MySQL, `EXTRACT(EPOCH FROM clock_timestamp())` on PostgreSQL, arithmetic on
+(`TIMESTAMPDIFF(MICROSECOND, TIMESTAMP '1970-01-01 00:00:00', UTC_TIMESTAMP(3))` on MySQL, `DATEDIFF_BIG` on SQL Server (untested), `EXTRACT(EPOCH FROM clock_timestamp())` on PostgreSQL, arithmetic on
 `SYS_EXTRACT_UTC(SYSTIMESTAMP)` on Oracle, `EXTRACT(EPOCH FROM CURRENT_TIMESTAMP(3))` on H2). A number has no zone, so
 the JVM and session zones cannot shift it. It is cached with a monotonic offset for 1 second so that it does not become
 a query per call. Times are stored as epoch milliseconds, so the sub-millisecond part of an `Instant` is truncated on
 write.
+
+**The store never retries.** Every store call runs once, in one short transaction; a failure of any kind (connection
+loss, deadlock or serialization rollback, lock wait timeout, constraint) surfaces once as a `StoreFailure`, and the
+engine loops try again on their next beat (the poller backs off, the heartbeat, housekeeping and completion report the
+error with `onStoreError` and go on). Exposed's own retry is off (`defaultMaxAttempts = 1`) and the store does not
+replay a rolled-back transaction either, because a replay of a call whose commit did succeed (a lost reply) would see
+"lost". After a failed claim update the claim *re-reads* the row of the candidate it tried (a read, not a retry): a row
+that is RUNNING for this runner at the version after the one that call read is its own win and is returned. Calls of
+one store object take turns for the portable claim, and the skip-locked claim recovers only the rows it locked.
+
+**Damaged rows.** A row that cannot be read is quarantined (not claimed, not listed). Declaring the job again repairs
+it by status: a RUNNING row (another node runs it) and a PAUSED row (an operator paused it) get their spec columns
+back and keep state, owner, lease and version; a WAITING, DONE or FAILED row is rewritten as a new waiting job by
+`UPDATE` and `KEEP` (which cannot keep what cannot be read), and spec only by `UPDATE_SPEC`.
 
 Schema creation is **not** done by default (Liquibase owns it); see 9.4 for the optional `schema-mode`.
 

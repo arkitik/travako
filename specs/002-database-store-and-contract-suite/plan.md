@@ -80,14 +80,14 @@ travako-core/travako-core-exposed/            # io.arkitik.travako.store.exposed
     │   ├── ExposedJobStore.kt  ExposedClaimStore.kt  ExposedRunnerStore.kt  ExposedMaintenanceStore.kt
     │   ├── DbClock.kt  DatabaseTime.kt  Tables.kt  JobRowMapper.kt  ScheduleColumns.kt  ParamsJson.kt
     │   ├── CompletionUpdate.kt  ClaimQuery.kt  ClaimWinner.kt  PortableWinner.kt  SkipLockedWinner.kt
-    │   ├── JobUpserts.kt  JobPauses.kt  JobReleases.kt  DamagedRows.kt  SchemaCheck.kt  StoreParts.kt  Transactions.kt
+    │   ├── JobUpserts.kt  JobRepairs.kt  JobPauses.kt  JobReleases.kt  DamagedRows.kt  SchemaCheck.kt  StoreParts.kt  Transactions.kt
     └── test/kotlin/io/arkitik/travako/store/exposed/
         ├── ExposedStoreContractTest.kt (H2) + one subclass per container database
         ├── DbClockTest.kt  JobRowMapperTest.kt  ScheduleColumnsTest.kt  ParamsJsonTest.kt  CompletionUpdateTest.kt
         ├── ClaimQueryTest.kt  SchemaCheckTest.kt  ExposedStoreConfigTest.kt  PackageRulesTest.kt
         ├── SharedDatabase.kt  ContainerStoreContractTest.kt  Exposed{Postgres,Mysql,Oracle}[SkipLocked]ContractTest.kt
         ├── TestTarget.kt  HookedDataSource.kt  ScenarioBase.kt  TimeZoneRoundTrip.kt  SkipLockedSupportTest.kt  DamagedRowsTest.kt
-        └── {Prefix,Schema,DamagedRow,Clock,ThreeNode,RaceWindow,RunnerRegistration,ConnectionLoss}Scenarios.kt   # one body, four databases
+        └── {Prefix,Schema,DamagedRow,Upsert,Clock,ThreeNode,RaceWindow,RunnerRegistration,ConnectionLoss}Scenarios.kt  DatabaseTimeTest  SchemaStateTest  MysqlDstClockTest  RepairStateScenarios  NoRetryScenarios  SameRunnerClaimScenarios   # one body, four databases
         └── ClockSkewTest.kt  PrefixTest.kt  ThreeNodeTest.kt   # database-specific scenarios (spec US1, US3)
 ```
 

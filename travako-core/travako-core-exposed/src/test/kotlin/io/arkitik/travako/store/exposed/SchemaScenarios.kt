@@ -56,6 +56,16 @@ internal abstract class SchemaScenarios(target: TestTarget) : ScenarioBase(targe
         assertTrue("missing" !in error.message.orEmpty(), error.message)
     }
 
+    @Test
+    fun `validate by a user without a grant says the schema could not be checked and does not call it missing`() {
+        store()
+        val limited = target.withoutGrants()
+        org.junit.jupiter.api.Assumptions.assumeTrue(limited != null, "${target.name} cannot tell a grant from a table")
+        val error = assertFailsWith<StoreFailure> { validate(limited!!) }
+        assertTrue("could not be checked" in error.message.orEmpty(), error.message)
+        assertTrue("incomplete" !in error.message.orEmpty(), error.message)
+    }
+
     private companion object {
         const val MANY = 100
     }

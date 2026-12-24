@@ -34,4 +34,23 @@ class DbClockTest {
         assertEquals(databaseTime, clock.now())
         assertEquals(2, reads)
     }
+
+    @Test
+    fun `the sample is anchored in the middle of the round trip`() {
+        val slow = DbClock({ nanos += Duration.ofMillis(100).toNanos(); databaseTime }, { nanos })
+        assertEquals(databaseTime.plusMillis(50), slow.now())
+        assertEquals(databaseTime.plusMillis(50), slow.now())
+    }
+
+    @Test
+    fun `time never runs backwards at a refresh`() {
+        clock.now()
+        nanos = Duration.ofMillis(950).toNanos()
+        val before = clock.now()
+        nanos = Duration.ofMillis(1000).toNanos()
+        databaseTime = Instant.parse("2026-01-01T00:00:00.9Z")
+        val after = clock.now()
+        assertEquals(2, reads)
+        assertEquals(before, after)
+    }
 }

@@ -82,6 +82,19 @@ internal abstract class ConnectionLossScenarios(
     }
 
     @Test
+    fun `a lost reply to the commit of the claim still returns the won job`() {
+        warm()
+        node.upsertJob(job("a"))
+        hooked.loseCommitReplyAfter(::isClaimUpdate)
+        val claims = node.claimDue(request()).claims
+        assertEquals(listOf("a"), claims.map { it.job.spec.key })
+        val row = other.find("c", "a")!!
+        assertEquals(JobStatus.RUNNING, row.status)
+        assertEquals("r1", row.owner)
+        assertEquals(claims.single().fence, row.version)
+    }
+
+    @Test
     fun `a connection that cannot be had between the read and the insert of an upsert is a store failure`() {
         warm()
         hooked.failConnections(skip = 1, times = MANY)

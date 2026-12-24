@@ -100,3 +100,18 @@ Phases 1 to 3: the database store on H2 passes the full contract suite.
 - [x] T042 Deterministic runner registration test with a hook between read and write (`RunnerRegistrationScenarios.kt`)
 - [x] T043 Quickstart patterns exact; `-am` note
 
+## Phase 9: code review fixes
+
+- [x] T044 Clock: SQL Server query, unknown database refused at start, MySQL zone-independent query, `DbClock` midpoint anchor and monotonic (`DatabaseTime.kt`, `DbClock.kt`, `StoreParts.kt`)
+- [x] T045 Lost commit reply: Exposed retry off, the store never retries, claim re-reads its own rows after a failed update (`Transactions.kt`, `PortableWinner.kt`, `SkipLockedWinner.kt`)
+- [x] T046 Params limit in UTF-8 bytes (`ParamsJson.kt`); upsert repairs unreadable rows and returns milliseconds (`JobRepairs.kt`, `JobUpserts.kt`); shared quarantine in the claim store; schema check states (`SchemaCheck.kt`)
+- [x] T047 Tests: `UpsertScenarios`, `DatabaseTimeTest`, `SchemaStateTest`, `MysqlDstClockTest`, lost commit in `ConnectionLossScenarios`, multi-byte in `DamagedRowScenarios`, `DbClockTest`
+
+## Phase 10: code review fixes, round 2
+
+- [x] T048 `JobRepairs.kt` guarded by status (RUNNING and PAUSED keep state, owner, lease, version); `RepairStateScenarios`
+- [x] T049 No retry anywhere: `Transactions.kt` runs once (class 40 replay removed), `defaultMaxAttempts = 1`; `NoRetryScenarios` (40001, 40003, 08006, MySQL 1205, Oracle 61000 and 72000 on every call)
+- [x] T050 Recovery adopts only this call's rows: `PortableWinner.kt` (turns, no re-read after an empty update), `SkipLockedWinner.kt` (selected keys and versions); `SameRunnerClaimScenarios`
+- [x] T051 Discriminating tests: unknown database at `StoreParts` start (`DatabaseTimeTest`), missing grant (`SchemaScenarios`, PostgreSQL and MySQL)
+- [x] T052 MySQL clock text in design 6.4 and research R10 matches the code
+- [x] T053 `registerRunner` in separate transactions (update, check, insert), so that no retry is needed against a MySQL deadlock (`ExposedRunnerStore.kt`)

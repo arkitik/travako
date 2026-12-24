@@ -26,6 +26,10 @@ internal class DamagedRows(private val nanoTime: () -> Long = System::nanoTime) 
         return first
     }
 
+    fun clear(cluster: String, key: String) {
+        until.remove(cluster to key)
+    }
+
     /** The keys of [cluster] that are in quarantine now. */
     fun keys(cluster: String): List<String> {
         val now = nanoTime()

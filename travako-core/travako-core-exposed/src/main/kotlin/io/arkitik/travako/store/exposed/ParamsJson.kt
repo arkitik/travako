@@ -4,11 +4,13 @@ import io.arkitik.travako.InvalidJobSpec
 
 /** Job params as one flat JSON object of strings (data-model.md `JobRecord.params`). */
 internal object ParamsJson {
-    const val MAX_CHARS = 64 * 1024
+    /** The size of a MySQL `TEXT` column in bytes; the encoded text must fit, whatever the characters are. */
+    const val MAX_BYTES = 65_535
 
     fun encode(params: Map<String, String>): String {
         val text = params.entries.joinToString(",", "{", "}") { "${quote(it.key)}:${quote(it.value)}" }
-        if (text.length > MAX_CHARS) throw InvalidJobSpec("params are longer than $MAX_CHARS characters")
+        val size = text.toByteArray(Charsets.UTF_8).size
+        if (size > MAX_BYTES) throw InvalidJobSpec("params are $size bytes in UTF-8, more than the $MAX_BYTES allowed")
         return text
     }
 
