@@ -10,64 +10,44 @@
     </parent>
 
     <artifactId>travako-deploy</artifactId>
-    <!-- Not part of the root <modules>: it depends on v3 modules that were removed (spec 001, research R13).
-         It stays out of the build until spec 003 replaces it. -->
+    <name>Travako Deploy - Sample Application</name>
+    <!-- Not in the root <modules> on purpose: it stays out of the build and is never published to Maven Central.
+         Build it directly: mvn -f travako-deploy/pom.xml ... (needs the other modules installed first). -->
+    <description>A runnable sample: two engine nodes share one store. Not published.</description>
 
     <dependencies>
         <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-engine</artifactId>
+            <version>${project.version}</version>
         </dependency>
-
+        <!-- The in-memory store is the only store until spec 002 adds the database one. -->
         <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.oracle.database.jdbc</groupId>
-            <artifactId>ojdbc17</artifactId>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-core-tck</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.oracle.database.nls</groupId>
-            <artifactId>orai18n</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>io.arkitik.radix</groupId>
-            <artifactId>radix-starter-exposed</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.jetbrains.exposed</groupId>
-            <artifactId>exposed-spring-boot4-starter</artifactId>
-            <version>${exposed.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-starter-processor</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-engine-job-misfiring</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-engine-job-recovery</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-starter-spring-exposed-default</artifactId>
-            <version>${project.parent.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.parent.groupId}</groupId>
-            <artifactId>travako-engine-cleanup</artifactId>
-            <version>${project.parent.version}</version>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>runtime</scope>
         </dependency>
     </dependencies>
 
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>io.arkitik.travako.deploy.sample.SampleAppKt</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>
