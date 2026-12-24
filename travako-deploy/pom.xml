@@ -10,6 +10,8 @@
     </parent>
 
     <artifactId>travako-deploy</artifactId>
+    <!-- Not part of the root <modules>: it depends on v3 modules that were removed (spec 001, research R13).
+         It stays out of the build until spec 003 replaces it. -->
 
     <dependencies>
         <dependency>

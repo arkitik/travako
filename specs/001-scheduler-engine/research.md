@@ -19,6 +19,12 @@ is marked **unconfirmed** and is checked by the first tasks (a tooling spike) be
     `thresholdInClasses`, ...) were not checked. It is the fallback if the 2.0 alpha proves unusable in the spike.
   - A community Maven plugin (`io.gitlab.arturbosch` coordinates): **not checked**; adds an unreviewed dependency.
   - ktlint only: does not measure size or complexity.
+- **Spike result (T004, 2026-12-24)**: Confirmed. `detekt-cli:2.0.0-alpha.8` is added as a dependency of
+  `maven-antrun-plugin`, and the `java` task runs `dev.detekt.cli.Main` with `maven.plugin.classpath`; it parses this code
+  base (Kotlin 2.3.20, JDK 27 runtime) and exits 2 on findings, which fails the build. `validation: true` in the default
+  config rejects unknown keys, so every key in `config/detekt/detekt.yml` is known to exist. `LongParameterList` reports
+  nothing in the default (light) analysis mode: the run therefore passes `--analysis-mode full` and `--classpath` with the
+  module's existing class path entries. The 1.23.8 fallback is not needed.
 - **Risk**: 2.0.0-alpha.8 is an alpha. Mitigation: pin the exact version; spike task T-001 confirms that it parses this
   code base and that every rule key below exists (generate the default config with the CLI and diff the keys).
 
@@ -40,6 +46,11 @@ Keys are from the 2.0.0-alpha.8 rule pages (1.x names differ).
 `LargeClass` and `LongMethod` need type resolution in some versions: **unconfirmed**; the spike checks that the rules run
 without it, otherwise the antrun step supplies the compiled classpath.
 
+**Spike result (T004/T008)**: `LargeClass`, `LongMethod`, `TooManyFunctions` and `ClassNaming` run without type
+resolution; `LongParameterList` does not (silent without `--analysis-mode full` and a class path). A class of 150 lines
+passes and one of 160 fails `LargeClass` (`allowedLines` is the allowed maximum); 11 functions in a class fail
+`TooManyFunctions` (`allowed...: 10`); the `ClassNaming` lookahead pattern rejects `FooManager`.
+
 ## R3. Forbidden dependencies: Enforcer and ArchUnit, not detekt
 
 - **Decision**: Module-level dependency rules (no Spring, Exposed or radix in protocol, core-store, engine, tck; the
@@ -60,6 +71,10 @@ without it, otherwise the antrun step supplies the compiled classpath.
   `travako-protocol`, `travako-core-store` and `travako-engine`.
 - **Rationale**: The `<args>` element is the documented way to pass compiler flags. That this specific flag works through
   it is **unconfirmed**; the spike compiles a class without a visibility modifier and expects a compile error.
+- **Spike result (T003, 2026-12-24)**: Confirmed. With `-Xexplicit-api=strict` in `<args>`, a class without a visibility
+  modifier fails the build with "Visibility must be specified in explicit API mode"; with `internal` it compiles. The
+  flag also applies to test sources, so it is set on the `compile` execution only (in root `pluginManagement`), and
+  `travako-core-tck` overrides the arguments to switch it off (the TCK is a test kit, not public API).
 - **Alternatives considered**: A detekt rule for explicit visibility (weaker, runs later); no enforcement (contradicts
   Principle II).
 

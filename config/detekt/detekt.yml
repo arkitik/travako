@@ -1,0 +1,39 @@
+# Travako build rules: the structure limits of constitution Principle I (research R2).
+# Everything not listed here keeps the detekt 2.0.0-alpha.8 defaults.
+# No baseline file is allowed for new code; a suppression needs an inline comment that says why.
+complexity:
+  LargeClass:
+    active: true
+    allowedLines: 150
+  LongMethod:
+    active: true
+    allowedLines: 20
+  LongParameterList:
+    active: true
+    allowedFunctionParameters: 4
+    allowedConstructorParameters: 4
+    ignoreDataClasses: true
+  CyclomaticComplexMethod:
+    active: true
+    allowedComplexity: 8
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 3
+  TooManyFunctions:
+    active: true
+    allowedFunctionsPerFile: 10
+    allowedFunctionsPerClass: 10
+    allowedFunctionsPerInterface: 10
+    allowedFunctionsPerObject: 10
+    allowedFunctionsPerEnum: 10
+
+naming:
+  ClassNaming:
+    active: true
+    # Rejects names ending in Impl, Manager, Util, Utils, Helper or Processor (constitution Principle II).
+    classPattern: '(?!.*(Impl|Manager|Util|Utils|Helper|Processor)$)[A-Z][a-zA-Z0-9]*'
+
+style:
+  ReturnCount:
+    active: true
+    max: 3

@@ -8,14 +8,78 @@
         <artifactId>travako</artifactId>
         <version>v3.0.3</version>
     </parent>
-    <name>Travako Engine - Job Execution Engine</name>
 
     <artifactId>travako-engine</artifactId>
-    <packaging>pom</packaging>
-    <modules>
-        <module>travako-engine-job-recovery</module>
-        <module>travako-engine-job-misfiring</module>
-        <module>travako-engine-cleanup</module>
-    </modules>
+    <name>Travako Engine - Scheduling Engine</name>
 
+    <dependencies>
+        <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-protocol</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-core-store</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-core-tck</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>ban-framework-dependencies</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.springframework</exclude>
+                                        <exclude>org.springframework.boot</exclude>
+                                        <exclude>org.jetbrains.exposed</exclude>
+                                        <exclude>io.arkitik.radix</exclude>
+                                    </excludes>
+                                    <message>Framework-free core (constitution III): no Spring, Exposed or radix.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
 </project>
