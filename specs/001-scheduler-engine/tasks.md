@@ -122,11 +122,11 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Independent test**: `RuntimeRegistrationTest` (quickstart step 6).
 
-- [ ] T042 [P] [US4] `ClassHandlersTest` (allow-list, assignable to `Job` only, no-arg constructor), `MissingHandlerCacheTest`, `JobAdminTest` in `travako-engine/src/test/kotlin/P/engine/`
-- [ ] T043 [P] [US4] `RuntimeRegistrationTest`: schedule on A runs on A or B within the poll interval; `scheduleIfAbsent` leaves an existing job untouched; `reschedule`, `updateParams`, `pause`, `resume`, `triggerNow`, `cancel` (also while running); `registerHandler` and `unregisterHandler`; class handler released by a node that cannot resolve it and run by the other
-- [ ] T044 [US4] Implement `ClassHandlers.kt`, `MissingHandlerCache.kt` in `travako-engine/src/main/kotlin/P/engine/handler/`; extend `JobResolver.kt` for `class:` names
-- [ ] T045 [US4] Complete `JobAdmin.kt` and `TravakoFacade.kt` for every method of contracts/protocol-api.md `Travako`; local `schedule`, `triggerNow`, `resume` call `PollWakeup`; declared-job sync modes `DECLARED_WINS`, `CREATE_ONLY`, `OFF` at `start()`
-- [ ] T046 [US4] Released-claim path in `JobRunner.kt`: unresolvable class handler gives `Outcome.Released`, local exclude for `classHandlers.negativeCache`, `onHandlerMissing`
+- [X] T042 [P] [US4] `ClassHandlersTest` (allow-list, assignable to `Job` only, no-arg constructor), `MissingHandlerCacheTest`, `JobAdminTest` in `travako-engine/src/test/kotlin/P/engine/`
+- [X] T043 [P] [US4] `RuntimeRegistrationTest`: schedule on A runs on A or B within the poll interval; `scheduleIfAbsent` leaves an existing job untouched; `reschedule`, `updateParams`, `pause`, `resume`, `triggerNow`, `cancel` (also while running); `registerHandler` and `unregisterHandler`; class handler released by a node that cannot resolve it and run by the other
+- [X] T044 [US4] Implement `ClassHandlers.kt`, `MissingHandlerCache.kt` in `travako-engine/src/main/kotlin/P/engine/handler/`; extend `JobResolver.kt` for `class:` names
+- [X] T045 [US4] Complete `JobAdmin.kt` and `TravakoFacade.kt` for every method of contracts/protocol-api.md `Travako`; local `schedule`, `triggerNow`, `resume` call `PollWakeup`; declared-job sync modes `DECLARED_WINS`, `CREATE_ONLY`, `OFF` at `start()`
+- [X] T046 [US4] Released-claim path in `JobRunner.kt`: unresolvable class handler gives `Outcome.Released`, local exclude for `classHandlers.negativeCache`, `onHandlerMissing`
 
 **Checkpoint**: SC-004 verified.
 
