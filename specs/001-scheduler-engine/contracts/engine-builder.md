@@ -12,6 +12,7 @@ Package `io.arkitik.travako.engine`. Signatures: `docs/design/v4-design.md` sect
 | `handler(name, Job)`         | no       | Register a named handler at build time; Kotlin lambda and Java lambda forms   |
 | `job(JobSpec)`               | no       | Declared job, synced at `start()` (mode below)                                |
 | `jobFactory(JobFactory)`     | no       | Resolves `class:<FQCN>` handlers; `ClassHandlers.allow("pkg")` for standalone |
+| `clock(Clock)`               | no       | Clock for node-local timing (the negative handler cache); store decisions always use `StoreClock`. Default `Clock.systemUTC()` |
 | `listener(TravakoListener)`  | no       | Event listener, repeatable                                                    |
 | `workers(n)`                 | no       | Worker threads; default 10                                                    |
 | `config { ... }`             | no       | Timings below                                                                 |

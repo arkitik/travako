@@ -90,11 +90,11 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Independent test**: `MultiEngineTest` three engines, 100 jobs (quickstart step 4); `ClaimRaceContract`.
 
-- [ ] T032 [P] [US2] `ClaimRaceContract.kt`: 8 callers and several store instances against 1,000 due jobs, every job claimed once, repeated runs (contracts/store-spi.md rules 1 and 11) in `travako-core/travako-core-tck/src/main/kotlin/P/store/tck/`
-- [ ] T033 [P] [US2] Handler-filter cases in `ClaimStoreContract` (exact, prefix, exclude; rule 2), `nextWakeAt` cases (rule 6), and in `JobStoreContract` a concurrent `upsertJob` of the same key from two callers gives one job and no error (spec edge case)
-- [ ] T034 [US2] Make `InMemoryStore` pass T032 and T033 (fix whatever the tests find)
-- [ ] T035 [US2] `PollLoop`: never queries with zero free workers, `limit = min(free, batchSize)`, adaptive sleep until `min(nextWakeAt, maxInterval)` and at least `minInterval` (design 7.1); extend `PollLoopTest` first
-- [ ] T036 [US2] `MultiEngineTest` (3 engines, 100 jobs, one simulated hour: every due moment exactly once, no overlap) in `travako-engine/src/test/kotlin/P/engine/`
+- [X] T032 [P] [US2] `ClaimRaceContract.kt`: 8 callers and several store instances against 1,000 due jobs, every job claimed once, repeated runs (contracts/store-spi.md rules 1 and 11) in `travako-core/travako-core-tck/src/main/kotlin/P/store/tck/`
+- [X] T033 [P] [US2] Handler-filter cases in `ClaimStoreContract` (exact, prefix, exclude; rule 2), `nextWakeAt` cases (rule 6), and in `JobStoreContract` a concurrent `upsertJob` of the same key from two callers gives one job and no error (spec edge case)
+- [X] T034 [US2] Make `InMemoryStore` pass T032 and T033 (fix whatever the tests find)
+- [X] T035 [US2] `PollLoop`: never queries with zero free workers, `limit = min(free, batchSize)`, adaptive sleep until `min(nextWakeAt, maxInterval)` and at least `minInterval` (design 7.1); extend `PollLoopTest` first
+- [X] T036 [US2] `MultiEngineTest` (3 engines, 100 jobs, one simulated hour: every due moment exactly once, no overlap) in `travako-engine/src/test/kotlin/P/engine/`
 
 **Checkpoint**: SC-002 verified.
 

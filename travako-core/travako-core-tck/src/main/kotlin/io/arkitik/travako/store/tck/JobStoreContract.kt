@@ -84,4 +84,21 @@ abstract class JobStoreContract : StoreContract() {
         assertEquals(2, store.list(CLUSTER, JobFilter(limit = 2)).size)
         assertTrue(store.list("other", JobFilter()).isEmpty())
     }
+
+    @Test
+    fun `concurrent upserts of the same key give one job and no error`() {
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val results = (1..2).map {
+            pool.submit<Boolean> {
+                start.await()
+                store.upsertJob(NewJob(CLUSTER, spec("same"), clock.instant())).created
+            }
+        }
+        start.countDown()
+        val created = results.map { it.get(1, java.util.concurrent.TimeUnit.MINUTES) }
+        pool.shutdownNow()
+        assertEquals(1, created.count { it })
+        assertEquals(1, store.list(CLUSTER, JobFilter()).size)
+    }
 }

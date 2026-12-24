@@ -2,7 +2,6 @@ package io.arkitik.travako.engine.loop
 
 import org.slf4j.LoggerFactory
 import java.time.Duration
-import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -21,7 +20,8 @@ internal class LoopScheduler(private val scheduler: TaskScheduler) {
 /** Controls one running loop: wake it now or stop it. */
 internal class LoopHandle(private val loop: Loop, private val scheduler: TaskScheduler) {
     private val log = LoggerFactory.getLogger(LoopHandle::class.java)
-    private val pending = AtomicReference<Cancellable?>()
+    private val scheduleLock = ReentrantLock()
+    private var pending: Cancellable? = null
     private val tickLock = ReentrantLock()
 
     @Volatile
@@ -32,12 +32,20 @@ internal class LoopHandle(private val loop: Loop, private val scheduler: TaskSch
 
     fun stop() {
         stopped = true
-        pending.getAndSet(null)?.cancel()
+        scheduleLock.withLock {
+            pending?.cancel()
+            pending = null
+        }
     }
 
     private fun scheduleIn(delay: Duration) {
-        if (stopped) return
-        pending.getAndSet(scheduler.schedule(delay) { tick() })?.cancel()
+        // One lock around "cancel the old task, plan the new one": two racing callers must never cancel each
+        // other's newer task, or the loop would be left with nothing planned.
+        scheduleLock.withLock {
+            if (stopped) return
+            pending?.cancel()
+            pending = scheduler.schedule(delay) { tick() }
+        }
     }
 
     // Suppressed on purpose: a loop must survive any failure of one tick.

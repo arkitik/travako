@@ -41,6 +41,17 @@ abstract class TravakoStoreContract : StoreContract() {
     }
 
     @Nested
+    inner class Races : ClaimRaceContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+
+        override fun callerStores(store: TravakoStore): List<TravakoStore> =
+            this@TravakoStoreContract.callerStores(store)
+    }
+
+    /** Override when a store's instances are separate objects over one backing; see [ClaimRaceContract]. */
+    open fun callerStores(store: TravakoStore): List<TravakoStore> = listOf(store)
+
+    @Nested
     inner class Completion : CompleteContract() {
         override fun newStore(clock: MutableClock): TravakoStore = create(clock)
     }
