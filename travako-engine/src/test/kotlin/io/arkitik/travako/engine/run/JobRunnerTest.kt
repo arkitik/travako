@@ -23,12 +23,15 @@ import kotlin.test.assertTrue
 class JobRunnerTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
+    private val dispatcher = ListenerDispatcher(listOf(recorder))
+    private val running = RunningJobs()
     private val registry = HandlerRegistry()
     private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
     private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
-    private val executor = RunExecutor(RunningJobs(), ListenerDispatcher(listOf(recorder)), "r1", TimeoutWatch(timer))
-    private val runner = JobRunner(kit.store, JobResolver(registry, null, missing), outcomes, executor)
+    private val executor = RunExecutor(running, dispatcher, "r1", TimeoutWatch(timer))
+    private val completions = Completions(kit.store, dispatcher)
+    private val runner = JobRunner(completions, JobResolver(registry, null, missing), outcomes, executor)
 
     private fun run(claim: Claim) = runner.run(claim)
 

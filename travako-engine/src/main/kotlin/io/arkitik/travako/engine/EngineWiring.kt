@@ -19,6 +19,7 @@ import io.arkitik.travako.engine.loop.PollLoop
 import io.arkitik.travako.engine.loop.PollPorts
 import io.arkitik.travako.engine.loop.PollSettings
 import io.arkitik.travako.engine.loop.PollWakeup
+import io.arkitik.travako.engine.run.Completions
 import io.arkitik.travako.engine.run.JobRunner
 import io.arkitik.travako.engine.run.OutcomeFactory
 import io.arkitik.travako.engine.run.RunExecutor
@@ -32,7 +33,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
 
-private const val SCHEDULER_THREADS = 2
+// One thread per loop (poll, heartbeat, housekeeping). A loop runs one tick at a time, so a tick stuck in the store
+// blocks only its own thread and cannot starve the heartbeat.
+private const val LOOP_THREADS = 3
 private const val OVERDUE_LEASES = 2L
 
 /** Builds the object graph of one node from the validated settings. */
@@ -47,33 +50,38 @@ internal class EngineWiring(private val settings: EngineSettings) {
     private val wakeup = PollWakeup()
     private val running = RunningJobs()
     private val workerExecutor = Executors.newFixedThreadPool(settings.workers, daemonThreads("travako-worker"))
-    private val schedulerExecutor = Executors.newScheduledThreadPool(SCHEDULER_THREADS, daemonThreads("travako-loop"))
+    private val schedulerExecutor = Executors.newScheduledThreadPool(LOOP_THREADS, daemonThreads("travako-loop"))
+    // Timeouts get their own thread: a run must be interrupted on time even while the loops wait for the store.
+    private val timeoutExecutor = Executors.newSingleThreadScheduledExecutor(daemonThreads("travako-timeout"))
+    private val completions = Completions(store, events)
+    private val specWriter = SpecWriter(settings.cluster, store, store, calculator)
     private val pool = WorkerPool(workerExecutor, settings.workers) { wakeup.wake() }
 
     fun assemble(): Travako {
-        val admin = JobAdmin(settings.cluster, store, SpecWriter(settings.cluster, store, store, calculator))
-        val runtime = TravakoRuntime(parts(admin))
+        val admin = JobAdmin(settings.cluster, store, specWriter)
+        val runtime = TravakoRuntime(parts())
         return TravakoFacade(admin, registry, runtime, wakeup)
     }
 
-    private fun parts(admin: JobAdmin) = RuntimeParts(
+    private fun parts() = RuntimeParts(
         runners = store,
         runner = ::runnerInfo,
-        declared = DeclaredJobSync(admin, settings.jobs, config.sync),
+        declared = DeclaredJobSync(specWriter, settings.jobs, config.sync),
         loops = LoopScheduler(ExecutorTaskScheduler(schedulerExecutor)),
         poll = pollLoop(),
         background = listOf(heartbeatLoop(), housekeepingLoop()),
         wakeup = wakeup,
         pool = pool,
         running = running,
+        completions = completions,
         shutdownTimeout = config.shutdownTimeout,
-        executors = listOf(workerExecutor, schedulerExecutor),
+        executors = listOf(workerExecutor, schedulerExecutor, timeoutExecutor),
     )
 
     private fun pollLoop(): PollLoop {
         val runner = JobRunner(
-            store, resolver, OutcomeFactory(calculator, store, config.misfireThreshold),
-            RunExecutor(running, events, settings.runnerId, TimeoutWatch(schedulerExecutor)),
+            completions, resolver, OutcomeFactory(calculator, store, config.misfireThreshold),
+            RunExecutor(running, events, settings.runnerId, TimeoutWatch(timeoutExecutor)),
         )
         val ports = PollPorts(
             handlers = { HandlerSet(registry.names(), resolver.prefixes(), resolver.excluded()) },
@@ -91,7 +99,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
     private fun heartbeatLoop(): HeartbeatLoop = HeartbeatLoop(
         HeartbeatStores(store, store, store), store,
         HeartbeatSettings(settings.cluster, settings.runnerId, config.heartbeatInterval, config.lease),
-        HeartbeatPorts({ running.current() }, ::runnerInfo, events),
+        HeartbeatPorts({ running.current() }, ::runnerInfo, events, { completions.flush(storeReachable = true) }),
     )
 
     private fun housekeepingLoop(): HousekeepingLoop = HousekeepingLoop(

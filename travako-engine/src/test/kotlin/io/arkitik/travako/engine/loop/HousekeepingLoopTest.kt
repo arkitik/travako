@@ -1,11 +1,14 @@
 package io.arkitik.travako.engine.loop
 
+import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.engine.CLUSTER
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
 import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.spec
+import io.arkitik.travako.store.JobRecord
+import io.arkitik.travako.store.JobStore
 import io.arkitik.travako.store.MaintenanceStore
 import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.Outcome
@@ -54,5 +57,32 @@ class HousekeepingLoopTest {
         }
         loop(failing).tick()
         assertEquals(listOf("storeError:purge"), recorder.events)
+    }
+
+    @Test
+    fun `a failing overdue scan is labelled as such and the purge is not blamed`() {
+        val failingJobs = object : JobStore by kit.store {
+            override fun list(cluster: String, filter: JobFilter): List<JobRecord> = error("scan failed")
+        }
+        val scanning = HousekeepingLoop(
+            HousekeepingStores(kit.store, failingJobs), kit.store, settings, ListenerDispatcher(listOf(recorder)),
+        )
+        assertEquals(Duration.ofHours(1), scanning.tick())
+        assertEquals(listOf("storeError:overdueScan"), recorder.events)
+    }
+
+    @Test
+    fun `the overdue scan asks for no more jobs than its documented limit`() {
+        var asked = 0
+        val countingJobs = object : JobStore by kit.store {
+            override fun list(cluster: String, filter: JobFilter): List<JobRecord> {
+                asked = filter.limit
+                return emptyList()
+            }
+        }
+        HousekeepingLoop(
+            HousekeepingStores(kit.store, countingJobs), kit.store, settings, ListenerDispatcher(listOf(recorder)),
+        ).tick()
+        assertEquals(OVERDUE_SCAN_LIMIT, asked)
     }
 }

@@ -25,14 +25,15 @@ import kotlin.test.assertTrue
 class TimeoutTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
+    private val dispatcher = ListenerDispatcher(listOf(recorder))
     private val registry = HandlerRegistry()
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
     private val running = RunningJobs()
     private val runner = JobRunner(
-        kit.store,
+        Completions(kit.store, dispatcher),
         JobResolver(registry, null, MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))),
         OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30)),
-        RunExecutor(running, ListenerDispatcher(listOf(recorder)), "r1", TimeoutWatch(timer)),
+        RunExecutor(running, dispatcher, "r1", TimeoutWatch(timer)),
     )
     private val limited = JobSpec("job", "h", EVERY_MINUTE, timeout = Duration.ofMillis(100), maxAttempts = 2)
 

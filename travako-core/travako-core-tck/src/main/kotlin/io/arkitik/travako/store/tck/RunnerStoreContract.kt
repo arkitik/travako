@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
@@ -18,17 +19,19 @@ abstract class RunnerStoreContract : StoreContract() {
     @Test
     fun `a heartbeat extends the leases of the runner's own running jobs only`() {
         store.registerRunner(runner("r1"))
-        store.add("mine", clock.instant())
-        store.add("theirs", clock.instant())
-        claimed(BASE_REQUEST.copy(handlers = setOf("h"), limit = 1))
-        claimed(BASE_REQUEST.copy(runnerId = "r2"))
-        val before = store.row("theirs").leaseUntil
+        store.add("first", clock.instant())
+        store.add("second", clock.instant())
+        // Which of two equally due jobs a claim with limit 1 takes is the store's choice; the test follows it.
+        val mine = claimed(BASE_REQUEST.copy(handlers = setOf("h"), limit = 1)).single().job.spec.key
+        val theirs = claimed(BASE_REQUEST.copy(runnerId = "r2")).single().job.spec.key
+        assertTrue(mine != theirs)
+        val before = store.row(theirs).leaseUntil
         val later = clock.instant().plusSeconds(120)
         val result = store.heartbeat(CLUSTER, "r1", later)
         assertEquals(1, result.leasesExtended)
         assertEquals(true, result.runnerKnown)
-        assertEquals(later, store.row("mine").leaseUntil)
-        assertEquals(before, store.row("theirs").leaseUntil)
+        assertEquals(later, store.row(mine).leaseUntil)
+        assertEquals(before, store.row(theirs).leaseUntil)
     }
 
     @Test

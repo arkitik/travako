@@ -16,7 +16,7 @@ internal class InMemoryClaimStore(private val state: InMemoryState) : ClaimStore
             .mapNotNull { job -> job.nextFireAt?.let { job to it } }
             .sortedBy { it.second }
         val (due, later) = candidates.partition { !it.second.isAfter(now) }
-        val claims = due.take(maxOf(request.limit, 0)).map { claim(it.first, it.second, request, now) }
+        val claims = due.take(maxOf(request.limit, 0)).map { claim(it.first, request, now) }
         ClaimResult(claims, later.firstOrNull()?.second)
     }
 
@@ -36,7 +36,11 @@ internal class InMemoryClaimStore(private val state: InMemoryState) : ClaimStore
             job.spec.handler !in request.excludeHandlers &&
             (job.spec.handler in request.handlers || request.handlerPrefixes.any { job.spec.handler.startsWith(it) })
 
-    private fun claim(job: JobRecord, scheduledAt: Instant, request: ClaimRequest, now: Instant): Claim {
+    /** The fire time of a retry is the one of its first try (`lastFireAt`), not the backed-off due time. */
+    private fun fireTime(job: JobRecord): Instant =
+        if (job.attempt > 0) job.lastFireAt ?: checkNotNull(job.nextFireAt) else checkNotNull(job.nextFireAt)
+
+    private fun claim(job: JobRecord, request: ClaimRequest, now: Instant): Claim {
         val running = job.copy(
             status = JobStatus.RUNNING,
             owner = request.runnerId,
@@ -45,6 +49,6 @@ internal class InMemoryClaimStore(private val state: InMemoryState) : ClaimStore
             updatedAt = now,
         )
         state.jobs[job.cluster to job.spec.key] = running
-        return Claim(running, scheduledAt, running.version)
+        return Claim(running, fireTime(job), running.version)
     }
 }

@@ -16,7 +16,10 @@ internal class JobResolver(
     /** Prefixes the node claims lazily; empty when there is no factory. */
     fun prefixes(): Set<String> = if (factory == null) emptySet() else setOf(CLASS_HANDLER_PREFIX)
 
-    fun excluded(): Set<String> = missing.excluded()
+    /** Handlers not to claim for now; a handler registered since it went missing is no longer one of them. */
+    fun excluded(): Set<String> = missing.excluded().filter { name ->
+        (registry.find(name) == null).also { absent -> if (!absent) missing.clear(name) }
+    }.toSet()
 
     fun markMissing(handler: String) = missing.markMissing(handler)
 

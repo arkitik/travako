@@ -92,4 +92,17 @@ abstract class CompleteContract : StoreContract() {
         store.deleteJob(CLUSTER, "a")
         assertFalse(store.complete(again, Outcome.Succeeded(null)))
     }
+
+    @Test
+    fun `a retry is claimed again for the fire time of its first try`() {
+        val first = running()
+        val retryAt = later()
+        assertTrue(store.complete(first, Outcome.Failed(NextFire(retryAt), retry = true, error = "boom")))
+        clock.advance(Duration.ofMinutes(5))
+        val second = claimed().single()
+        assertEquals(first.scheduledAt, second.scheduledAt)
+        assertEquals(1, second.job.attempt)
+        assertTrue(store.complete(second, Outcome.Succeeded(null)))
+        assertEquals(first.scheduledAt, store.row("a").lastFireAt)
+    }
 }

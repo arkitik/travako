@@ -66,4 +66,26 @@ class JobAdminTest {
         assertTrue(admin.cancel("a"))
         assertNull(admin.get("a"))
     }
+
+    @Test
+    fun `updateParams on a finished job changes the params and does not run it again`() {
+        admin.schedule(spec("a"))
+        kit.store.complete(kit.claim(spec("a")), io.arkitik.travako.store.Outcome.Succeeded(null))
+        val view = admin.updateParams("a", mapOf("x" to "1"))
+        assertEquals(mapOf("x" to "1"), view?.params)
+        assertEquals(JobStatus.DONE, admin.get("a")?.status)
+        assertNull(admin.get("a")?.nextFireAt)
+    }
+
+    @Test
+    fun `updateParams on a job deleted meanwhile does not bring it back`() {
+        admin.schedule(spec("a"))
+        val deleting = object : io.arkitik.travako.store.TravakoStore by kit.store {
+            override fun find(cluster: String, key: String) =
+                kit.store.find(cluster, key).also { kit.store.deleteJob(cluster, key) }
+        }
+        val racing = JobAdmin(CLUSTER, deleting, SpecWriter(CLUSTER, deleting, deleting, NextFireCalculator()))
+        assertNull(racing.updateParams("a", mapOf("x" to "1")))
+        assertNull(kit.store.find(CLUSTER, "a"))
+    }
 }

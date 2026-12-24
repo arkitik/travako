@@ -17,18 +17,26 @@ internal class LoopScheduler(private val scheduler: TaskScheduler) {
     }
 }
 
-/** Controls one running loop: wake it now or stop it. */
+/**
+ * Controls one running loop: wake it now or stop it. A wake while a tick is running never takes a thread: it only
+ * notes that the loop must run again, and the running tick plans that when it ends. Otherwise every wake during a
+ * hung store call would park one more scheduler thread and starve the heartbeat.
+ */
 internal class LoopHandle(private val loop: Loop, private val scheduler: TaskScheduler) {
     private val log = LoggerFactory.getLogger(LoopHandle::class.java)
     private val scheduleLock = ReentrantLock()
     private var pending: Cancellable? = null
+    private var ticking = false
+    private var wakeAgain = false
     private val tickLock = ReentrantLock()
 
     @Volatile
     private var stopped = false
 
     /** Runs the next tick now instead of at its planned time. */
-    fun wake() = scheduleIn(Duration.ZERO)
+    fun wake() = scheduleLock.withLock {
+        if (ticking) wakeAgain = true else scheduleIn(Duration.ZERO)
+    }
 
     /** Stops the loop and waits for a tick that is already running, so no store call follows the return. */
     fun stop() {
@@ -50,18 +58,42 @@ internal class LoopHandle(private val loop: Loop, private val scheduler: TaskSch
         }
     }
 
+    private fun begin(): Boolean = scheduleLock.withLock {
+        if (stopped || ticking) return false
+        ticking = true
+        wakeAgain = false
+        true
+    }
+
+    private fun end(planned: Duration): Duration = scheduleLock.withLock {
+        ticking = false
+        if (wakeAgain) Duration.ZERO else planned
+    }
+
     // Suppressed on purpose: a loop must survive any failure of one tick.
     @Suppress("TooGenericExceptionCaught")
-    private fun tick() {
-        if (stopped) return
-        val next = tickLock.withLock {
-            try {
-                loop.tick()
-            } catch (e: Exception) {
-                log.error("Loop tick failed", e)
-                RETRY_AFTER_FAILURE
-            }
+    private fun runTick(): Duration = tickLock.withLock {
+        try {
+            loop.tick()
+        } catch (e: Exception) {
+            log.error("Loop tick failed", e)
+            RETRY_AFTER_FAILURE
         }
-        scheduleIn(next)
+    }
+
+    // Suppressed on purpose: an Error is logged here, then rethrown for the thread; it must not pass unseen.
+    @Suppress("TooGenericExceptionCaught")
+    private fun tick() {
+        if (!begin()) return
+        var next = RETRY_AFTER_FAILURE
+        try {
+            next = runTick()
+        } catch (e: Error) {
+            log.error("Loop tick failed with an error", e)
+            throw e
+        } finally {
+            // Also after an Error: the loop must be marked idle and planned again, or wake() would never run it.
+            scheduleLock.withLock { scheduleIn(end(next)) }
+        }
     }
 }

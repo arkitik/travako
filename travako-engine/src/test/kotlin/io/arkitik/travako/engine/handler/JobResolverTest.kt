@@ -53,4 +53,14 @@ class JobResolverTest {
         clock.advance(Duration.ofMinutes(2))
         assertTrue(resolver.excluded().isEmpty())
     }
+
+    @Test
+    fun `registering a handler lifts its exclusion at once`() {
+        resolver.markMissing("late")
+        assertEquals(setOf("late"), resolver.excluded())
+        registry.register("late", Job { })
+        assertTrue(resolver.excluded().isEmpty())
+        registry.unregister("late")
+        assertTrue(resolver.excluded().isEmpty())
+    }
 }

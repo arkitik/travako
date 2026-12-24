@@ -29,7 +29,8 @@ internal class JobAdmin(
     }
 
     fun updateParams(key: String, params: Map<String, String>): JobView? = jobs.find(cluster, key)?.let {
-        writer.upsert(it.spec.copy(params = params), OnConflict.UPDATE, it.nextFireAt).job.toView()
+        writer.updateSpec(it.spec.copy(params = params))
+        jobs.find(cluster, key)?.toView()
     }
 
     fun pause(key: String): Boolean = jobs.setPaused(cluster, key, true)
@@ -54,6 +55,33 @@ internal class SpecWriter(
 ) {
     fun upsert(spec: JobSpec, onConflict: OnConflict, at: Instant? = null): UpsertResult =
         jobs.upsertJob(NewJob(cluster, spec, at ?: firstFire(spec), onConflict))
+
+    /**
+     * Changes the spec of an existing job and nothing else: its state and fire time stay (OnConflict.UPDATE_SPEC).
+     * A job deleted meanwhile stays deleted: the store does nothing for an unknown key.
+     */
+    fun updateSpec(spec: JobSpec) {
+        jobs.upsertJob(NewJob(cluster, spec, clock.now(), OnConflict.UPDATE_SPEC))
+    }
+
+    /**
+     * Applies a code-declared spec at start (design 8): a new job is created; an existing one takes the declared
+     * schedule, handler and policies. Its runtime state stays: a finished job stays finished, the next fire of an
+     * unchanged schedule is not moved, a paused job stays paused, and params set through the API are kept when the
+     * declaration has none. Only a changed schedule gets a new first fire.
+     */
+    fun declare(spec: JobSpec) {
+        val existing = jobs.find(cluster, spec.key)
+        if (existing == null) {
+            upsert(spec, OnConflict.UPDATE)
+            return
+        }
+        val declared = if (spec.params.isEmpty()) spec.copy(params = existing.spec.params) else spec
+        when {
+            declared.schedule != existing.spec.schedule -> upsert(declared, OnConflict.UPDATE)
+            declared != existing.spec -> updateSpec(declared)
+        }
+    }
 
     private fun firstFire(spec: JobSpec): Instant =
         calculator.first(spec.schedule, clock.now()) ?: throw InvalidJobSpec("schedule never fires: ${spec.schedule}")

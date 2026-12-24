@@ -26,13 +26,15 @@ import kotlin.test.assertTrue
 class RetryTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
+    private val dispatcher = ListenerDispatcher(listOf(recorder))
+    private val running = RunningJobs()
     private val registry = HandlerRegistry().also { it.register("h", Job { error("boom") }) }
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
     private val runner = JobRunner(
-        kit.store,
+        Completions(kit.store, dispatcher),
         JobResolver(registry, null, MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))),
         OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30)),
-        RunExecutor(RunningJobs(), ListenerDispatcher(listOf(recorder)), "r1", TimeoutWatch(timer)),
+        RunExecutor(running, dispatcher, "r1", TimeoutWatch(timer)),
     )
     private val retrying = JobSpec("job", "h", EVERY_MINUTE, maxAttempts = 3, backoff = Duration.ofSeconds(10))
 
@@ -111,6 +113,41 @@ class RetryTest {
         runner.run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, misfire = JobSpec.Misfire.Skip), late))
         assertEquals(0, runs)
         assertTrue(kit.store.find("c", "job")!!.nextFireAt!! > kit.clock.instant())
+    }
+
+    @Test
+    fun `every try of one fire has the same fire time and idempotency key`() {
+        val seen = mutableListOf<Pair<java.time.Instant, String>>()
+        registry.register("h", Job { seen += it.scheduledAt to it.idempotencyKey; error("boom") })
+        runner.run(kit.claim(retrying))
+        kit.clock.advance(Duration.ofSeconds(10))
+        runner.run(reclaim())
+        kit.clock.advance(Duration.ofSeconds(20))
+        runner.run(reclaim())
+        assertEquals(3, seen.size)
+        assertEquals(1, seen.map { it.first }.toSet().size)
+        assertEquals(1, seen.map { it.second }.toSet().size)
+    }
+
+    @Test
+    fun `a retry after a long backoff is neither a misfire nor skipped`() {
+        var runs = 0
+        registry.register("h", Job { runs++; if (runs == 1) error("boom") })
+        val skipping = retrying.copy(misfire = JobSpec.Misfire.Skip, backoff = Duration.ofSeconds(120))
+        runner.run(kit.claim(skipping))
+        kit.clock.advance(Duration.ofSeconds(120))
+        runner.run(reclaim())
+        assertEquals(2, runs)
+    }
+
+    @Test
+    fun `the next fire after a retry stays on the grid of the first fire`() {
+        registry.register("h", Job { error("boom") })
+        val first = kit.claim(retrying.copy(maxAttempts = 2))
+        runner.run(first)
+        kit.clock.advance(Duration.ofSeconds(10))
+        runner.run(reclaim())
+        assertEquals(first.scheduledAt.plus(Duration.ofMinutes(1)), kit.store.find("c", "job")!!.nextFireAt)
     }
 }
 

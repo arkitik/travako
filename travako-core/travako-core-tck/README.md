@@ -28,7 +28,8 @@ class MyStoreTest : TravakoStoreContract() {
   takes a `java.time.Clock`; a database store maps "advance" to a time offset that its `now()` applies.
 - `TravakoStoreContract` runs every per-role contract. A store that implements only some roles may extend only those
   contracts: `StoreContract` is the base, and `ClaimStoreContract`, `ClaimFilterContract`, `CompleteContract`,
-  `ClaimRaceContract`, `JobStoreContract`, `JobStateContract`, `RunnerStoreContract` and `MaintenanceStoreContract` each
+  `ClaimRaceContract`, `JobStoreContract`, `JobSpecUpdateContract`, `JobStateContract`, `RunnerStoreContract` and
+  `MaintenanceStoreContract` each
   cover one role.
 - A store whose instances are separate objects over one backing (a database) overrides `callerStores`, so the claim
   race runs across several instances. A store extending `TravakoStoreContract` overrides
@@ -45,3 +46,11 @@ class MyStoreTest : TravakoStoreContract() {
 `TravakoStore` has no methods of its own, so a store can be composed with Kotlin delegation, one class per role
 (`StoreClock`, `RunnerStore`, `MaintenanceStore`, `JobStore`, `ClaimStore`). The `CompositeStoreTest` in
 `travako-engine` shows the engine running on such a store.
+
+## Release notes
+
+- `OnConflict` has a new value, `UPDATE_SPEC`. A store (or any code) that uses an exhaustive `when` over `OnConflict`
+  no longer compiles until it handles the new value, so third-party stores must be updated. `UPDATE_SPEC` replaces
+  only the spec of an existing job and does nothing for an unknown key (`JobSpecUpdateContract`).
+- A retry claim's `scheduledAt` is now the fire time of the first try (`CompleteContract`); a store that returned the
+  retry time must change.

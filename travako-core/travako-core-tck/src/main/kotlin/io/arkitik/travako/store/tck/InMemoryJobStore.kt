@@ -13,6 +13,7 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
         val id = job.cluster to job.spec.key
         val existing = state.jobs[id]
         when {
+            existing == null && job.onConflict == OnConflict.UPDATE_SPEC -> UpsertResult(created(job), false)
             existing == null -> UpsertResult(state.jobs.getOrPut(id) { created(job) }, true)
             job.onConflict == OnConflict.KEEP -> UpsertResult(existing, false)
             else -> UpsertResult(updated(existing, job).also { state.jobs[id] = it }, false)
@@ -61,10 +62,13 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
         attempt = 0, lastError = null, createdAt = state.now(), updatedAt = state.now(),
     )
 
-    /** A RUNNING row keeps its state (rule 10); other rows take the new fire time and become schedulable again. */
+    /**
+     * A RUNNING row keeps its state (rule 10), and so does any row for `UPDATE_SPEC`; other rows take the new fire
+     * time and become schedulable again.
+     */
     private fun updated(existing: JobRecord, job: NewJob): JobRecord {
         val withSpec = existing.copy(spec = job.spec, updatedAt = state.now())
-        if (existing.status == JobStatus.RUNNING) return withSpec
+        if (existing.status == JobStatus.RUNNING || job.onConflict == OnConflict.UPDATE_SPEC) return withSpec
         val status = if (existing.status == JobStatus.PAUSED) JobStatus.PAUSED else JobStatus.WAITING
         return withSpec.copy(status = status, nextFireAt = job.nextFireAt, attempt = 0)
     }

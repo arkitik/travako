@@ -94,4 +94,12 @@ class ShutdownTest {
         node.close()
         waitFor { true }
     }
+
+    @Test
+    fun `a node closed before it was started cannot be started and registers nothing`() {
+        val node = node(Duration.ofSeconds(1), Job { })
+        node.close()
+        assertFailsWith<IllegalStateException> { node.start() }
+        assertTrue(!store.heartbeat("c", "n1", Instant.now().plusSeconds(1)).runnerKnown)
+    }
 }

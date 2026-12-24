@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** A listener that throws from every event. */
 private class ThrowingListener : TravakoListener {
@@ -60,5 +61,18 @@ class ListenerDispatcherTest {
     @Test
     fun `no listeners is fine`() {
         fireAll(ListenerDispatcher(emptyList()))
+    }
+
+    @Test
+    fun `an error thrown by a listener is contained too, except a virtual machine error`() {
+        val broken = object : TravakoListener {
+            override fun onSkipped(jobKey: String, scheduledAt: Instant) = throw NotImplementedError("broken")
+        }
+        ListenerDispatcher(listOf(broken, first)).onSkipped("job", Instant.EPOCH)
+        assertEquals(listOf("skipped:job"), first.events)
+        val fatal = object : TravakoListener {
+            override fun onSkipped(jobKey: String, scheduledAt: Instant) = throw OutOfMemoryError("fatal")
+        }
+        assertFailsWith<OutOfMemoryError> { ListenerDispatcher(listOf(fatal, first)).onSkipped("job", Instant.EPOCH) }
     }
 }

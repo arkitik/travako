@@ -112,7 +112,7 @@ travako-core/                             # aggregator POM
 │           Outcome.kt  NextFire.kt  RunnerInfo.kt  HeartbeatResult.kt  PurgeResult.kt
 └── travako-core-tck/                     # io.arkitik.travako.store.tck (depends on travako-core-store, JUnit 5)
     └── src/main/kotlin/io/arkitik/travako/store/tck/
-        ├── JobStoreContract.kt  ClaimStoreContract.kt  RunnerStoreContract.kt  MaintenanceStoreContract.kt
+        ├── JobStoreContract.kt  ClaimStoreContract.kt  RunnerStoreContract.kt  MaintenanceStoreContract.kt  JobSpecUpdateContract.kt
         ├── ClaimRaceContract.kt  TravakoStoreContract.kt
         ├── InMemoryStore.kt  InMemoryJobStore.kt  InMemoryClaimStore.kt  InMemoryRunnerStore.kt
         ├── InMemoryMaintenanceStore.kt  InMemoryState.kt  MutableClock.kt
@@ -128,7 +128,7 @@ travako-engine/                           # io.arkitik.travako.engine    (protoc
     │   ├── loop/      Loop.kt  LoopScheduler.kt  TaskScheduler.kt  PollLoop.kt  HeartbeatLoop.kt  HousekeepingLoop.kt
     │   │              PollWakeup.kt  RunningWork.kt
     │   ├── run/       WorkerPool.kt  JobRunner.kt  RunExecutor.kt  MisfireCheck.kt  OutcomeFactory.kt  Backoff.kt
-    │   │              TimeoutWatch.kt  RunningJobs.kt  RunContext.kt
+    │   │              TimeoutWatch.kt  RunningJobs.kt  RunContext.kt  Completions.kt
     │   ├── event/     ListenerDispatcher.kt
     │   ├── handler/   HandlerRegistry.kt  JobResolver.kt  JobFactory.kt  ClassHandlers.kt  MissingHandlerCache.kt
     │   └── schedule/  NextFireCalculator.kt  CronNextFire.kt  FixedRateNextFire.kt  FixedDelayNextFire.kt

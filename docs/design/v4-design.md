@@ -257,7 +257,7 @@ consumer depends only on the role it uses.
 | Class                                                                                    | Responsibility                                              |
 |------------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | `JobStoreContract`, `ClaimStoreContract`, `RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract` | One abstract contract test class per role, plus the race test |
-| `ClaimFilterContract`, `CompleteContract`, `JobStateContract`                            | Further per-role contracts (claim filters, `complete`, job state rules) that `TravakoStoreContract` also runs |
+| `ClaimFilterContract`, `CompleteContract`, `JobStateContract`, `JobSpecUpdateContract`    | Further per-role contracts (claim filters, `complete`, job state rules) that `TravakoStoreContract` also runs |
 | `StoreContract`, `ContractFixtures`, `CompletedJob`                                      | The base class every contract extends, shared test data, and the state transition of a `complete` that the in-memory store applies |
 | `TravakoStoreContract`                                                                   | Composes the role contracts for a complete store; `callerStores` is its hook for stores with several instances over one backing |
 | `InMemoryStore`                                                                          | Assembles the in-memory role classes                        |
@@ -283,6 +283,7 @@ consumer depends only on the role it uses.
 | `loop.PollWakeup`                                                    | The signal the facade uses to wake the poller                             |
 | `run.WorkerPool`                                                     | A bounded executor that reports its free slots                            |
 | `run.JobRunner`                                                      | Runs one claim from handler to completion                                 |
+| `run.Completions`                                                    | Keeps an outcome whose store write failed and retries it after each successful heartbeat; never drops or rewrites it because of an outage; only a Failed outcome refused 3 times while the store answers gets a shortened error text |
 | `run.RunExecutor`                                                    | Calls the handler, catches what it throws, reports to the listeners       |
 | `run.TimeoutWatch`                                                   | Enforces `JobSpec.timeout`: interrupts the worker, sets `isCancelled`, the run counts as a failure |
 | `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
@@ -712,7 +713,8 @@ A store must guarantee, and the TCK verifies:
    clock).
 10. **`upsertJob`** never changes the state of a RUNNING job (status, owner, lease, version). It may change schedule,
     handler, params and policies, which apply to the next fire. With `onConflict=KEEP` an existing row is returned
-    untouched and `created=false`.
+    untouched and `created=false`. With `onConflict=UPDATE_SPEC` only the spec changes (status, fire time and attempt
+    stay), and an unknown key is left alone: nothing is created, `created=false`.
 11. Every method is individually atomic. The engine never needs a transaction across calls.
 
 ### 6.3 Writing a custom store

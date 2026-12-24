@@ -13,6 +13,11 @@ internal class MissingHandlerCache(private val clock: Clock, private val ttl: Du
         expiry[handler] = clock.instant().plus(ttl)
     }
 
+    /** Forgets [handler], e.g. because it was registered. */
+    fun clear(handler: String) {
+        expiry.remove(handler)
+    }
+
     fun excluded(): Set<String> {
         val now = clock.instant()
         expiry.values.removeIf { !it.isAfter(now) }

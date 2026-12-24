@@ -88,4 +88,67 @@ class HeartbeatLoopTest {
         assertEquals(interval, loop(failing).tick())
         assertEquals(listOf("storeError:heartbeat"), recorder.events)
     }
+
+    @Test
+    fun `a lost lease is found even when another running job of this runner was extended`() {
+        kit.store.registerRunner(info)
+        val lost = RunContext(kit.claim(), "r1")
+        running += lost
+        kit.clock.advance(lease.plusSeconds(1))
+        kit.store.reclaimExpired(CLUSTER)
+        kit.store.claimDue(REQUEST.copy(runnerId = "r2"))
+        // A second job of this runner is claimed but not yet in the running list, so the store extends it as well.
+        kit.claim(spec("other"))
+        loop().tick()
+        assertTrue(lost.isCancelled)
+        assertEquals(listOf("leaseLost:job"), recorder.events)
+    }
+
+    @Test
+    fun `a run that ended while its row was read is not cancelled or reported`() {
+        kit.store.registerRunner(info)
+        val work = RunContext(kit.claim(), "r1")
+        running += work
+        kit.clock.advance(lease.plusSeconds(1))
+        kit.store.reclaimExpired(CLUSTER)
+        kit.store.claimDue(REQUEST.copy(runnerId = "r2"))
+        var calls = 0
+        // The run is listed before and after the beat, and gone when the row has been read: it ended meanwhile.
+        val ending = HeartbeatLoop(
+            HeartbeatStores(kit.store, kit.store, kit.store), kit.store, settings,
+            HeartbeatPorts(
+                { if (++calls <= 2) listOf(work) else emptyList() }, { info }, ListenerDispatcher(listOf(recorder)),
+            ),
+        )
+        ending.tick()
+        assertFalse(work.isCancelled)
+        assertEquals(emptyList(), recorder.events)
+    }
+
+    @Test
+    fun `pending completions are flushed on every beat once the store answered the heartbeat`() {
+        var flushed = 0
+        val flushing = HeartbeatLoop(
+            HeartbeatStores(kit.store, kit.store, kit.store), kit.store, settings,
+            HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { flushed++ }),
+        )
+        flushing.tick()
+        flushing.tick()
+        assertEquals(2, flushed)
+    }
+
+    @Test
+    fun `no flush happens in a beat where the heartbeat failed, so an outage cannot burn attempts`() {
+        var flushed = 0
+        val down = object : RunnerStore by kit.store {
+            override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult =
+                error("down")
+        }
+        val flushing = HeartbeatLoop(
+            HeartbeatStores(down, kit.store, kit.store), kit.store, settings,
+            HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { flushed++ }),
+        )
+        flushing.tick()
+        assertEquals(0, flushed)
+    }
 }

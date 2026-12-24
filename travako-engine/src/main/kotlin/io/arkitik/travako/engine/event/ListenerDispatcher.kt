@@ -7,19 +7,22 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Fans every event out to all listeners. A listener that throws is logged and skipped; it never reaches
- * scheduling (FR-020).
+ * Fans every event out to all listeners. A listener that throws (an Exception or an Error) is logged and skipped;
+ * it never reaches scheduling (FR-020).
  */
 internal class ListenerDispatcher(private val listeners: List<TravakoListener>) : TravakoListener {
     private val log = LoggerFactory.getLogger(ListenerDispatcher::class.java)
 
-    // Suppressed on purpose: a listener is foreign code, and any exception from it must stay out of scheduling.
+    // Suppressed on purpose: a listener is foreign code, and any exception or Error from it must stay out of
+    // scheduling. A virtual machine error (out of memory, stack overflow) is not contained: it goes on.
     @Suppress("TooGenericExceptionCaught")
     private fun each(event: String, call: (TravakoListener) -> Unit) {
         for (listener in listeners) {
             try {
                 call(listener)
-            } catch (e: Exception) {
+            } catch (e: VirtualMachineError) {
+                throw e
+            } catch (e: Throwable) {
                 log.warn("Listener {} failed in {}", listener.javaClass.name, event, e)
             }
         }

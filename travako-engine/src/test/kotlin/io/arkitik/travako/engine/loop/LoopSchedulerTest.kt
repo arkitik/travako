@@ -4,6 +4,8 @@ import io.arkitik.travako.store.tck.MutableClock
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class LoopSchedulerTest {
     private val clock = MutableClock()
@@ -50,6 +52,45 @@ class LoopSchedulerTest {
         var calls = 0
         scheduler.start(Loop { if (calls++ == 0) error("boom") else Duration.ofSeconds(10) })
         manual.advance(Duration.ofSeconds(2))
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun `a wake during a tick takes no thread and runs the loop again right after that tick`() {
+        lateinit var handle: LoopHandle
+        var plannedDuringTick = -1
+        handle = scheduler.start(
+            Loop {
+                ticks += ticks.size.toLong()
+                if (ticks.size == 1) {
+                    handle.wake()
+                    plannedDuringTick = manual.pending()
+                }
+                Duration.ofSeconds(10)
+            },
+        )
+        manual.advance(Duration.ZERO)
+        assertEquals(0, plannedDuringTick)
+        assertEquals(2, ticks.size)
+    }
+
+    @Test
+    fun `an Error from a tick does not leave the loop stuck`() {
+        var calls = 0
+        val handle = scheduler.start(
+            Loop { if (calls++ == 0) throw NotImplementedError("bug") else Duration.ofSeconds(10) },
+        )
+        val captured = java.io.ByteArrayOutputStream()
+        val err = System.err
+        System.setErr(java.io.PrintStream(captured, true))
+        try {
+            assertFailsWith<NotImplementedError> { manual.advance(Duration.ZERO) }
+        } finally {
+            System.setErr(err)
+        }
+        assertTrue(captured.toString().contains("Loop tick failed with an error"))
+        handle.wake()
+        manual.advance(Duration.ZERO)
         assertEquals(2, calls)
     }
 }

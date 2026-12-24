@@ -22,7 +22,7 @@ Rule numbers are those of design section 6.2.
 | 1    | Atomic claim, fence equals new version                      | `ClaimStoreContract`, `ClaimRaceContract` (8 threads, 1,000 jobs) | FR-004, FR-018 |
 | 2    | Claimable = waiting, due, handler filter, not excluded      | `ClaimStoreContract` (exact, prefix, exclude cases)     | FR-006      |
 | 3    | Fencing: stale `complete` changes nothing, returns `false`  | `ClaimStoreContract`                                    | FR-009      |
-| 4    | Scheduled time preserved while running                      | `ClaimStoreContract`                                    | FR-008      |
+| 4    | Scheduled time preserved while running and across retries   | `ClaimStoreContract`, `CompleteContract`                | FR-008      |
 | 5    | No overlap                                                  | `ClaimStoreContract`                                    | FR-004      |
 | 6    | `nextWakeAt` never later than the true earliest             | `ClaimStoreContract`                                    | SC-005      |
 | 7    | `heartbeat` extends running leases, reports unknown runner  | `RunnerStoreContract`                                   | FR-008      |
@@ -30,6 +30,8 @@ Rule numbers are those of design section 6.2.
 | 9    | `now()` is the single clock                                 | `TravakoStoreContract` (clock advance hook)             | FR-007      |
 | 10   | `upsertJob` never alters a running job's state; `KEEP` mode | `JobStoreContract`                                      | FR-012      |
 | 11   | Each method atomic on its own                               | `ClaimRaceContract`, `JobStoreContract`                 | FR-018      |
+| 12   | `UPDATE_SPEC` replaces only the spec; unknown key is a no-op | `JobSpecUpdateContract`                  | FR-012      |
+| 13   | A retry claim carries the fire time of its first try as `scheduledAt` | `CompleteContract`                       | FR-005      |
 
 ## Contract suite usage (FR-019, spec 002 SC-006)
 
@@ -51,3 +53,9 @@ class MyStoreTest : TravakoStoreContract() {
 ## Not part of this contract
 
 No SQL, no transactions across calls, no connection handling, no schema management; those belong to a concrete store.
+
+Engine behaviour that relies on rule 7: a result the store could not take is kept by `run.Completions` and retried after
+every successful heartbeat, because this node keeps extending the lease of the RUNNING row until the result is stored.
+The engine therefore never drops or rewrites a Succeeded, Skipped or Released outcome; a Failed outcome whose error
+text the store keeps refusing (for example longer than the column) gets a shortened text after `COMPLETE_ATTEMPTS`
+(3) refusals counted in beats where the store answered, and is retried for as long as it takes.

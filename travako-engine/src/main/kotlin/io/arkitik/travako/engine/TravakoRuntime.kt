@@ -5,6 +5,7 @@ import io.arkitik.travako.engine.loop.LoopHandle
 import io.arkitik.travako.engine.loop.LoopScheduler
 import io.arkitik.travako.engine.loop.PollLoop
 import io.arkitik.travako.engine.loop.PollWakeup
+import io.arkitik.travako.engine.run.Completions
 import io.arkitik.travako.engine.run.RunningJobs
 import io.arkitik.travako.engine.run.WorkerPool
 import io.arkitik.travako.store.RunnerInfo
@@ -25,6 +26,7 @@ internal data class RuntimeParts(
     val wakeup: PollWakeup,
     val pool: WorkerPool,
     val running: RunningJobs,
+    val completions: Completions,
     val shutdownTimeout: Duration,
     val executors: List<ExecutorService>,
 )
@@ -41,6 +43,7 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
     private var backgroundHandles: List<LoopHandle> = emptyList()
 
     fun start() {
+        check(!closed.get()) { "Travako is closed" }
         check(started.compareAndSet(false, true)) { "Travako is already started" }
         val runner = parts.runner()
         parts.runners.registerRunner(runner)
@@ -59,6 +62,7 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
             parts.pool.awaitIdle(CANCEL_GRACE)
         }
         backgroundHandles.forEach { it.stop() }
+        parts.completions.flush(storeReachable = false)
         registered?.let { deregister(it) }
         parts.executors.forEach { it.shutdownNow() }
     }

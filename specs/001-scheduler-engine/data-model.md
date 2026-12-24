@@ -39,7 +39,12 @@ without `cluster`, lease and timestamps of bookkeeping.
 
 ### Claim, Outcome, NextFire (core-store)
 
-- `Claim(job, scheduledAt, fence)`: temporary ownership; `fence` equals the job's `version` after the claim.
+- `Claim(job, scheduledAt, fence)`: temporary ownership; `fence` equals the job's `version` after the claim. For a
+  retry (`job.attempt > 0`) `scheduledAt` is the fire time of the first try, not the retry time, so the idempotency
+  key and the FixedRate grid stay stable across retries.
+- `OnConflict` (of `NewJob`): `UPDATE` replaces the spec and, for a job that is not running, takes the new fire time;
+  `KEEP` returns the row untouched; `UPDATE_SPEC` replaces the spec only (status, fire time, attempt stay) and does
+  nothing for an unknown key.
 - `Outcome`: `Succeeded(next)`, `Failed(next, retry, error)`, `Skipped(next)`, `Released`. `next` is a `NextFire(at)` or
   null ("no further fire").
 - `ClaimRequest` and `ClaimResult` as in design section 6.1.

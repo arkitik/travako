@@ -1,7 +1,6 @@
 package io.arkitik.travako.engine.loop
 
 import io.arkitik.travako.engine.event.ListenerDispatcher
-import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.JobStore
 import io.arkitik.travako.store.MaintenanceStore
 import io.arkitik.travako.store.RunnerInfo
@@ -23,6 +22,8 @@ internal data class HeartbeatPorts(
     val running: RunningSource,
     val runner: () -> RunnerInfo,
     val events: ListenerDispatcher,
+    /** Tries again the outcomes the store could not take earlier (run.Completions); called once the store answered. */
+    val flush: Runnable = Runnable {},
 )
 
 /**
@@ -55,22 +56,29 @@ internal class HeartbeatLoop(
             log.warn("Runner {} was unknown to the store; registering again", settings.runnerId)
             stores.runners.registerRunner(ports.runner())
         }
-        cancelLost(before, result)
+        ports.flush.run()
+        cancelLost(before)
         val reclaimed = stores.maintenance.reclaimExpired(settings.cluster)
         if (reclaimed > 0) log.info("Reclaimed {} jobs with an expired lease", reclaimed)
     }
 
-    /** Runs that were in progress before and after the beat, when fewer leases were extended than there are runs. */
-    private fun cancelLost(before: List<RunningWork>, result: HeartbeatResult) {
+    /**
+     * Runs that were in progress before and after the beat are each checked against their row: the store extends every
+     * running row of this runner, also rows not in the snapshot, so the count of extended leases proves nothing.
+     */
+    private fun cancelLost(before: List<RunningWork>) {
         val after = ports.running.current()
         val candidates = before.filter { work -> after.any { it === work } }
-        if (result.leasesExtended >= candidates.size) return
-        candidates.filter { lost(it) }.forEach {
+        if (candidates.isEmpty()) return
+        candidates.filter { lost(it) && stillRunning(it) }.forEach {
             it.cancel()
             log.warn("Lease of job {} was lost; the run is cancelled", it.jobKey)
             ports.events.onLeaseLost(it)
         }
     }
+
+    /** A run that ended while its row was read is not lost: it completed, so nothing is cancelled or reported. */
+    private fun stillRunning(work: RunningWork): Boolean = ports.running.current().any { it === work }
 
     private fun lost(work: RunningWork): Boolean {
         val row = stores.jobs.find(settings.cluster, work.jobKey) ?: return true

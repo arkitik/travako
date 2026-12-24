@@ -2,25 +2,41 @@ package io.arkitik.travako.engine.run
 
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.store.Claim
-import io.arkitik.travako.store.ClaimStore
 import io.arkitik.travako.store.Outcome
 
 /** Runs one claim on a worker thread: resolve the handler, check misfire, run, complete with the outcome. */
 internal class JobRunner(
-    private val claims: ClaimStore,
+    private val completions: Completions,
     private val resolver: JobResolver,
     private val outcomes: OutcomeFactory,
     private val executor: RunExecutor,
 ) {
-    // Suppressed on purpose: a store failure while deciding the outcome must not escape the worker thread; the job
-    // then stays RUNNING until its lease expires and another node takes it over.
+    // Suppressed on purpose: whatever goes wrong around a run (a throwing JobFactory, a failing outcome calculation,
+    // an Error from a listener) must still end in a stored outcome, or the row would stay RUNNING and keep its lease
+    // for good. A virtual machine error is rethrown once the outcome is stored.
     @Suppress("TooGenericExceptionCaught")
     fun run(claim: Claim) {
         try {
             runClaim(claim)
-        } catch (e: Exception) {
-            executor.storeError("run", e)
+        } catch (e: VirtualMachineError) {
+            fail(claim, e)
+            throw e
+        } catch (e: Throwable) {
+            fail(claim, e)
         }
+    }
+
+    private fun fail(claim: Claim, error: Throwable) {
+        completions.complete(claim, fallbackOutcome(claim, error))
+        executor.storeError("run", error)
+    }
+
+    // Suppressed on purpose: if even the failure outcome cannot be computed, hand the claim back unchanged.
+    @Suppress("TooGenericExceptionCaught")
+    private fun fallbackOutcome(claim: Claim, error: Throwable): Outcome = try {
+        outcomes.of(claim, error)
+    } catch (_: Throwable) {
+        Outcome.Released
     }
 
     private fun runClaim(claim: Claim) {
@@ -39,7 +55,7 @@ internal class JobRunner(
         }
         val result = executor.run(job, claim)
         val outcome = outcomeOf(claim, result)
-        executor.report(result, outcome is Outcome.Failed && outcome.retry)
+        if (outcome !is Outcome.Released) executor.report(result, outcome is Outcome.Failed && outcome.retry)
         if (!complete(claim, outcome)) executor.leaseLost(result)
     }
 
@@ -54,12 +70,5 @@ internal class JobRunner(
             outcomes.of(claim, result.error)
         }
 
-    // Suppressed on purpose: a store may fail with any exception; the run is then left to lease expiry.
-    @Suppress("TooGenericExceptionCaught")
-    private fun complete(claim: Claim, outcome: Outcome): Boolean = try {
-        claims.complete(claim, outcome)
-    } catch (e: Exception) {
-        executor.storeError("complete", e)
-        true
-    }
+    private fun complete(claim: Claim, outcome: Outcome): Boolean = completions.complete(claim, outcome)
 }
