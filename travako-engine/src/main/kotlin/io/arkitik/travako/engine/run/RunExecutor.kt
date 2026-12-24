@@ -5,6 +5,7 @@ import io.arkitik.travako.engine.event.ListenerHub
 import io.arkitik.travako.store.Claim
 import org.slf4j.LoggerFactory
 import java.time.Duration
+import java.util.concurrent.TimeoutException
 
 /** The outcome of calling a handler: its context, the error if it threw, and how long it took. */
 internal data class RunResult(val ctx: RunContext, val error: Throwable?, val took: Duration)
@@ -14,6 +15,7 @@ internal class RunExecutor(
     private val running: RunningJobs,
     private val events: ListenerHub,
     private val runnerId: String,
+    private val watch: TimeoutWatch,
 ) {
     private val log = LoggerFactory.getLogger(RunExecutor::class.java)
 
@@ -24,6 +26,7 @@ internal class RunExecutor(
         running.add(ctx)
         ctx.bind(Thread.currentThread())
         val started = System.nanoTime()
+        val guard = watch.watch(ctx)
         var error: Throwable? = null
         try {
             events.onClaimed(ctx)
@@ -31,13 +34,21 @@ internal class RunExecutor(
             job.run(ctx)
         } catch (e: Throwable) {
             error = e
-        } finally {
-            ctx.bind(null)
-            Thread.interrupted()
-            running.remove(ctx)
         }
-        return RunResult(ctx, error, Duration.ofNanos(System.nanoTime() - started))
+        val timedOut = end(ctx, guard)
+        return RunResult(ctx, if (timedOut) timeoutError(ctx) else error, Duration.ofNanos(System.nanoTime() - started))
     }
+
+    /** Stops the timeout watch and unbinds the thread; a late interrupt is cleared so it cannot reach the next job. */
+    private fun end(ctx: RunContext, guard: TimeoutWatch.Guard): Boolean {
+        val timedOut = guard.close()
+        ctx.bind(null)
+        Thread.interrupted()
+        running.remove(ctx)
+        return timedOut
+    }
+
+    private fun timeoutError(ctx: RunContext) = TimeoutException("job ${ctx.jobKey} timed out after ${ctx.timeout}")
 
     fun report(result: RunResult, willRetry: Boolean) {
         val error = result.error

@@ -23,6 +23,7 @@ import io.arkitik.travako.engine.run.JobRunner
 import io.arkitik.travako.engine.run.OutcomeFactory
 import io.arkitik.travako.engine.run.RunExecutor
 import io.arkitik.travako.engine.run.RunningJobs
+import io.arkitik.travako.engine.run.TimeoutWatch
 import io.arkitik.travako.engine.run.WorkerPool
 import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.RunnerInfo
@@ -72,7 +73,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
     private fun pollLoop(): PollLoop {
         val runner = JobRunner(
             store, resolver, OutcomeFactory(calculator, store, config.misfireThreshold),
-            RunExecutor(running, events, settings.runnerId),
+            RunExecutor(running, events, settings.runnerId, TimeoutWatch(schedulerExecutor)),
         )
         val ports = PollPorts(
             handlers = { HandlerSet(registry.names(), resolver.prefixes(), resolver.excluded()) },

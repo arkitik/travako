@@ -1,6 +1,5 @@
 package io.arkitik.travako.engine.run
 
-import io.arkitik.travako.JobSpec
 import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.NextFire
@@ -12,8 +11,11 @@ import java.time.Duration
 internal class OutcomeFactory(
     private val calculator: NextFireCalculator,
     private val clock: StoreClock,
-    private val misfireThreshold: Duration,
+    misfireThreshold: Duration,
 ) {
+    private val misfire = MisfireCheck(clock, misfireThreshold)
+    private val backoff = Backoff()
+
     /** A null [error] means the run succeeded. */
     fun of(claim: Claim, error: Throwable?): Outcome = when {
         error == null -> Outcome.Succeeded(nextFire(claim))
@@ -23,13 +25,11 @@ internal class OutcomeFactory(
 
     /** Skipped when the claim is a misfire and the job's policy is SKIP; null otherwise. */
     fun skipIfMisfire(claim: Claim): Outcome.Skipped? {
-        val late = Duration.between(claim.scheduledAt, clock.now()) > misfireThreshold
-        return if (late && claim.job.spec.misfire == JobSpec.Misfire.Skip) Outcome.Skipped(nextFire(claim)) else null
+        return if (misfire.mustSkip(claim)) Outcome.Skipped(nextFire(claim)) else null
     }
 
     private fun retry(claim: Claim, error: Throwable): Outcome {
-        val tries = claim.job.attempt + 1
-        val at = clock.now().plus(claim.job.spec.backoff.multipliedBy(tries.toLong()))
+        val at = backoff.retryAt(claim.job.spec, claim.job.attempt + 1, clock.now())
         return Outcome.Failed(NextFire(at), retry = true, error = describe(error))
     }
 

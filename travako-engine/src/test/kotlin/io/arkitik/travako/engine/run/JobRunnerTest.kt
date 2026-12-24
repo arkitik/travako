@@ -15,6 +15,7 @@ import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Claim
 import java.time.Clock
 import java.time.Duration
+import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -25,7 +26,8 @@ class JobRunnerTest {
     private val registry = HandlerRegistry()
     private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
     private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
-    private val executor = RunExecutor(RunningJobs(), ListenerHub(listOf(recorder)), "r1")
+    private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
+    private val executor = RunExecutor(RunningJobs(), ListenerHub(listOf(recorder)), "r1", TimeoutWatch(timer))
     private val runner = JobRunner(kit.store, JobResolver(registry, null, missing), outcomes, executor)
 
     private fun run(claim: Claim) = runner.run(claim)

@@ -43,9 +43,16 @@ internal class JobRunner(
         if (!complete(claim, outcome)) executor.leaseLost(result)
     }
 
-    /** A run cut short by cancellation is handed back (Released) so another node runs it, not counted as a failure. */
+    /**
+     * A run cut short by shutdown is handed back (Released) so another node runs it, not counted as a failure.
+     * A run cut short by its own timeout (`JobSpec.timeout`) is a failure and goes through retry like any other.
+     */
     private fun outcomeOf(claim: Claim, result: RunResult): Outcome =
-        if (result.error != null && result.ctx.isCancelled) Outcome.Released else outcomes.of(claim, result.error)
+        if (result.error != null && result.ctx.isCancelled && !result.ctx.isTimedOut) {
+            Outcome.Released
+        } else {
+            outcomes.of(claim, result.error)
+        }
 
     // Suppressed on purpose: a store may fail with any exception; the run is then left to lease expiry.
     @Suppress("TooGenericExceptionCaught")

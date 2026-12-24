@@ -1,0 +1,117 @@
+package io.arkitik.travako.engine.run
+
+import io.arkitik.travako.Job
+import io.arkitik.travako.JobSpec
+import io.arkitik.travako.JobStatus
+import io.arkitik.travako.Schedule
+import io.arkitik.travako.engine.EVERY_MINUTE
+import io.arkitik.travako.engine.Recorder
+import io.arkitik.travako.engine.StoreKit
+import io.arkitik.travako.engine.event.ListenerHub
+import io.arkitik.travako.engine.handler.HandlerRegistry
+import io.arkitik.travako.engine.handler.JobResolver
+import io.arkitik.travako.engine.handler.MissingHandlerCache
+import io.arkitik.travako.engine.schedule.NextFireCalculator
+import io.arkitik.travako.store.Claim
+import io.arkitik.travako.store.ClaimRequest
+import java.time.Clock
+import java.time.Duration
+import java.util.concurrent.Executors
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Retry, final failure and misfire through the runner: data-model JobSpec.maxAttempts, backoff and misfire. */
+class RetryTest {
+    private val kit = StoreKit()
+    private val recorder = Recorder()
+    private val registry = HandlerRegistry().also { it.register("h", Job { error("boom") }) }
+    private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
+    private val runner = JobRunner(
+        kit.store,
+        JobResolver(registry, null, MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))),
+        OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30)),
+        RunExecutor(RunningJobs(), ListenerHub(listOf(recorder)), "r1", TimeoutWatch(timer)),
+    )
+    private val retrying = JobSpec("job", "h", EVERY_MINUTE, maxAttempts = 3, backoff = Duration.ofSeconds(10))
+
+    private fun reclaim(): Claim {
+        val request = ClaimRequest(CLUSTER_NAME, "r1", setOf("h"), emptySet(), emptySet(), 10, Duration.ofSeconds(30))
+        return kit.store.claimDue(request).claims.single()
+    }
+
+    @Test
+    fun `each failed try waits backoff times the try number`() {
+        runner.run(kit.claim(retrying))
+        var row = kit.store.find("c", "job")!!
+        assertEquals(JobStatus.WAITING, row.status)
+        assertEquals(kit.clock.instant().plusSeconds(10), row.nextFireAt)
+        kit.clock.advance(Duration.ofSeconds(10))
+        runner.run(reclaim())
+        row = kit.store.find("c", "job")!!
+        assertEquals(2, row.attempt)
+        assertEquals(kit.clock.instant().plusSeconds(20), row.nextFireAt)
+    }
+
+    @Test
+    fun `the attempt number the job sees counts up`() {
+        val seen = mutableListOf<Int>()
+        registry.register("h", Job { seen += it.attempt; error("boom") })
+        runner.run(kit.claim(retrying))
+        kit.clock.advance(Duration.ofSeconds(10))
+        runner.run(reclaim())
+        assertEquals(listOf(1, 2), seen)
+    }
+
+    @Test
+    fun `a recurring job whose attempts are used moves to its next fire with the attempt reset`() {
+        val claim = kit.claim(retrying.copy(maxAttempts = 1))
+        runner.run(claim)
+        val row = kit.store.find("c", "job")!!
+        assertEquals(JobStatus.WAITING, row.status)
+        assertEquals(0, row.attempt)
+        assertEquals(claim.scheduledAt.plus(Duration.ofMinutes(1)), row.nextFireAt)
+        assertEquals("boom", row.lastError)
+        assertTrue(recorder.events.contains("failed:job:boom:retry=false"))
+    }
+
+    @Test
+    fun `a once job whose attempts are used becomes failed`() {
+        runner.run(kit.claim(JobSpec("job", "h", Schedule.once(kit.clock.instant()))))
+        val row = kit.store.find("c", "job")!!
+        assertEquals(JobStatus.FAILED, row.status)
+        assertNull(row.nextFireAt)
+    }
+
+    @Test
+    fun `a success after a retry clears the attempt count`() {
+        runner.run(kit.claim(retrying))
+        registry.register("h", Job { })
+        kit.clock.advance(Duration.ofSeconds(10))
+        runner.run(reclaim())
+        assertEquals(0, kit.store.find("c", "job")!!.attempt)
+    }
+
+    @Test
+    fun `a late claim under fire now runs once and the next fire is computed from now`() {
+        var runs = 0
+        registry.register("h", Job { runs++ })
+        val late = kit.clock.instant().minusSeconds(600)
+        runner.run(kit.claim(JobSpec("job", "h", EVERY_MINUTE), late))
+        assertEquals(1, runs)
+        assertTrue(kit.store.find("c", "job")!!.nextFireAt!! > kit.clock.instant())
+    }
+
+    @Test
+    fun `a late claim under skip does not run and moves to a future fire`() {
+        var runs = 0
+        registry.register("h", Job { runs++ })
+        val late = kit.clock.instant().minusSeconds(600)
+        runner.run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, misfire = JobSpec.Misfire.Skip), late))
+        assertEquals(0, runs)
+        assertTrue(kit.store.find("c", "job")!!.nextFireAt!! > kit.clock.instant())
+    }
+}
+
+private const val CLUSTER_NAME = "c"

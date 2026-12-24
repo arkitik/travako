@@ -138,8 +138,8 @@ class. Within each story, tests come first and MUST fail before the implementati
 
 **Independent test**: quickstart step 7.
 
-- [ ] T047 [P] [US5] `BackoffTest`, `MisfireCheckTest`, `RetryTest`, `TimeoutTest` in `travako-engine/src/test/kotlin/P/engine/run/` (retry delay `backoff * attempt`; final failure: recurring to next fire, `Once` to `FAILED`; `Skip` and `FireNow` per design section 8)
-- [ ] T048 [US5] Implement `Backoff.kt`, `MisfireCheck.kt`; extend `OutcomeFactory.kt` and `JobRunner.kt` for retry, final failure, misfire and timeout (interrupt, `isCancelled`, count as failure), citing `data-model.md JobSpec.maxAttempts`, `JobSpec.backoff`, `JobSpec.timeout`, `JobSpec.misfire`
+- [X] T047 [P] [US5] `BackoffTest`, `MisfireCheckTest`, `RetryTest`, `TimeoutTest` in `travako-engine/src/test/kotlin/P/engine/run/` (retry delay `backoff * attempt`; final failure: recurring to next fire, `Once` to `FAILED`; `Skip` and `FireNow` per design section 8)
+- [X] T048 [US5] Implement `Backoff.kt`, `MisfireCheck.kt`; extend `OutcomeFactory.kt` and `JobRunner.kt` for retry, final failure, misfire and timeout (interrupt, `isCancelled`, count as failure), citing `data-model.md JobSpec.maxAttempts`, `JobSpec.backoff`, `JobSpec.timeout`, `JobSpec.misfire`
 
 **Checkpoint**: acceptance scenarios of User Story 5 pass.
 
