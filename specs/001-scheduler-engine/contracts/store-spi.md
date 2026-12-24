@@ -1,0 +1,53 @@
+# Contract: Store SPI (`travako-core-store`) and contract suite (`travako-core-tck`)
+
+Package `io.arkitik.travako.store`. Depends on `travako-protocol` only. Signatures: `docs/design/v4-design.md` section 6.1.
+
+## Role interfaces (14 methods)
+
+| Role               | Methods                                                              | Used by                         |
+|--------------------|----------------------------------------------------------------------|---------------------------------|
+| `StoreClock`       | `now()`                                                              | every engine class that needs time |
+| `RunnerStore`      | `registerRunner`, `heartbeat`, `deregisterRunner`                    | `HeartbeatLoop`, runtime start and close |
+| `MaintenanceStore` | `reclaimExpired`, `purge`                                            | `HeartbeatLoop`, `HousekeepingLoop` |
+| `JobStore`         | `upsertJob`, `deleteJob`, `find`, `list`, `setPaused`, `triggerNow`  | `JobAdmin` (facade)             |
+| `ClaimStore`       | `claimDue`, `complete`                                               | `PollLoop`, `JobRunner`         |
+| `TravakoStore`     | composite of the five, no methods of its own                         | `EngineBuilder`                 |
+
+## Rules and the contract tests that verify them
+
+Rule numbers are those of design section 6.2.
+
+| Rule | Statement (short)                                           | Contract class / test                                   | Spec FR     |
+|------|-------------------------------------------------------------|---------------------------------------------------------|-------------|
+| 1    | Atomic claim, fence equals new version                      | `ClaimStoreContract`, `ClaimRaceContract` (8 threads, 1,000 jobs) | FR-004, FR-018 |
+| 2    | Claimable = waiting, due, handler filter, not excluded      | `ClaimStoreContract` (exact, prefix, exclude cases)     | FR-006      |
+| 3    | Fencing: stale `complete` changes nothing, returns `false`  | `ClaimStoreContract`                                    | FR-009      |
+| 4    | Scheduled time preserved while running                      | `ClaimStoreContract`                                    | FR-008      |
+| 5    | No overlap                                                  | `ClaimStoreContract`                                    | FR-004      |
+| 6    | `nextWakeAt` never later than the true earliest             | `ClaimStoreContract`                                    | SC-005      |
+| 7    | `heartbeat` extends running leases, reports unknown runner  | `RunnerStoreContract`                                   | FR-008      |
+| 8    | `reclaimExpired` idempotent, safe concurrently              | `MaintenanceStoreContract`                              | FR-008      |
+| 9    | `now()` is the single clock                                 | `TravakoStoreContract` (clock advance hook)             | FR-007      |
+| 10   | `upsertJob` never alters a running job's state; `KEEP` mode | `JobStoreContract`                                      | FR-012      |
+| 11   | Each method atomic on its own                               | `ClaimRaceContract`, `JobStoreContract`                 | FR-018      |
+
+## Contract suite usage (FR-019, spec 002 SC-006)
+
+```kotlin
+class MyStoreTest : TravakoStoreContract() {
+    override fun newStore(clock: MutableClock): TravakoStore = MyStore(/* ... */)
+}
+```
+
+- One abstract class per role plus the composite `TravakoStoreContract`; a store that implements only some roles may
+  extend only those contracts.
+- `MutableClock` is the clock hook: a store under test must read time from it (the in-memory store takes a `Clock`; a
+  database store maps "advance" to a time offset that its `now()` applies).
+- The suite ships as a normal artifact (`travako-core-tck`, JUnit 5 in compile scope) so that other repositories can
+  depend on it.
+- A fault-injection check in this repository wraps `InMemoryStore` with a deliberately broken claim and asserts that
+  `ClaimRaceContract` fails (spec SC-006).
+
+## Not part of this contract
+
+No SQL, no transactions across calls, no connection handling, no schema management; those belong to a concrete store.

@@ -1,0 +1,1285 @@
+# Travako v4: Design Specification
+
+|                    |                                                                                                  |
+|--------------------|--------------------------------------------------------------------------------------------------|
+| **Status**         | Proposal, for review                                                                             |
+| **Target release** | 4.0.0 (a full break from 3.x)                                                                    |
+| **Baseline**       | v3.0.3 plus the JPA removal (`f2b92b2`)                                                          |
+| **Supersedes**     | The earlier sketch `.archify/travako-v4-20261213-222753` (same direction, now specified in full) |
+
+## 1. Summary
+
+Travako is a clustered job scheduler library: several application instances share one database, and every job runs on
+exactly one instance at a time.
+
+v3 reaches that goal with a leader, job assignment, event tables and about seven polling loops per node, spread over 64
+modules. v4 reaches it with **one row per job, a lease on that row, and a conditional UPDATE**. Nodes compete for due
+jobs; the database decides the winner. There is no leader, no assignment step and no event propagation.
+
+|                                        | v3.0.3                                       | v4 target                                             |
+|----------------------------------------|----------------------------------------------|-------------------------------------------------------|
+| Maven modules                          | 65 POMs (48 jars)                            | 7 jars (+2 aggregator POMs)                           |
+| Kotlin LOC (main)                      | ~9,300                                       | ~3,000 (target, not measured)                         |
+| Layers between API and SQL             | 8 per aggregate, about 7 hops per call       | 2 (engine → `TravakoStore`)                           |
+| Periodic loops per node                | 7 (8 with misfiring)                         | 3 (poller, heartbeat, housekeeper)                    |
+| Idle DB statements per node per minute | about 35–40 (estimate from loop intervals)   | about 24                                              |
+| Per-fire DB work                       | one UPDATE on every node, N−1 of them wasted | one claim and one completion, on the winner only      |
+| Tables                                 | 6                                            | 2                                                     |
+| Change propagation latency             | up to 30s (event polling)                    | up to the poll interval (5s default)                  |
+| Public API depends on                  | Spring `Trigger`, radix operations           | nothing (plain Kotlin and Java)                       |
+| Persistence                            | Exposed, hard-wired through radix            | `TravakoStore` SPI, Exposed implementation by default |
+| Third-party runtime deps in the core   | Spring, radix (7 artifacts), Exposed         | kotlin-stdlib, slf4j-api                              |
+| Tests                                  | none                                         | contract suite (TCK) plus unit and multi-node tests   |
+| Largest class                          | unbounded (for example the 344-line `TravakoExposedDataSourceProperties`) | at most 150 lines, enforced by the build |
+
+## 2. Why redesign: problems in v3
+
+Everything below was observed in the v3.0.3 code.
+
+**Structure**
+
+- 8 layers per aggregate (domain, sdk-domain, sdk, operation, store, port, entity, adapter) times 4 aggregates (job,
+  job-event, leader, runner) gives 32 leaf modules plus 16 aggregator POMs.
+- "Mark assigned job as running" passes through about 7 hops and 9 types in 7 modules and ends in one conditional UPDATE
+  (`RunnerJobExecutor` → `TravakoTransactionalExecutor` → `JobInstanceSdk` → `JobInstanceSdkImpl` →
+  `MarkJobAsRunningOperationProvider` → `JobInstanceStore` → `JobInstanceStoreImpl`).
+- 13 DTOs in `sdk-job` alone, mapped by hand at every hop. Four interfaces per entity (Store, Query, Creator, Updater).
+  The `port` modules are pure DI wiring.
+- Everything sits on the private radix framework (7 artifacts), which also fixes the Exposed and Spring versions users
+  get.
+- Two near-identical Exposed starters, and a 344-line copy of Spring's `DataSourceProperties`.
+- A naming-strategy plugin and protocol module (about 10 lines of logic) whose prefix must be repeated by hand as the
+  Liquibase parameter `travako.table-prefix`.
+
+**Runtime**
+
+- Every node schedules every job in its own `TaskScheduler`. On each fire all N nodes run an UPDATE and N−1 get "false".
+- Leader election is read-then-write with no lock, version or compare-and-set. Leadership rotates every minute even when
+  healthy, and the next leader is the runner with the **oldest** heartbeat, which is the one most likely to be dying.
+- Jobs are reassigned to random runners every 30s, ignoring load and current ownership.
+- Cross-node changes travel through event tables (`job_event`, `runner_job_event_state`), polled every 30s, with one
+  query per event. The `RECOVER` event is never produced.
+- Nodes compare `LocalDateTime.now()` against timestamps written by other nodes, so clock skew changes who is "alive".
+- Nothing prevents overlapping runs: `RUNNING → RUNNING` is allowed.
+- Coordination loops and user jobs share one pool of 10 scheduler threads. A slow job can starve heartbeats.
+- `ShutdownTrigger` marks the runner DOWN but neither cancels futures nor releases its jobs.
+- "Leader" loops (availability, recovery, misfiring, cleanup) run on every node at once.
+
+**API and configuration**
+
+- `org.springframework.scheduling.Trigger` is in the public API, yet only `CronTrigger` and `PeriodicTrigger` work.
+  Anything else throws at runtime, and `fixedRate`, `initialDelay` and the cron zone are lost on persist.
+- Jobs bind to the database by fully qualified class name (`Class.forName`), so a class rename breaks persisted jobs.
+- Two job models: `JobInstanceBean` (no params, `singleRun` partly ignored) and `StatefulTravakoJob` through the
+  registry.
+- `TravakoJobExecutionResult.Success/Failure` are nested in a companion object. The builder uses `lateinit`, so a
+  missing field fails only at runtime.
+- The misfiring `enabled` default is `true` in the properties class but `matchIfMissing=false` on the bean. The README
+  shows config keys that do not exist. `thread-pool.*` is silently ignored when the app already has a `TaskScheduler`.
+  Everything uses the JVM default time zone.
+- The only way to verify behaviour is the manual `travako-deploy` app. There are no tests in any module.
+
+**Schema**
+
+- No baseline DDL (only a migration), no indexes for the hot queries (`job_status`, `next_execution_time`,`runner_uuid`,
+  `processed_flag`, `last_heartbeat_time`), and 255-character varchar UUIDs for every key.
+
+## 3. Goals and non-goals
+
+**Goals**
+
+1. Light: few modules, few dependencies, few queries, small memory footprint.
+2. Smooth: no leader hand-offs, no rebalancing, no 30-second propagation delays, graceful shutdown.
+3. Correct under failure: at-least-once delivery, no overlapping runs of one job, recovery without human action.
+4. Pluggable persistence: `TravakoStore` SPI with an Exposed implementation shipped by default, and a contract suite so
+   any custom store can be verified.
+5. Spring-free core with a thin Spring Boot starter.
+6. A small, typed, Java-friendly API.
+7. Testable without a database (in-memory store, fake clock).
+8. Simple code: small single-purpose classes and a fixed structure, enforced by the build (sections 4.4 to 4.6).
+
+**Non-goals**
+
+- Exactly-once execution. v4 guarantees at-least-once plus fencing of store state; job side effects must be idempotent
+  (see 7.4).
+- Workflows, DAGs, job chaining, fan-out.
+- Sub-second scheduling precision (the poll granularity is a configurable interval, 5s by default, with wake-ups at the
+  exact due time).
+- A web UI or REST management API (the facade makes one easy to build later).
+- Source compatibility with v3 (see 15).
+
+## 4. Architecture overview
+
+### 4.1 Modules
+
+| Module                                   | Purpose                                                                                                                       | Depends on                                                          |
+|------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| `travako-protocol`                       | Public contract: `Job`, `JobContext`, `Schedule`, `JobSpec`, the `Travako` facade, `JobView`, `JobFilter`, `TravakoListener` | none                                                                |
+| `travako-core` (aggregator POM)          | Groups the three store modules below                                                                                          | n/a                                                                 |
+| `travako-core/travako-core-store`        | The Store SPI: `TravakoStore` and its records                                                                                 | `travako-protocol`                                                  |
+| `travako-core/travako-core-exposed`      | Default store implementation on Exposed (2 tables, DB-time `now()`)                                                           | `travako-core-store`, Exposed core/jdbc/java-time                   |
+| `travako-core/travako-core-tck`          | Contract test suite (one class per store role), `InMemoryStore`, fake `Clock`                                                                            | `travako-core-store`, JUnit 5                                       |
+| `travako-engine`                         | The engine: poller, worker pool, heartbeat, housekeeper, schedule math, cron parser, `TravakoEngine.builder()`                | `travako-protocol`, `travako-core-store`, kotlin-stdlib, slf4j-api  |
+| `travako-starter` (aggregator POM)       | Groups the starters                                                                                                           | n/a                                                                 |
+| `travako-starter/travako-starter-spring` | Spring Boot auto-configuration, properties, bean discovery, optional Micrometer                                               | `travako-engine`, `travako-core-exposed`, spring-boot-autoconfigure |
+| `travako-liquibase`                      | v4 baseline changelog and the v3 to v4 migration (unchanged name)                                                             | none at runtime                                                     |
+
+That is 7 jar modules plus 2 aggregator POMs.
+
+```mermaid
+flowchart BT
+    protocol["travako-protocol"]
+    store["travako-core-store"]
+    exposed["travako-core-exposed"]
+    tck["travako-core-tck"]
+    engine["travako-engine"]
+    starter["travako-starter-spring"]
+    store --> protocol
+    exposed --> store
+    tck --> store
+    engine --> protocol
+    engine --> store
+    starter --> engine
+    starter --> exposed
+```
+
+`travako-core-tck` is a test-scoped artifact: custom store authors use it to verify their store, and `travako-engine`
+uses its `InMemoryStore` in its own tests.
+
+v3 already has aggregator POMs named `travako-core`, `travako-engine`, `travako-protocol` and `travako-starter`. v4
+reuses those directories and artifact ids with new content, so the v3 child modules (`travako-core-*`,
+`travako-engine-*`, `travako-protocol-*`, `travako-plugin`, `travako-starter-*`) are removed first (see the roadmap).
+Also gone: radix, `TravakoTransactionalExecutor`, the naming-strategy plugin and `travako-deploy` as a module (it becomes
+a sample under `samples/`).
+
+### 4.2 Components
+
+```mermaid
+flowchart LR
+    subgraph App["Application instance (runner)"]
+        API["Travako facade"]
+        ENG["Engine (travako-engine)"]
+        POLL["Poller"]
+        HB["Heartbeat"]
+        HK["Housekeeper"]
+        WK["Worker pool"]
+        H["Job handlers"]
+        API --> ENG
+        ENG --> POLL
+        ENG --> HB
+        ENG --> HK
+        POLL --> WK
+        WK --> H
+    end
+    ENG -->|" TravakoStore SPI "| ST["Store implementation"]
+    ST --> DB[("Database: travako_job, travako_runner")]
+    OTHER["Other runners"] --> DB
+```
+
+### 4.3 Principles
+
+1. **The row is the truth.** All coordination state lives in `travako_job`. There is nothing to replicate and nothing to
+   hold in memory between polls except running tasks.
+2. **Every state change is one conditional UPDATE.** Correctness comes from `WHERE` clauses and a version counter, not
+   from locks, `SELECT ... FOR UPDATE` or transactions that span a job.
+3. **No node is special.** Any node can claim, recover or purge. Losing any node loses only its running jobs, which are
+   reclaimed after their lease expires.
+4. **Local state is a cache of one thing:** the set of tasks currently executing.
+5. **The engine never sees SQL; the store never sees schedules.** The store persists and claims; the engine computes the
+   next fire time.
+
+### 4.4 Code structure rules
+
+The code base follows a fixed, small structure. The rules are enforced by the build (section 4.6), not left to review.
+
+| #  | Rule                                                                                                                                                                                                                                                                         | Why                                                          |
+|----|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------|
+| 1  | **One responsibility per class.** It can be described in one sentence without "and".                                                                                                                                                                                         | Small classes that are easy to name, test and replace        |
+| 2  | **Hard limits:** class at most 150 lines, function at most 20 lines, at most 4 constructor or function parameters, cyclomatic complexity at most 8, nesting depth at most 3, at most 10 functions per class, at most 3 returns per function. Tests are exempt from size limits. | Keeps every unit readable in one screen                      |
+| 3  | **Interfaces only at real boundaries:** the public API, the Store SPI roles, `JobFactory`, `Loop`, `Clock`. No interface per class, no `Impl` suffix. Implementations are named for what they are (`ExposedJobStore`, `InMemoryJobStore`).                                   | No ceremony; v3 had four interfaces per entity               |
+| 4  | **Two layers only:** engine → store roles. No DTOs that mirror records, no mappers between identical shapes, no "service" layer. Data is immutable (`data class`, `sealed interface`).                                                                                       | v3 had 8 layers and about 7 hops per call                    |
+| 5  | **Dependencies point one way:** `travako-protocol` ← `travako-core-store` ← `travako-engine`. `travako-core-exposed` and `travako-core-tck` depend only on `travako-core-store`. `travako-starter-spring` only wires. The engine never imports Spring, Exposed or JDBC.       | Keeps the core framework-free and the store replaceable      |
+| 6  | **Framework code lives in the starter only.** No annotations anywhere else, and no annotation processing at all.                                                                                                                                                             | Spring-free engine, no processor complexity                  |
+| 7  | **Constructor injection, no hidden state:** no singletons, no static mutable state, no service locators. Time comes from `store.now()` or an injected `Clock`; threads from injected executors.                                                                              | Deterministic tests with a fake clock                        |
+| 8  | **`internal` by default.** Public: `travako-protocol`, the SPI in `travako-core-store`, `TravakoEngine` and its builder, and the starter's properties. `explicitApi()` is on in protocol, core-store and engine.                                                              | A small public surface is a small compatibility promise      |
+| 9  | **Packages:** one root package per module (4.5), at most one level of sub-packages, named by feature. No package is split across modules. No `util`, `common`, `helper` or `support` packages, and no class names ending in `Impl`, `Manager`, `Util`, `Utils`, `Helper` or `Processor`. | Names say what a class does, and nothing becomes a dump      |
+| 10 | **Errors:** a small typed hierarchy in the protocol (`TravakoException`, `InvalidJobSpec`, `StoreFailure`). `catch (Throwable)` is allowed only at two boundaries: the worker that runs job code, and listener calls.                                                         | Failures are visible, and user code cannot break the engine  |
+| 11 | **Tests mirror classes:** one test class per production class, same package. Sources live in `src/main/kotlin` and `src/test/kotlin` (v3 kept Kotlin under `src/main/java`).                                                                                                  | Easy to find, easy to keep complete                          |
+| 12 | **Logging:** one `private val log = LoggerFactory.getLogger(...)` per class; no logging helper.                                                                                                                                                                              | No hidden abstractions                                       |
+
+### 4.5 Package and class layout
+
+About 55 classes in total. Each row states the class's single responsibility; none is expected to exceed the 150-line
+limit.
+
+**`travako-protocol`** (root package `io.arkitik.travako`)
+
+| Class                                                | Responsibility                                                              |
+|------------------------------------------------------|-----------------------------------------------------------------------------|
+| `Job`, `JobContext`                                  | The contract a job implements, and what it sees while running               |
+| `Schedule`                                           | The four schedule kinds (sealed), with Java factories                       |
+| `JobSpec`, `JobSpec.Builder`                         | An immutable job description; the builder only validates                    |
+| `JobSpecDsl.kt`                                      | The `jobSpec { }` Kotlin functions                                          |
+| `Travako`                                            | The facade interface (jobs, handlers, lifecycle)                            |
+| `JobView`, `JobStatus`, `JobFilter`                  | Read model of a job, its states, and list criteria                          |
+| `TravakoListener`                                    | Observation hooks                                                           |
+| `TravakoException`, `InvalidJobSpec`, `StoreFailure` | The typed errors                                                            |
+
+**`travako-core/travako-core-store`** (`io.arkitik.travako.store`): the SPI, split into role interfaces so that every
+consumer depends only on the role it uses.
+
+| Class                                                                                                                             | Responsibility                                       |
+|-----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------|
+| `StoreClock`                                                                                                                      | The authoritative time (`now()`)                     |
+| `RunnerStore`                                                                                                                     | Register, heartbeat and deregister a runner          |
+| `JobStore`                                                                                                                        | Create, read, update and delete job rows             |
+| `ClaimStore`                                                                                                                      | Claim due jobs and complete a claim                  |
+| `MaintenanceStore`                                                                                                                | Reclaim expired leases, purge old rows               |
+| `TravakoStore`                                                                                                                    | Composite of the five roles; adds no methods         |
+| `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `HeartbeatResult`, `PurgeResult` | Immutable records, one file each                     |
+
+**`travako-core/travako-core-exposed`** (`io.arkitik.travako.store.exposed`)
+
+| Class                                                               | Responsibility                                                         |
+|---------------------------------------------------------------------|------------------------------------------------------------------------|
+| `ExposedStore`                                                      | Assembles the four role classes and `DbClock` with Kotlin `by` delegation, and nothing else |
+| `ExposedJobStore`, `ExposedClaimStore`, `ExposedRunnerStore`, `ExposedMaintenanceStore` | One role each, over the tables                          |
+| `DbClock`                                                           | Reads and caches the database time                                     |
+| `JobTable`, `RunnerTable`                                           | Table definitions (prefix applied)                                     |
+| `JobRowMapper`                                                      | Row ↔ `JobRecord`                                                      |
+| `ScheduleColumns`                                                   | `Schedule` ↔ its columns                                               |
+| `ParamsJson`                                                        | Params map ↔ JSON text (lives here, not in the engine)                 |
+| `ExposedStoreConfig`                                                | Table prefix, schema mode, claim strategy                              |
+| `SchemaCheck`                                                       | Validates (or creates) the tables at startup                           |
+
+**`travako-core/travako-core-tck`** (`io.arkitik.travako.store.tck`)
+
+| Class                                                                                    | Responsibility                                              |
+|------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| `JobStoreContract`, `ClaimStoreContract`, `RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract` | One abstract contract test class per role, plus the race test |
+| `TravakoStoreContract`                                                                   | Composes the role contracts for a complete store            |
+| `InMemoryStore`                                                                          | Assembles the in-memory role classes                        |
+| `InMemoryJobStore`, `InMemoryClaimStore`, `InMemoryRunnerStore`, `InMemoryMaintenanceStore` | One role each, over `InMemoryState`                     |
+| `InMemoryState`                                                                          | The shared maps and their locking                           |
+| `MutableClock`                                                                           | A clock tests can advance                                   |
+
+**`travako-engine`** (`io.arkitik.travako.engine`, with sub-packages `loop`, `run`, `handler`, `schedule`)
+
+| Class                                                                | Responsibility                                                            |
+|----------------------------------------------------------------------|---------------------------------------------------------------------------|
+| `TravakoEngine`                                                      | Only the `builder()` entry point                                          |
+| `EngineBuilder`, `EngineConfig`                                      | Collect and validate settings; the immutable settings                     |
+| `TravakoRuntime`                                                     | Start the loops, and stop gracefully (section 7.5)                        |
+| `TravakoFacade`                                                      | Implements `Travako` by delegating to `JobAdmin`, `HandlerRegistry`, `TravakoRuntime` |
+| `JobAdmin`                                                           | Job management over `JobStore` (schedule, reschedule, pause, cancel, ...) |
+| `loop.Loop`, `loop.LoopScheduler`                                    | A unit of periodic work (`tick(): Duration`), and the thread that runs it |
+| `loop.PollLoop`, `loop.HeartbeatLoop`, `loop.HousekeepingLoop`       | The three loops of section 7.1, one each                                  |
+| `loop.PollWakeup`                                                    | The signal the facade uses to wake the poller                             |
+| `run.WorkerPool`                                                     | A bounded executor that reports its free slots                            |
+| `run.JobRunner`                                                      | Runs one claim from handler to completion                                 |
+| `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
+| `run.OutcomeFactory`, `run.Backoff`                                  | Turn a run result into an `Outcome`; compute retry delays                 |
+| `run.RunningJobs`                                                    | Tracks running jobs, cancels them, handles lease loss                     |
+| `run.RunContext`                                                     | Implements `JobContext`                                                   |
+| `handler.HandlerRegistry`                                            | Thread-safe name → `Job` map                                              |
+| `handler.JobResolver`                                                | Registry first, then the `JobFactory`                                     |
+| `handler.JobFactory`, `handler.ClassHandlers`                        | The factory interface, and its default allow-list implementation          |
+| `handler.MissingHandlerCache`                                        | Negative cache with a TTL                                                 |
+| `schedule.NextFireCalculator`                                        | Entry point: picks the calculator for a `Schedule`                        |
+| `schedule.CronNextFire`, `FixedRateNextFire`, `FixedDelayNextFire`, `OnceNextFire` | One next-fire rule each                                     |
+| `schedule.CronParser`, `CronField`, `CronExpression`                 | Parse and match six-field cron                                            |
+| `schedule.FirstFire`                                                 | First fire time when a job is scheduled                                   |
+
+**`travako-starter/travako-starter-spring`** (`io.arkitik.travako.starter.spring`)
+
+| Class                                          | Responsibility                                                    |
+|------------------------------------------------|-------------------------------------------------------------------|
+| `TravakoAutoConfiguration`                     | Wires the engine, and nothing else                                |
+| `TravakoStoreAutoConfiguration`                | The default Exposed store; backs off for a custom `TravakoStore` bean |
+| `TravakoProperties` (and nested classes)       | Binds `arkitik.travako.*`                                         |
+| `BeanHandlerRegistrar`                         | Registers `Job` beans as handlers                                 |
+| `JobSpecSync`                                  | Syncs `JobSpec` beans at startup, per `sync` mode                 |
+| `SpringJobFactory`                             | Resolves class handlers to beans                                  |
+| `TravakoLifecycle`                             | `SmartLifecycle`: starts and stops the engine                     |
+| `MicrometerListener`, `TravakoMetricsAutoConfiguration` | The metrics listener, and its conditional wiring         |
+
+Engine collaboration. Each loop depends only on the store role it needs:
+
+```mermaid
+flowchart LR
+    Facade["TravakoFacade"] --> Admin["JobAdmin"]
+    Facade --> Handlers["HandlerRegistry"]
+    Facade --> Runtime["TravakoRuntime"]
+    Facade --> Wake["PollWakeup"]
+    Runtime --> Sched["LoopScheduler"]
+    Sched --> Poll["PollLoop"]
+    Sched --> Beat["HeartbeatLoop"]
+    Sched --> Keep["HousekeepingLoop"]
+    Wake --> Poll
+    Poll --> Pool["WorkerPool"]
+    Pool --> Runner["JobRunner"]
+    Runner --> Resolver["JobResolver"]
+    Resolver --> Handlers
+    Admin --> JS["JobStore"]
+    Poll --> CS["ClaimStore"]
+    Runner --> CS
+    Beat --> RS["RunnerStore"]
+    Beat --> MS["MaintenanceStore"]
+    Keep --> MS
+```
+
+### 4.6 Enforcement
+
+The build fails when a rule is broken. No baseline file is allowed for new code, and a suppression needs an inline
+comment that says why.
+
+| Tool                                                                                | What it enforces                                                                                                                                                                                                                                                                                                                       |
+|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **detekt** (`config/detekt/detekt.yml`, runs in `verify`)                           | The limits of rule 2 (`LargeClass`, `LongMethod`, `LongParameterList`, `CyclomaticComplexMethod`, `NestedBlockDepth`, `TooManyFunctions`, `ReturnCount`); forbidden class names (`ClassNaming`); `ForbiddenImport` per module (no `org.springframework`, `org.jetbrains.exposed` or `java.sql` outside the modules that own them); undocumented public API in protocol and core-store |
+| **Maven Enforcer** (`bannedDependencies`, root POM)                                 | Module direction (rule 5): Spring and Exposed are banned from protocol, core-store and engine; the engine is banned from core-exposed                                                                                                                                                                                                  |
+| **ArchUnit** (a small `PackageRulesTest` in each module that has sub-packages)      | No package cycles; `engine.loop` does not use `engine.run` internals; nothing but the starter depends on the root `engine` package                                                                                                                                                                                                     |
+| **Kotlin `explicitApi()`** (strict mode)                                            | Visibility (rule 8) in protocol, core-store and engine                                                                                                                                                                                                                                                                                 |
+
+All of this runs in `mvn verify`. Which detekt Maven plugin to use is decided in phase 1 of the roadmap (fallback:
+`detekt-cli` run from the `validate` phase).
+
+## 5. Public API
+
+All types live in `io.arkitik.travako` (module `travako-protocol`). Examples are Kotlin, with Java equivalents where they
+differ.
+
+### 5.1 Jobs
+
+```kotlin
+fun interface Job {
+    /** Throw to signal failure. Returning normally means success. */
+    fun run(ctx: JobContext)
+}
+
+interface JobContext {
+    val jobKey: String
+    val handler: String
+    val params: Map<String, String>
+    val scheduledAt: Instant      // the fire time this run is for (not "now")
+    val attempt: Int              // 1 for the first try
+    val runnerId: String
+    val fence: Long               // grows with every claim of this job; pass it to downstream writes
+    val idempotencyKey: String    // "<cluster>/<jobKey>/<scheduledAt>", stable across retries and reclaims
+    val isCancelled: Boolean      // true after shutdown or timeout; stop at the next safe point
+}
+```
+
+There is no result type: a job succeeds by returning and fails by throwing. This removes the nested `Success`/`Failure`
+companion types and the `runCatching` wrapper of v3.
+
+### 5.2 Schedules
+
+```kotlin
+sealed interface Schedule {
+    data class Cron(val expression: String, val zone: ZoneId = ZoneOffset.UTC) : Schedule
+    data class FixedRate(val period: Duration, val initialDelay: Duration = Duration.ZERO) : Schedule
+    data class FixedDelay(val delay: Duration, val initialDelay: Duration = Duration.ZERO) : Schedule
+    data class Once(val at: Instant) : Schedule
+
+    companion object {                       // @JvmStatic factories for Java
+        @JvmStatic
+        fun cron(expr: String, zone: ZoneId = ZoneOffset.UTC): Schedule = Cron(expr, zone)
+        @JvmStatic
+        fun every(period: Duration): Schedule = FixedRate(period)
+        @JvmStatic
+        fun afterEach(delay: Duration): Schedule = FixedDelay(delay)
+        @JvmStatic
+        fun once(at: Instant): Schedule = Once(at)
+    }
+}
+```
+
+- `Cron` uses the six-field Spring format (`second minute hour day month weekday`). The zone defaults to UTC instead of
+  the JVM default, and **is persisted**.
+- `FixedRate`: the next fire is `scheduledAt + period`, never earlier than now.
+- `FixedDelay`: the next fire is `completionTime + delay`.
+- `Once`: fires at `at`, then ends as `DONE` (or `FAILED` after the retries are used up).
+
+### 5.3 Job specification
+
+```kotlin
+data class JobSpec(
+    val key: String,                              // unique within the cluster
+    val handler: String,                          // name a node registered with the engine
+    val schedule: Schedule,
+    val params: Map<String, String> = emptyMap(),
+    val misfire: Misfire = Misfire.FireNow,
+    val maxAttempts: Int = 1,                     // tries per fire (1 = no retry)
+    val backoff: Duration = Duration.ofSeconds(30), // delay before retry n is backoff * n
+    val timeout: Duration? = null,                // interrupts the worker and counts as a failure
+) {
+    sealed interface Misfire {
+        data object FireNow : Misfire;
+        data object Skip : Misfire
+    }
+    class Builder(key: String, handler: String) { /* fluent, immutable result */ }
+    companion object {
+        @JvmStatic
+        fun builder(key: String, handler: String) = Builder(key, handler)
+
+        /** Handler becomes "class:<FQCN of jobClass>", resolved on each node by its JobFactory (section 5.8). */
+        @JvmStatic
+        fun forClass(key: String, jobClass: Class<out Job>) = Builder(key, "class:" + jobClass.name)
+    }
+}
+
+// Kotlin DSL
+fun jobSpec(key: String, handler: String, block: JobSpec.Builder.() -> Unit): JobSpec
+inline fun <reified T : Job> jobSpec(key: String, block: JobSpec.Builder.() -> Unit): JobSpec  // class handler
+```
+
+The builder checks required fields in the constructor (key, handler) and in `build()` (schedule), with a clear
+`IllegalArgumentException`, not a `lateinit` failure.
+
+### 5.4 The facade
+
+```kotlin
+interface Travako : AutoCloseable {
+    // jobs
+    fun schedule(spec: JobSpec): JobView           // upsert by key (does not touch RUNNING state)
+    fun scheduleIfAbsent(spec: JobSpec): Boolean   // true if created, false if the key already existed (idempotent startup code)
+    fun reschedule(key: String, schedule: Schedule): JobView?
+    fun updateParams(key: String, params: Map<String, String>): JobView?
+    fun pause(key: String): Boolean
+    fun resume(key: String): Boolean
+    fun triggerNow(key: String): Boolean           // true if the job was WAITING and is now due
+    fun cancel(key: String): Boolean               // deletes the job
+    fun get(key: String): JobView?
+    fun list(filter: JobFilter = JobFilter()): List<JobView>
+
+    // handlers (what this node can run), changeable while running
+    fun registerHandler(name: String, job: Job)
+    fun registerHandler(jobClass: Class<out Job>, job: Job)  // registers "class:<FQCN>"
+    fun unregisterHandler(name: String): Boolean             // running jobs are not interrupted
+    fun handlers(): Set<String>
+
+    fun start()
+    // close() = graceful shutdown (section 7.5)
+}
+
+data class JobView(
+    val key: String, val handler: String, val schedule: Schedule, val params: Map<String, String>,
+    val status: JobStatus, val nextFireAt: Instant?, val lastFireAt: Instant?,
+    val owner: String?, val attempt: Int,
+)
+enum class JobStatus { WAITING, RUNNING, PAUSED, DONE, FAILED }
+```
+
+The protocol module has no dependencies, so it contains only this interface. The implementation is built with
+`TravakoEngine.builder()` in `travako-engine` (section 5.5).
+
+`schedule`, `reschedule` and `updateParams` take effect for the next fire; a run already in progress is not interrupted.
+Changes made on one node are seen by the others within one poll interval, because nodes read the row, not a cache.
+
+### 5.5 Standalone use (no Spring)
+
+```kotlin
+val travako: Travako = TravakoEngine.builder()           // io.arkitik.travako.engine, module travako-engine
+    .cluster("billing")                                  // v3 "server-key"
+    .runnerId("billing-1")
+    .store(ExposedStore(dataSource))                     // travako-core-exposed; any TravakoStore works
+    .handler("daily-report", Job { ctx -> report(ctx.params["day"]) })
+    .handler("cleanup") { ctx -> cleanup() }
+    .job(jobSpec("nightly", "daily-report") {            // declared at start (see sync modes, section 8)
+        schedule(Schedule.cron("0 0 2 * * *"))
+    })
+    .workers(10)
+    .build()
+
+travako.start()                                          // registers the runner and starts the three loops
+// ... jobs can be added, changed and removed at any time (section 5.8)
+travako.close()                                          // graceful shutdown (section 7.5)
+```
+
+```java
+Travako travako = TravakoEngine.builder()
+        .cluster("billing").runnerId("billing-1")
+        .store(new ExposedStore(dataSource))
+        .handler("daily-report", ctx -> report(ctx.getParams().get("day")))
+        .build();
+travako.start();
+travako.schedule(JobSpec.builder("nightly", "daily-report")
+        .schedule(Schedule.cron("0 0 2 * * *"))
+        .build());
+```
+
+### 5.6 Spring Boot use
+
+There is **no annotation** and no annotation processing. The starter discovers plain beans:
+
+- Every `Job` bean is registered as a handler under its bean name **and** under `class:<FQCN>`.
+- Every `JobSpec` bean is a declared job, synced at startup according to `sync` (section 8).
+
+```kotlin
+@Component("daily-report")
+class DailyReport(private val reports: ReportService) : Job {
+    override fun run(ctx: JobContext) = reports.generate(ctx.scheduledAt)
+}
+
+@Configuration
+class TravakoJobs {
+    @Bean
+    fun nightlyReport(): JobSpec = jobSpec("nightly-report", "daily-report") {
+        schedule(Schedule.cron("0 0 2 * * *", ZoneId.of("Asia/Amman")))
+    }
+}
+```
+
+```yaml
+arkitik:
+  travako:
+    cluster: billing
+    # everything else has a default (section 10)
+```
+
+Dependency for a Spring Boot app: `travako-starter-spring` (which brings `travako-engine` and `travako-core-exposed`). To
+use another store, exclude `travako-core-exposed` and expose a `TravakoStore` bean. Jobs that exist only in the database
+(added at runtime) need no declaration at all.
+
+### 5.7 Handler binding
+
+A job row stores a **handler name**. A node can run a job only if it has that handler, either registered by name or
+resolvable by the `JobFactory`. There are two kinds of handler name:
+
+- **Named handlers**, such as `daily-report`: registered explicitly (`.handler(...)`, `registerHandler(...)`, or a `Job`
+  bean in Spring). Renaming or moving the class never breaks persisted jobs.
+- **Class handlers**, `class:<FQCN>`: created by `JobSpec.forClass(...)` or `jobSpec<MyJob>(...)`, and by the v3
+  migration (section 15). A `Job` bean is already registered under its class handler, so the name works on any node
+  that has the bean. On a node without it, the `JobFactory` decides (section 5.8).
+
+This supports mixed-version clusters (section 7.6): a node only claims jobs it can run.
+
+### 5.8 Registering jobs at runtime
+
+v3 let callers add jobs while the application ran (`JobInstancesRegistry.registerJob`, `unregisterJob`,
+`updateJobParams`, `updateJobTrigger`). v4 keeps this, through the `Travako` facade, in three forms.
+
+**1. A new job on an existing handler.** This is the common case.
+
+```kotlin
+travako.schedule(jobSpec("welcome-$userId", "send-welcome") {
+    schedule(Schedule.once(Instant.now().plusSeconds(3600)))
+    params("userId" to userId)
+    maxAttempts(3)
+})
+travako.scheduleIfAbsent(spec)       // does nothing if the key exists (replaces "if (!jobRegistered) registerJob")
+```
+
+- One `upsertJob` writes the row. There is no restart, no event table and no per-node cache to refresh.
+- The calling node's poller is woken at once. Every other node with the handler sees the row within `poll.max-interval`
+  (5s). Whichever node claims it first runs it (section 7.7).
+- `cancel(key)`, `updateParams`, `reschedule`, `pause` and `resume` take effect the same way.
+
+**2. A new handler at runtime.**
+
+```kotlin
+travako.registerHandler("report-v2", Job { ctx -> reportV2(ctx) })
+travako.unregisterHandler("report-v1")
+```
+
+The engine reads its handler set at every poll, so a registration is effective on the next poll and needs no restart.
+Unregistering stops new claims for that handler but never interrupts a running job.
+
+**3. A class-based job, with the factory fallback.**
+
+```kotlin
+travako.schedule(jobSpec<OrderSyncJob>("sync-orders") { schedule(Schedule.every(Duration.ofMinutes(5))) })
+```
+
+The row's handler is `class:com.acme.OrderSyncJob`. Nodes resolve unknown class handlers through a `JobFactory`:
+
+```kotlin
+fun interface JobFactory { fun create(jobClassName: String): Job? }   // null = cannot run it on this node
+```
+
+- **Spring starter:** an existing bean of that type. Non-bean classes are instantiated by reflection only if their
+  package is listed in `arkitik.travako.class-handlers.instantiate-packages` (empty by default).
+- **Standalone:** `TravakoEngine.builder().jobFactory(ClassHandlers.allow("com.acme.jobs"))` (no-arg constructor).
+- The factory accepts only classes assignable to `Job`: the row is data in a shared table, so it must never select an
+  arbitrary class.
+- When a node claims a class handler and cannot resolve it, it releases the claim, skips that handler for a minute
+  (`class-handlers.negative-cache`), logs a warning and fires `onHandlerMissing`. Other nodes keep claiming it
+  (section 7.6).
+
+## 6. Store SPI
+
+The SPI lives in `travako-core-store`. It is the only thing the engine uses to reach persistence.
+
+### 6.1 Interface
+
+```kotlin
+interface StoreClock {
+    fun now(): Instant                       // authoritative clock (the DB clock in the Exposed store)
+}
+
+interface RunnerStore {
+    fun registerRunner(runner: RunnerInfo)   // upsert; also releases jobs a previous process with this id left RUNNING (7.5)
+    fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult
+    fun deregisterRunner(cluster: String, runnerId: String): Int  // marks DOWN, releases its RUNNING jobs
+}
+
+interface MaintenanceStore {                 // recovery and cleanup
+    fun reclaimExpired(cluster: String): Int // RUNNING jobs whose lease expired go back to WAITING
+    fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult
+}
+
+interface JobStore {                         // job management, used by the facade
+    fun upsertJob(job: NewJob): UpsertResult   // NewJob.onConflict = UPDATE | KEEP
+    fun deleteJob(cluster: String, key: String): Boolean
+    fun find(cluster: String, key: String): JobRecord?
+    fun list(cluster: String, filter: JobFilter): List<JobRecord>
+    fun setPaused(cluster: String, key: String, paused: Boolean): Boolean
+    fun triggerNow(cluster: String, key: String): Boolean
+}
+
+interface ClaimStore {                       // execution, used by the poll loop and the workers
+    fun claimDue(request: ClaimRequest): ClaimResult
+    fun complete(claim: Claim, outcome: Outcome): Boolean
+}
+
+/** What a complete store implements and what the engine builder accepts. No methods of its own. */
+interface TravakoStore : StoreClock, RunnerStore, MaintenanceStore, JobStore, ClaimStore
+
+data class ClaimRequest(
+    val cluster: String, val runnerId: String,
+    val handlers: Set<String>,          // exact handler names this node can run
+    val handlerPrefixes: Set<String>,   // e.g. "class:" (resolved lazily by the JobFactory); empty if no factory
+    val excludeHandlers: Set<String>,   // handlers this node recently failed to resolve
+    val limit: Int, val leaseDuration: Duration,
+)
+data class ClaimResult(val claims: List<Claim>, val nextWakeAt: Instant?)  // nextWakeAt: earliest future due time seen
+data class Claim(val job: JobRecord, val scheduledAt: Instant, val fence: Long)
+data class HeartbeatResult(val leasesExtended: Int, val runnerKnown: Boolean)
+data class UpsertResult(val job: JobRecord, val created: Boolean)
+
+sealed interface Outcome {
+    data class Succeeded(val next: NextFire?) : Outcome    // null: no further fire, job becomes DONE
+    data class Failed(val next: NextFire?, val retry: Boolean, val error: String?) : Outcome
+    data class Skipped(val next: NextFire?) : Outcome       // misfire policy SKIP
+    data object Released : Outcome                          // shutdown before start: back to WAITING, unchanged
+}
+data class NextFire(val at: Instant)
+```
+
+Five role interfaces with 14 methods in total, each a single atomic operation. Every engine class depends only on the
+role it uses (section 4.5), and a custom store either implements `TravakoStore` directly or assembles it from one small
+class per role with Kotlin delegation, as `ExposedStore` does. The records (`JobRecord`, `NewJob`, `RunnerInfo`,
+`PurgeResult`) are plain data classes; `JobFilter` comes from `travako-protocol`.
+
+### 6.2 Contract
+
+A store must guarantee, and the TCK verifies:
+
+1. **Atomic claim.** For one job version, at most one `claimDue` call receives the claim, regardless of concurrent
+   callers and store instances. On a claim the store sets `status=RUNNING`, `owner=runnerId`,
+   `lease_until=now+leaseDuration`, `version=version+1`, and the returned `fence` equals the new version.
+2. **Claimable means:** `status=WAITING AND next_fire_at <= now AND (handler IN request.handlers OR handler starts with
+   any of request.handlerPrefixes) AND handler NOT IN request.excludeHandlers`. Expired leases are not claimable until
+   `reclaimExpired` returns them to WAITING.
+3. **Fencing.** `complete(claim, ...)` applies only if the row still has `owner=claim.runnerId` and
+   `version=claim.fence`. Otherwise it changes nothing and returns `false` (the lease was lost).
+4. **Scheduled time is preserved while RUNNING.** `next_fire_at` keeps the fire time of the claimed run, so a reclaimed
+   job is immediately due again.
+5. **No overlap.** A RUNNING job is never returned by `claimDue`.
+6. **`nextWakeAt`** is the earliest `next_fire_at` of a WAITING job (matching the same handler filter) strictly in the future,
+   or null. It may be approximate but must never be later than the true value.
+7. **`heartbeat`** sets `last_heartbeat` and extends `lease_until` for the runner's RUNNING jobs only. It reports
+   `runnerKnown=false` if the runner row is gone (the engine re-registers).
+8. **`reclaimExpired`** is idempotent and safe to run on every node at once.
+9. **`now()`** is monotonic enough for lease math. A store should prefer a single clock for the whole cluster (the DB
+   clock).
+10. **`upsertJob`** never changes the state of a RUNNING job (status, owner, lease, version). It may change schedule,
+    handler, params and policies, which apply to the next fire. With `onConflict=KEEP` an existing row is returned
+    untouched and `created=false`.
+11. Every method is individually atomic. The engine never needs a transaction across calls.
+
+### 6.3 Writing a custom store
+
+1. Depend on `travako-core-store`, and on `travako-core-tck` with test scope.
+2. Implement `TravakoStore`, either as one class or as one small class per role combined with
+   `class MyStore(...) : TravakoStore, JobStore by jobs, ClaimStore by claims, ...`. You may use any technology that can
+   do a conditional write: SQL, MongoDB (`findOneAndUpdate`), DynamoDB (conditional `UpdateItem`), Redis (Lua).
+3. Extend `TravakoStoreContract` and supply a factory plus a clock-advance hook:
+
+   ```kotlin
+   class MyStoreTest : TravakoStoreContract() {
+       override fun newStore(clock: MutableClock): TravakoStore = MyStore(...)
+   }
+   ```
+
+4. Pass the contract suite (about 60 tests, including a multi-threaded claim race) before use.
+5. Register it: standalone via `.store(...)`, in Spring by exposing a `TravakoStore` bean (the starter backs off through
+   `@ConditionalOnMissingBean`).
+
+`TravakoStoreContract` composes one contract class per role (`JobStoreContract`, `ClaimStoreContract`,
+`RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract`), so a single role can also be tested on its own.
+`travako-core-tck` also ships `InMemoryStore` (reference implementation, used by the engine's own unit tests).
+
+### 6.4 Exposed implementation: reference SQL
+
+All statements are portable (no `RETURNING`, no vendor-specific locking) so the same code runs on PostgreSQL, MySQL,
+MariaDB, Oracle, SQL Server and H2.
+
+**claimDue**, in three steps, none of which holds a lock between statements:
+
+```sql
+-- 1. candidates: due jobs, plus the next future one (gives nextWakeAt in the same round trip)
+SELECT id, next_fire_at, version
+FROM travako_job
+WHERE cluster = :cluster
+  AND status = 'WAITING'
+  AND (handler IN (:handlers) OR handler LIKE :prefix || '%')   -- one LIKE per prefix; omitted when none
+  AND handler NOT IN (:excluded)                                -- omitted when empty
+ORDER BY next_fire_at
+    FETCH FIRST :limit + 1 ROWS ONLY;
+-- LIMIT on other dialects (Exposed's limit())
+
+-- 2. for each candidate with next_fire_at <= now: try to win it
+UPDATE travako_job
+SET status      = 'RUNNING',
+    owner       = :runner,
+    lease_until = :now + :lease,
+    version     = version + 1,
+    updated_at  = :now
+WHERE id = :id
+  AND status = 'WAITING'
+  AND version = :version;
+-- rows affected = 1  -> claimed (fence = version + 1)
+-- rows affected = 0  -> another runner won; move on
+
+-- 3. (only for the claimed ids) read the full rows with one SELECT ... WHERE id IN (...)
+```
+
+An optional fast path (`store.exposed.claim-strategy=skip-locked`) uses `SELECT ... FOR UPDATE SKIP LOCKED` on
+PostgreSQL, MySQL 8+, MariaDB 10.6+ and Oracle to claim the batch in one UPDATE round trip. The portable path is the
+default.
+
+**complete** (success, with a next fire):
+
+```sql
+UPDATE travako_job
+SET status       = 'WAITING',
+    owner        = NULL,
+    lease_until  = NULL,
+    next_fire_at = :next,
+    last_fire_at = :scheduledAt,
+    attempt      = 0,
+    last_error   = NULL,
+    updated_at   = :now
+WHERE id = :id
+  AND owner = :runner
+  AND version = :fence;
+```
+
+Failure with retry sets `attempt = attempt + 1` and `next_fire_at = now + backoff * attempt` (keeping `WAITING`).
+Failure without retry on a recurring job moves to the next scheduled fire. Failure without retry on a `Once` job sets
+`status = 'FAILED'`. A success with no next fire sets `status = 'DONE'`.
+
+**heartbeat**:
+
+```sql
+UPDATE travako_runner
+SET last_heartbeat = :now,
+    state          = 'UP'
+WHERE cluster = :cluster
+  AND runner_id = :runner;
+UPDATE travako_job
+SET lease_until = :leaseUntil
+WHERE owner = :runner
+  AND status = 'RUNNING'
+  AND cluster = :cluster;
+```
+
+The second statement is skipped by the engine when it has no running jobs.
+
+**reclaimExpired**:
+
+```sql
+UPDATE travako_job
+SET status      = 'WAITING',
+    owner       = NULL,
+    lease_until = NULL,
+    version     = version + 1
+WHERE cluster = :cluster
+  AND status = 'RUNNING'
+  AND lease_until < :now;
+```
+
+**now()**: `SELECT CURRENT_TIMESTAMP` (dialect specific, such as `FROM DUAL` on Oracle), cached with a monotonic offset
+for 1 second so that it does not become a query per call.
+
+Schema creation is **not** done by default (Liquibase owns it); see 9.4 for the optional `schema-mode`.
+
+## 7. Cluster protocol
+
+### 7.1 Loops
+
+Each runner runs exactly three coordination loops, on a small scheduler (2 threads) that is separate from the worker
+pool:
+
+| Loop            | Interval                                                                                          | Work                               |
+|-----------------|---------------------------------------------------------------------------------------------------|------------------------------------|
+| **Poller**      | adaptive: sleeps until `min(nextWakeAt, poll.max-interval)`, at least `poll.min-interval` (100ms) | `claimDue`, hand claims to workers |
+| **Heartbeat**   | `heartbeat` (10s)                                                                                 | `heartbeat`, then `reclaimExpired` |
+| **Housekeeper** | `housekeeping.interval` (1h)                                                                      | `purge`                            |
+
+Poller rules:
+
+- Never asks for more claims than free worker slots (`limit = freeWorkers`, capped by `poll.batch-size`). With zero free
+  slots it does not query at all.
+- A local facade call that can create work (`schedule`, `triggerNow`, `resume`) wakes the poller immediately.
+- If `claimDue` fails (database down), it backs off exponentially up to `poll.max-interval` and keeps trying. Running
+  jobs are not affected.
+
+### 7.2 Claim, run, complete
+
+```mermaid
+sequenceDiagram
+    participant P as Poller (runner A)
+    participant S as Store
+    participant W as Worker (runner A)
+    participant Q as Poller (runner B)
+    P ->> S: claimDue(cluster, A, handlers, limit)
+    Q ->> S: claimDue(cluster, B, handlers, limit)
+    S -->> P: claim(job1, fence 7)
+    S -->> Q: no claim (A won the UPDATE), nextWakeAt
+    P ->> W: submit(claim)
+    W ->> W: misfire check, run handler(ctx)
+    W ->> S: complete(claim, Succeeded(next))
+    S -->> W: true (still owner at fence 7)
+    Note over S: job1 is WAITING, next_fire_at = next
+```
+
+Only the winning runner touches the job again. Losers do one SELECT and zero or a few failed UPDATEs, and only when they
+happen to race on the same due job.
+
+### 7.3 Job state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING: schedule
+    WAITING --> RUNNING: claimDue
+    RUNNING --> WAITING: complete with next fire / retry / reclaimExpired / released
+    RUNNING --> DONE: Once succeeded or no next fire
+    RUNNING --> FAILED: Once failed after maxAttempts
+    WAITING --> PAUSED: pause
+    PAUSED --> WAITING: resume
+    RUNNING --> PAUSED: pause (takes effect after the run completes)
+    DONE --> [*]: purge
+    FAILED --> [*]: purge
+    WAITING --> [*]: cancel
+```
+
+`pause` on a RUNNING job is recorded and applied by `complete` (the next state is `PAUSED` instead of `WAITING`).
+`cancel` of a RUNNING job deletes the row; the running task's `complete` then returns `false` and the engine logs "job
+removed during run".
+
+### 7.4 Delivery guarantee
+
+- **At-least-once.** A job may run more than once for the same `scheduledAt` if its runner crashed (or lost its lease)
+  after the work was done but before `complete`.
+- **Never concurrent for the same store state.** Fencing makes the stale owner's `complete` a no-op. A stale owner's
+  *side effects* cannot be undone by the store: if the work is not idempotent, use `ctx.idempotencyKey` (stable across
+  retries and reclaims) or `ctx.fence` (ordered across claims) in downstream writes.
+- When a heartbeat reports that a lease could not be extended (`leasesExtended` lower than the running count), the
+  engine sets `isCancelled` on the affected contexts, fires `onLeaseLost`, and discards the result when `complete`
+  returns `false`.
+
+### 7.5 Crash, recovery and shutdown
+
+```mermaid
+sequenceDiagram
+    participant A as Runner A (crashes)
+    participant S as Store
+    participant B as Runner B
+    A ->> S: claim job1 (lease 30s)
+    Note over A: crash, no more heartbeats
+    Note over S: lease_until passes
+    B ->> S: heartbeat loop: reclaimExpired
+    S -->> B: 1 job back to WAITING (next_fire_at unchanged, so already due)
+    B ->> S: poller: claimDue
+    S -->> B: claim(job1, fence+2)
+    B ->> B: run again (attempt unchanged)
+```
+
+Worst-case recovery time is `lease + heartbeat` (40s with defaults). Lowering both shortens it at the cost of more
+heartbeat traffic.
+
+**Graceful shutdown** (`close()` or the Spring context closing):
+
+1. Stop the poller (no new claims).
+2. Wait up to `shutdown-timeout` (30s) for running jobs, while heartbeats continue.
+3. Set `isCancelled` on jobs still running and interrupt their threads; wait briefly.
+4. One `deregisterRunner` call marks the runner DOWN and releases any job it still owns back to WAITING (they re-run on
+   another node immediately).
+5. Stop the scheduler threads and the worker pool.
+
+**Startup**: `registerRunner` is an upsert. Jobs left RUNNING by a previous process with the same runner id (an unclean
+restart) are released in the same call, so they do not wait for the lease to expire.
+
+### 7.6 Mixed versions and handlers
+
+`claimDue` filters by handler (exact names, class prefixes, minus excluded handlers). During a rolling deployment, a node
+only claims jobs it knows how to run. A job whose handler no node can run stays WAITING and is reported by the
+housekeeper log (`job X has no live handler`) and by a gauge. This replaces v3's failure mode, where an unresolvable
+class threw on the claiming node.
+
+Class handlers (`class:<FQCN>`) are claimed by prefix, because a node cannot list every class it could resolve. If the
+`JobFactory` returns null for a claimed job, the engine:
+
+1. completes the claim with `Released` (the job returns to WAITING unchanged, still due),
+2. adds the handler to its local `excludeHandlers` for `class-handlers.negative-cache` (1 minute), so the same node does
+   not claim it again in a loop,
+3. logs a warning and fires `onHandlerMissing(handler)`.
+
+Another node that has the class claims the job on its next poll.
+
+### 7.7 Runtime job registration
+
+```mermaid
+sequenceDiagram
+    participant App as Application on node A
+    participant A as Engine A
+    participant S as Store
+    participant B as Engine B
+    App ->> A: schedule(spec)
+    A ->> S: upsertJob(spec)
+    S -->> A: created
+    A ->> A: wake poller
+    A ->> S: claimDue
+    B ->> S: claimDue (next poll, at most poll.max-interval later)
+    Note over S: the first claim wins, the other node gets nothing
+```
+
+There is no event table: the row is the message. A node that was not running when the job was added sees it on its first
+poll, so late joiners never miss a registration (v3's event handling could miss them).
+
+## 8. Scheduling semantics
+
+**Next fire**
+
+- The engine computes `next` after a run and passes it to `complete`. Computation is pure and unit-tested with a fake
+  clock.
+- `Cron`: the first match strictly after `max(scheduledAt, now)` in the schedule's zone, converted to a UTC instant. DST
+  gaps skip to the next valid time; overlaps fire once.
+- `FixedRate`: `scheduledAt + k*period` for the smallest `k` that is after `now` (no catch-up burst).
+- `FixedDelay`: `completionTime + delay`.
+- `Once`: no next fire.
+- First fire on `schedule()`: `Cron` the next match, `FixedRate`/`FixedDelay` `now + initialDelay`, `Once` `at`.
+
+**Misfire.** A claim is a misfire if `now - scheduledAt > misfire-threshold` (default 30s). The worker applies the job's
+policy:
+
+- `FireNow` (default): run once now. The missed fires between are not replayed; the next fire is computed from now.
+- `Skip`: do not run; call `complete(claim, Skipped(next))` with the next future fire.
+
+This replaces the separate v3 misfiring engine.
+
+**Retries.** A run fails when the handler throws, times out, or its context is cancelled with an exception. If
+`attempt < maxAttempts`, the job returns to WAITING with `next_fire_at = now + backoff * attempt` and `attempt + 1`.
+When retries are exhausted: a recurring job moves to its next scheduled fire (attempt reset, failure reported through
+the listener and kept in `last_error`); a `Once` job becomes `FAILED`.
+
+**Timeout.** With `timeout` set, the engine interrupts the worker thread, sets `isCancelled`, and treats the run as
+failed. Without a timeout, a running job keeps its lease for as long as the runner is alive (heartbeats continue). A
+hung job on a healthy runner is therefore a user decision, made visible by `travako.jobs.running.duration`.
+
+**Time zones.** All instants are stored in UTC. A cron schedule carries its zone (default UTC). The v3 behavior (JVM
+default zone) is not reproduced; the migration needs the zone made explicit (section 15.3).
+
+**Code-declared jobs.** Specs declared at startup (`JobSpec` beans in Spring, `.job(spec)` on the standalone builder)
+are synced according to `arkitik.travako.sync`:
+
+- `declared-wins` (default): upsert schedule, handler, policies; keep runtime state (paused flag, params set through the
+  API when the declaration has no params).
+- `create-only`: insert if missing, never touch an existing row (the database is the source of truth).
+- `off`: no startup sync; jobs are created only through the facade.
+
+In a cluster, the last node to start wins under `declared-wins`; keep declarations identical across nodes.
+
+## 9. Data model
+
+### 9.1 `travako_job`
+
+| Column                     | Type              | Notes                                                    |
+|----------------------------|-------------------|----------------------------------------------------------|
+| `id`                       | `VARCHAR(36)` PK  | UUID                                                     |
+| `cluster`                  | `VARCHAR(100)`    | v3 `server_key`                                          |
+| `job_key`                  | `VARCHAR(190)`    | unique per cluster                                       |
+| `handler`                  | `VARCHAR(190)`    | handler name                                             |
+| `schedule_type`            | `VARCHAR(16)`     | `CRON`, `FIXED_RATE`, `FIXED_DELAY`, `ONCE`              |
+| `schedule_expr`            | `VARCHAR(255)`    | cron expression, or the period/delay/instant in ISO-8601 |
+| `schedule_zone`            | `VARCHAR(64)`     | for `CRON`; null otherwise                               |
+| `initial_delay_ms`         | `BIGINT`          | null for CRON/ONCE                                       |
+| `status`                   | `VARCHAR(16)`     | `WAITING`, `RUNNING`, `PAUSED`, `DONE`, `FAILED`         |
+| `pause_requested`          | `SMALLINT`        | 0/1, applied at completion of a running job              |
+| `next_fire_at`             | `TIMESTAMP` (UTC) | null when `DONE`/`FAILED`/`PAUSED` without a time        |
+| `last_fire_at`             | `TIMESTAMP`       |                                                          |
+| `owner`                    | `VARCHAR(190)`    | runner id while `RUNNING`                                |
+| `lease_until`              | `TIMESTAMP`       | while `RUNNING`                                          |
+| `version`                  | `BIGINT`          | fencing token, +1 on every claim and reclaim             |
+| `attempt`                  | `INT`             | current attempt within this fire                         |
+| `max_attempts`             | `INT`             |                                                          |
+| `backoff_ms`               | `BIGINT`          |                                                          |
+| `timeout_ms`               | `BIGINT`          | null = no timeout                                        |
+| `misfire_policy`           | `VARCHAR(16)`     | `FIRE_NOW`, `SKIP`                                       |
+| `params`                   | `TEXT`/`CLOB`     | flat JSON object of strings                              |
+| `last_error`               | `VARCHAR(1000)`   |                                                          |
+| `created_at`, `updated_at` | `TIMESTAMP`       |                                                          |
+
+Constraints and indexes:
+
+- `UNIQUE (cluster, job_key)`
+- `INDEX (cluster, status, next_fire_at)` serves the claim query
+- `INDEX (cluster, status, lease_until)` serves `reclaimExpired`
+- `INDEX (owner)` serves heartbeat lease extension and shutdown release
+
+Compared with v3: the params table is gone (JSON column, no join and no N+1), keys are fewer and shorter, and every hot
+query has an index.
+
+### 9.2 `travako_runner`
+
+| Column                         | Type           | Notes                          |
+|--------------------------------|----------------|--------------------------------|
+| `cluster`                      | `VARCHAR(100)` | PK part 1                      |
+| `runner_id`                    | `VARCHAR(190)` | PK part 2                      |
+| `host`                         | `VARCHAR(255)` | informational                  |
+| `state`                        | `VARCHAR(8)`   | `UP`, `DOWN`                   |
+| `started_at`, `last_heartbeat` | `TIMESTAMP`    |                                |
+| `version`                      | `VARCHAR(32)`  | library version, informational |
+
+This table is for observability and duplicate-id detection only. **Liveness of jobs does not depend on it**; it depends
+on `lease_until` in `travako_job`. The v3 `travako_leader`, `travako_job_event`, `travako_runner_job_event_state` and
+`travako_job_instance_param` tables have no equivalent.
+
+### 9.3 Table prefix
+
+One property, `arkitik.travako.store.exposed.table-prefix`, applies to the Exposed store; the Liquibase changelog uses
+the same value through a single `travako.table-prefix` parameter documented next to it. There is no naming-strategy SPI.
+Users needing different names (rare) can implement their own store.
+
+### 9.4 Schema ownership
+
+Liquibase (`travako-liquibase`) owns the schema. For tests and prototypes, `store.exposed.schema-mode` can be `none`
+(default), `validate` (check that tables and columns exist, fail fast with a clear message) or `create` (run
+`SchemaUtils.create`, not for production).
+
+## 10. Configuration
+
+Prefix: `arkitik.travako`. Every key except `cluster` has a default.
+
+| Property                       | Default                                    | Meaning                                                                    |
+|--------------------------------|--------------------------------------------|----------------------------------------------------------------------------|
+| `cluster`                      | **required**                               | Name shared by all runners that run the same jobs (v3 `server-key`)        |
+| `runner-id`                    | `<hostname>-<8 random chars>`              | Unique per process; fixed ids enable fast restart recovery                 |
+| `workers`                      | `10`                                       | Worker threads for jobs                                                    |
+| `poll.max-interval`            | `5s`                                       | Upper bound between polls (also the cross-node change latency)             |
+| `poll.min-interval`            | `100ms`                                    | Lower bound (prevents hot loops)                                           |
+| `poll.batch-size`              | `workers`                                  | Max claims per poll                                                        |
+| `heartbeat`                    | `10s`                                      | Heartbeat and reclaim interval                                             |
+| `lease`                        | `30s`                                      | Lease length; must be at least 3 times `heartbeat` (validated at startup)  |
+| `shutdown-timeout`             | `30s`                                      | Grace period for running jobs                                              |
+| `misfire-threshold`            | `30s`                                      | Lateness above which a claim counts as a misfire                           |
+| `sync`                         | `declared-wins`                            | `declared-wins`, `create-only` or `off` (section 8)                        |
+| `class-handlers.enabled`       | `true`                                     | Resolve class handlers (`class:<FQCN>`) through the `JobFactory`           |
+| `class-handlers.instantiate-packages` | empty                               | Packages whose non-bean `Job` classes may be instantiated by reflection (Spring starter); empty means beans only |
+| `class-handlers.negative-cache` | `1m`                                      | How long a node skips a class handler it could not resolve                 |
+| `housekeeping.interval`        | `1h`                                       |                                                                            |
+| `housekeeping.retain-done`     | `2d`                                       | How long `DONE`/`FAILED` jobs are kept (the same as the v3 default)        |
+| `housekeeping.retain-runners`  | `1d`                                       | How long `DOWN` runners are kept                                           |
+| `store.exposed.table-prefix`   | none                                       |                                                                            |
+| `store.exposed.schema-mode`    | `none`                                     | `none`, `validate`, `create`                                               |
+| `store.exposed.claim-strategy` | `portable`                                 | `portable` or `skip-locked`                                                |
+| `store.exposed.datasource.*`   | reuse the application's `DataSource`       | Optional dedicated pool, bound through Spring's own `DataSourceProperties` |
+| `metrics.enabled`              | `true` when Micrometer is on the classpath |                                                                            |
+
+Removed v3 keys: `runner.duplication-detection` (duplicate ids are now rejected at start with a clear error unless the
+same host restarts), `leader.*`, `runner.jobs-event`, `misfiring.*`, `cleanup.*` (replaced by per-job `Misfire` and
+`housekeeping.*`), `naming-strategy.prefix`, `thread-pool.*` (use `workers`; Travako no longer borrows an application
+`TaskScheduler`).
+
+## 11. Observability
+
+**Listener SPI**
+
+```kotlin
+interface TravakoListener {
+    fun onClaimed(job: JobView, scheduledAt: Instant) {}
+    fun onStarted(ctx: JobContext) {}
+    fun onSucceeded(ctx: JobContext, took: Duration) {}
+    fun onFailed(ctx: JobContext, took: Duration, error: Throwable, willRetry: Boolean) {}
+    fun onSkipped(job: JobView, scheduledAt: Instant) {}
+    fun onLeaseLost(ctx: JobContext) {}
+    fun onHandlerMissing(handler: String) {}
+    fun onStoreError(operation: String, error: Throwable) {}
+}
+```
+
+Listener exceptions are caught and logged; they never affect scheduling.
+
+**Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `job`, `handler`, `outcome`),
+`travako.jobs.misfires` (counter), `travako.jobs.lease.lost` (counter), `travako.workers.active` and
+`travako.workers.queue` (gauges), `travako.poll.claimed` (distribution), `travako.store.errors` (counter; tag
+`operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler).
+
+**Logging**: SLF4J, one line per claim/complete at DEBUG with the job key, fence and runner id; WARN for lease loss and
+store errors. The MDC carries `travako.job`, `travako.runner` and `travako.fence` while a job runs.
+
+## 12. Failure modes
+
+| Failure                                           | v4 behavior                                                                                                                                                                                                                                                |
+|---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Runner process crashes                            | Its jobs' leases expire (≤ `lease`), `reclaimExpired` returns them to WAITING within one more `heartbeat`, another runner claims them. Recovery ≤ 40s with defaults.                                                                                       |
+| Runner exits cleanly                              | `deregisterRunner` releases its jobs at once.                                                                                                                                                                                                              |
+| Database unavailable                              | Poller and heartbeat back off and retry; running jobs continue. If the outage outlasts the lease, jobs are reclaimed elsewhere on recovery and the original run's `complete` fails (fenced), so a job can run twice (at-least-once). `onStoreError` fires. |
+| Network partition (runner alive, cannot reach DB) | Same as above. The runner sets `isCancelled` on running jobs when a heartbeat fails for longer than `lease`.                                                                                                                                               |
+| Clock skew between nodes                          | Not a factor: all lease and due-time comparisons use `store.now()` (DB clock). The in-memory store uses an injected `Clock`.                                                                                                                               |
+| Job runs longer than `lease`                      | Fine while the runner is alive: heartbeats keep extending the lease. Use `timeout` to bound it.                                                                                                                                                            |
+| Job throws                                        | Retried per `maxAttempts`/`backoff`; otherwise next scheduled fire (recurring) or `FAILED` (`Once`).                                                                                                                                                       |
+| Handler missing on all nodes                      | Jobs stay WAITING, reported by the orphan gauge and the housekeeper log.                                                                                                                                                                                   |
+| Handler missing on this node only                 | This node never claims the job; another does.                                                                                                                                                                                                              |
+| Class handler claimed but not resolvable on this node | The claim is released unchanged, the handler is excluded locally for 1 minute (`class-handlers.negative-cache`), `onHandlerMissing` fires; another node with the class claims it. |
+| Two processes with the same `runner-id`           | Detected at registration when the other is UP and heartbeating (start fails with an explicit error). A restart of the same process is recognized by `started_at`/host and allowed.                                                                         |
+| Many due jobs at once (thundering herd)           | Bounded by free worker slots and `batch-size`; the remainder stays WAITING and is claimed by other runners or on the next poll.                                                                                                                            |
+| Heavy backlog after a long outage                 | `FireNow` coalesces missed fires into one run per job; `Skip` drops them.                                                                                                                                                                                  |
+| Cancel/pause during a run                         | Applied when the run completes (`pause`) or makes `complete` return `false` (`cancel`).                                                                                                                                                                    |
+
+## 13. Performance and footprint targets
+
+These are design targets to validate in the benchmark phase of the roadmap, not measurements.
+
+| Measure                                    | v3 (from the code)                                                                                                     | v4 target                                                              |
+|--------------------------------------------|------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Idle DB statements per node per minute     | about 35–40 (heartbeat read+update every 5s, availability every 10s, events/assignee/switch/recovery on 30–60s timers) | about 24 (poll 12 + heartbeat 12)                                      |
+| DB statements per job fire (whole cluster) | N UPDATEs (one per node) plus 2 more on the owner                                                                      | about 2 on the winner, plus failed claim UPDATEs only under contention |
+| Change latency across nodes                | up to 30s                                                                                                              | up to `poll.max-interval` (5s)                                         |
+| Recovery of a crashed node's jobs          | `jobsAssignee` plus recovery loops, up to about 2 minutes                                                              | at most `lease + heartbeat` (40s)                                      |
+| Core dependencies                          | Spring, radix, Exposed                                                                                                 | kotlin-stdlib, slf4j-api                                               |
+| Modules / main LOC | 65 POMs / about 9,300 | 7 jars / about 3,000 |
+| Threads per node                           | 10 shared (coordination plus jobs)                                                                                     | 2 coordination plus `workers`                                          |
+
+## 14. Testing strategy
+
+Version 3 has no tests. v4 requires:
+
+1. **Engine unit tests** (no database): `InMemoryStore` plus an injectable `Clock`. Cover schedule math (cron across DST
+   and month ends, fixed rate/delay), misfire policies, retry/backoff, poller wake-up logic, runtime handler registration and the class-handler negative cache, graceful shutdown, lease
+   loss. A deterministic scheduler abstraction avoids real sleeps.
+2. **Store contract suite (`travako-core-tck`)**: about 60 tests, run against `InMemoryStore` and against the Exposed store on H2
+   (fast, in CI) and PostgreSQL, MySQL and Oracle through Testcontainers (a CI matrix, nightly for Oracle). Includes a
+   multi-threaded race: N threads and M stores claim the same job set and every job must be claimed exactly once.
+3. **Multi-runner tests**: 3 engines against one store, with kill-and-restart: assert at-least-once, no overlap,
+   recovery time within bounds.
+4. **Starter tests**: `ApplicationContextRunner` for auto-configuration (backing off for a custom store, property
+   validation such as `lease >= 3 * heartbeat`).
+5. **Migration test**: build a v3 schema with representative data (cron and duration jobs, params, RUNNING and DONE
+   rows), run the Liquibase migration, load the result with the v4 engine, and assert that schedules and params survive.
+6. **Benchmarks** (JMH or a simple harness): claim throughput and idle statement counts versus the targets in
+   section 13.
+7. **Architecture checks**: detekt, Maven Enforcer and ArchUnit run in `mvn verify` and fail the build (section 4.6).
+   Every production class has one test class of the same name in the same package (rule 11).
+
+## 15. Migration from v3
+
+v4 is a breaking release with an upgrade path for data, not for source code.
+
+### 15.1 API mapping
+
+| v3                                                               | v4                                                                         |
+|------------------------------------------------------------------|----------------------------------------------------------------------------|
+| `JobInstanceBean` (`@Bean`, `trigger`, `runJob()`)               | `Job` bean (`run(ctx)`) plus a `JobSpec` bean for the schedule              |
+| `StatefulTravakoJob.executeJob(data): TravakoJobExecutionResult` | `Job.run(ctx)`; throw for failure                                          |
+| `TravakoJobExecutionData`                                        | `JobContext`                                                               |
+| `JobInstancesRegistry.registerJob { ... }`                       | `Travako.schedule(jobSpec(...) { ... })`, or `scheduleIfAbsent`            |
+| `unregisterJob`, `updateJobParams`, `updateJobTrigger`, `jobRegistered` | `cancel`, `updateParams`, `reschedule`, `get(key) != null`           |
+| Spring `CronTrigger`                                             | `Schedule.Cron(expr, zone)` (zone is now explicit)                         |
+| Spring `PeriodicTrigger` (fixed rate)                            | `Schedule.FixedRate`; fixed delay becomes `FixedDelay`                     |
+| `singleRun` / `oneTime()`                                        | `Schedule.Once` (retry bounded by `maxAttempts`, then `FAILED`)            |
+| `server-key`                                                     | `cluster`                                                                  |
+| `TravakoJobInstanceProvider`, `JobInstancesSource`               | `JobFactory` and handler registration (section 5.8)                        |
+| `travako-starter-spring-exposed-default` / `-custom`             | `travako-starter-spring` with or without `store.exposed.datasource.*`      |
+| `travako-starter-processor`, `travako-engine-*`                  | `travako-engine`, brought in by `travako-starter-spring`                   |
+
+### 15.2 Upgrade steps
+
+1. Port the job classes to the v4 API: implement `Job` (v3's `JobInstanceBean` and `StatefulTravakoJob` no longer
+   exist) and keep the class names. Migrated rows reference them as `class:<FQCN>` handlers (15.3), which the starter
+   resolves to your `Job` beans. Declare schedules as `JobSpec` beans, or leave them in the database.
+2. **Stop all v3 nodes.** Rolling upgrades across the major version are not supported, because v3 and v4 nodes would not
+   coordinate.
+3. Run the Liquibase changelog (15.3) with `travako.zone` set.
+4. Start the v4 nodes. Optionally run the `drop-v3` context afterwards to remove the old tables.
+
+### 15.3 Liquibase changesets (travako-liquibase)
+
+Runs after the existing `v4.0.0/replace-server-with-server-key.xml` (which stays and still brings 3.x schemas to the
+`server_key` layout; it is safe on new installs).
+
+1. Create `travako_job` and `travako_runner` (section 9) with their indexes. The names differ from v3's, so both sets
+   can exist side by side.
+2. Copy jobs. Mapping:
+    - `server_key` to `cluster`, `job_key` to `job_key`, `job_class_name` to `handler` as `class:<job_class_name>`.
+    - `job_trigger_type = CRON` becomes `schedule_type = CRON` with `schedule_expr = job_trigger` and
+      `schedule_zone = ${travako.zone}`; `DURATION` (stored as `<millis>ms`) becomes `FIXED_RATE`, with the period in
+      ISO-8601.
+    - `single_run = true` becomes `ONCE`, using `next_execution_time` as the instant.
+    - Status: `WAITING` and `DOWN` become `WAITING`; `RUNNING` becomes `WAITING` with `next_fire_at = now` (all v3 nodes
+      are stopped); `DONE` stays `DONE`.
+    - `next_execution_time` (a local time) is converted to UTC using `${travako.zone}`, the v3 JVM default zone (the
+      migration refuses to run without it); a null value (for rows that were RUNNING) becomes `now`.
+3. Fold `travako_job_instance_param` into `params` JSON. This is dialect-specific aggregation, so it is done by a Java
+   `customChange` shipped in `travako-liquibase`, in batches.
+4. (Context `drop-v3`, off by default) drop `travako_leader`, `travako_job_event`, `travako_runner_job_event_state`,
+   `travako_job_instance_param`, `travako_job_instance`, `travako_scheduler_runner`.
+
+Table prefix: the same `travako.table-prefix` parameter is applied to the v3 names (read) and the v4 names (written).
+
+### 15.4 Behavior changes to document in the release notes
+
+- Cron expressions default to UTC rather than the JVM zone.
+- Missed fires are coalesced (`FireNow`) instead of all being replayed.
+- One-time jobs now stop after `maxAttempts` instead of retrying forever.
+- Jobs can no longer overlap.
+- Spring `Trigger` types other than cron and periodic are not supported (they never worked).
+- Cron syntax: the built-in parser supports numbers, ranges, lists, steps, names and `?`; the Spring 6.1 extensions
+  (`L`, `W`, `#`, macros such as `@daily`) are not supported in 4.0 (see section 17).
+
+## 16. Implementation roadmap
+
+| Phase | Deliverable                                                                                                                                                  | Exit criteria                                                                          |
+|-------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
+| 1     | The build rules first (detekt config, Enforcer rules, ArchUnit tests, `explicitApi`), then remove the v3 child modules (so the reused aggregator names are free); `travako-protocol`, `travako-core-store`, `travako-engine`, schedule/cron implementation | A deliberately oversized class or a forbidden import fails `mvn verify`; engine unit tests green on `InMemoryStore`; a single-process demo schedules jobs |
+| 2     | `travako-core-exposed`, `travako-core-tck`                                                                                                                   | TCK green on H2, PostgreSQL, MySQL, Oracle; claim race test passes                     |
+| 3     | `travako-starter-spring` (bean discovery for `Job` and `JobSpec`, class-handler factory, Micrometer), `samples/` replacing `travako-deploy`                  | `ApplicationContextRunner` tests; the sample app runs with 3 instances                 |
+| 4     | `travako-liquibase` v4 changelog and migration, upgrade guide, README rewrite                                                                                | Migration test on a populated v3 schema                                                |
+| 5     | Benchmarks against the section 13 targets; remove the `travako-deploy` module; release 4.0.0                                                                 | Reactor builds with 7 jars and 2 aggregator POMs; benchmark report; release notes 15.4 |
+
+Phases 1 and 2 can overlap once the SPI is frozen. The SPI is the contract the rest depends on, so it should be reviewed
+and frozen first. Because v4 reuses the v3 aggregator names, phase 1 starts by deleting the v3 children: the v4 branch
+does not build the old modules alongside the new ones.
+
+## 17. Open questions
+
+1. **Cron parser.** Build a small Spring-compatible parser (no dependency, the current plan) or depend on a library such
+   as cron-utils? The built-in route keeps the core dependency-free but lacks `L`/`W`/`#`.
+2. **Run history.** Keep only `last_fire_at` and `last_error` on the job row (the current plan), or add an optional
+   `travako_job_run` table behind a listener for audit and UI use?
+3. **Default claim strategy.** The portable two-step claim works everywhere; `skip-locked` is faster under heavy
+   contention. Should it become the default on databases known to support it?
+4. **Lease defaults.** 10s heartbeat and 30s lease balance recovery time and traffic; high-latency databases may want
+   larger values. Do we want automatic scaling from measured round-trip time?
+5. **Params type.** `Map<String, String>` matches v3; typed or JSON params would be friendlier but widen the SPI.
+6. **Multi-cluster runners.** Should one process be able to serve several clusters (several `cluster` names)? The SPI
+   already takes `cluster` per call, so this is mostly an engine and starter question.
+7. **Kotlin coroutines.** Allow `suspend fun run` handlers on a coroutine dispatcher as an optional module, or keep the
+   core blocking-only?
+8. **Class-handler security.** `class:` handlers let a row in a shared table choose which class runs. The factory accepts
+   only `Job` subtypes and instantiates only allow-listed packages (beans only by default). Is that enough, or should
+   class handlers be opt-in (`class-handlers.enabled=false` by default)?
+9. **Numeric limits.** The limits in rule 2 (150-line classes, 20-line functions, 4 parameters) are defaults, not
+   measured values. Are they right, or should they be tuned after phase 1?
