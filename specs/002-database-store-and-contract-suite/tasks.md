@@ -114,4 +114,6 @@ Phases 1 to 3: the database store on H2 passes the full contract suite.
 - [x] T050 Recovery adopts only this call's rows: `PortableWinner.kt` (turns, no re-read after an empty update), `SkipLockedWinner.kt` (selected keys and versions); `SameRunnerClaimScenarios`
 - [x] T051 Discriminating tests: unknown database at `StoreParts` start (`DatabaseTimeTest`), missing grant (`SchemaScenarios`, PostgreSQL and MySQL)
 - [x] T052 MySQL clock text in design 6.4 and research R10 matches the code
+- [x] T054 Concurrent schema creation (spec 003 round 3, owner decision 5): `SchemaLock.kt`, `SchemaLockDialects.kt`, `SchemaCheck.kt` (create under the lock, then validate), KDoc of `SchemaMode.CREATE`; `ConcurrentCreateScenarios` on H2, PostgreSQL, MySQL, Oracle (four starts at once, a start waits for a held lock, a lock timeout)
+- [x] T055 Round 4: Oracle container init grants `DBMS_LOCK` (`ExposedOracleContractTest.kt`, `SharedDatabase.afterStart`) and creates user `nolock`; WARN in the Oracle fallback (`SchemaLockDialects.unlockedMessage`) with `OracleFallbackScenarios`; `withRelease` keeps the original failure (`SchemaLockTest`); Oracle lock by name (`ALLOCATE_UNIQUE`), PostgreSQL 64-bit key
 - [x] T053 `registerRunner` in separate transactions (update, check, insert), so that no retry is needed against a MySQL deadlock (`ExposedRunnerStore.kt`)

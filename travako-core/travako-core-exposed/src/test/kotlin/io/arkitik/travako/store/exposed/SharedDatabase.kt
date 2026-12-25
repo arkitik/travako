@@ -18,9 +18,10 @@ private const val POOL_SIZE = 12
 internal class SharedDatabase(
     override val name: String,
     private val slow: Boolean = false,
+    private val afterStart: (JdbcDatabaseContainer<*>) -> Unit = {},
     private val container: () -> JdbcDatabaseContainer<*>,
 ) : TestTarget {
-    private val started by lazy { container().also { it.start() } }
+    private val started by lazy { container().also { it.start() }.also(afterStart) }
 
     override val dataSource: DataSource by lazy {
         HikariDataSource(
@@ -48,6 +49,11 @@ internal class SharedDatabase(
             override fun getConnection(): Connection =
                 DriverManager.getConnection(started.jdbcUrl, "limited", "limited")
         }
+    }
+
+    /** A pool-free data source for another database user of the same container (see [OracleUsers]). */
+    fun dataSourceFor(user: String, secret: String): DataSource = object : DataSource by dataSource {
+        override fun getConnection(): Connection = DriverManager.getConnection(started.jdbcUrl, user, secret)
     }
 
     /** Skips, or fails when Docker is missing, as `-Dtravako.containers` says (see [Containers]). */

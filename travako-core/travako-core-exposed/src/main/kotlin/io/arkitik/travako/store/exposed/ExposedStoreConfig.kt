@@ -10,7 +10,15 @@ public enum class SchemaMode {
     /** Fails at startup, naming each missing table or column. */
     VALIDATE,
 
-    /** Creates missing tables and indexes; for tests and prototypes only. */
+    /**
+     * Creates missing tables and indexes, then validates. Several nodes may start at once: creation is serialized
+     * by a database lock (PostgreSQL advisory lock, MySQL/MariaDB `GET_LOCK`, Oracle `DBMS_LOCK` when the user may
+     * execute it, an in-JVM lock for H2) and a node that cannot get the lock within 30 seconds fails with a
+     * `StoreFailure`; nothing is retried. On another database there is no lock and nodes must not create at the same
+     * moment. On Oracle without `EXECUTE` on `SYS.DBMS_LOCK` there is no lock either: the store logs a WARN per start
+     * saying so (grant it, or create the schema once). For tests and prototypes; production uses Liquibase
+     * and [VALIDATE].
+     */
     CREATE,
 }
 

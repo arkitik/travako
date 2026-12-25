@@ -15,6 +15,14 @@ that the spec left to the plan and the facts checked before coding.
 
 - **Decision**: Liquibase (spec 004) owns production schemas; the store offers `SchemaMode.NONE` (default), `VALIDATE`
   and `CREATE` (tests, prototypes), as the spec and design 9.4 say. Tests of this feature use `CREATE`.
+  **Concurrent creation (decision 5)**: `CREATE` takes a database lock for the duration of the creation (never a retry of
+  a statement), then validates; see `SchemaLock`. PostgreSQL: `SET LOCAL lock_timeout` plus `pg_advisory_xact_lock` in
+  the transaction of the DDL; MySQL/MariaDB: `GET_LOCK` with a timeout, released on the same connection; Oracle:
+  `DBMS_LOCK.REQUEST` on a handle from `ALLOCATE_UNIQUE(<lock name>)` with `release_on_commit` off (a lock identified by
+  its name, so no hash collision with other schemas or application locks; ALLOCATE_UNIQUE commits, harmless here). With
+  no `EXECUTE` on `DBMS_LOCK` the store creates without a lock and logs a WARN (decision 6); PostgreSQL uses the first
+  64 bits of SHA-256 of the name as key; a failing release never masks the failure of the creation (suppressed); H2: a lock
+  per database URL in the JVM. The wait is bounded (30 s) and a timeout is a `StoreFailure` naming the lock.
   **Alternatives**: plain DDL scripts shipped here (duplicates spec 004).
 
 ## R3. Database clock

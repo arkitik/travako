@@ -49,7 +49,12 @@ zones on every database.
 ## 4. Schema modes
 
 `SchemaScenarios` starts the store against an empty database in `NONE`, `VALIDATE` (expects an error naming the missing
-table or column) and `CREATE` (expects working jobs) modes (SC-005).
+table or column) and `CREATE` (expects working jobs) modes (SC-005). `ConcurrentCreateScenarios` starts four stores at once on an empty
+database (all succeed, one schema), holds the schema lock from another node (a start waits, then goes on), and times a
+node out against a held lock with a clear message; the Oracle container init grants `EXECUTE ON SYS.DBMS_LOCK` to
+the test user (as SYS) and creates a second user without it; `OracleFallbackScenarios` checks that this user still
+creates the schema, that one WARN says the first start is unprotected, and that the granted user gets no WARN (it does
+not claim that concurrent creation is safe there).
 
 Always run with `-am`. Without it, `-pl travako-core/travako-core-exposed` takes `travako-core-tck` from the local Maven
 repository, which can be stale, and then `-Dtravako.race.rounds` (read by the tck's `ClaimRaceContract`) has no effect.

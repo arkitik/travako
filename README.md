@@ -16,6 +16,10 @@ dependency bans (no Spring, Exposed or radix in the core modules) and ArchUnit p
 [docs/design/v4-design.md](docs/design/v4-design.md). The Spring starter and the database store come with specs 002 and
 003; the usage steps below describe v3 and are replaced then.
 
+**Oracle and `schema-mode: create`:** creation is serialized between nodes with a database lock. On Oracle that needs
+`EXECUTE ON SYS.DBMS_LOCK` for the database user; without it the store logs a WARN and nodes that start for the first
+time at the same moment are unprotected. Production schemas belong to Liquibase with `validate`.
+
 -----
 
 ## How to use **travako**?

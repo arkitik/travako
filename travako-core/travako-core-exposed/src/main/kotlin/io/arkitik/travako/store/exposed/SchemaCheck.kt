@@ -7,15 +7,33 @@ import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
 import org.jetbrains.exposed.v1.jdbc.select
 import java.sql.SQLException
+import java.time.Duration
 
-/** Applies the [SchemaMode] at startup: nothing, a check that names what is missing, or creation (tests only). */
-internal class SchemaCheck(private val tx: Transactions, private val tables: Tables) {
+/** Applies the [SchemaMode] at startup: nothing, a check that names what is missing, or creation under a lock. */
+internal class SchemaCheck(
+    private val tx: Transactions,
+    private val tables: Tables,
+    lockTimeout: Duration = DEFAULT_SCHEMA_LOCK_TIMEOUT,
+    warn: (String) -> Unit = LOG_WARN,
+) {
+    private val lock = SchemaLock(tx, schemaLockName(tables), lockTimeout, warn)
+
     fun apply(mode: SchemaMode) {
         when (mode) {
             SchemaMode.NONE -> Unit
-            SchemaMode.CREATE -> tx.run { SchemaUtils.create(tables.jobs, tables.runners) }
+            SchemaMode.CREATE -> create()
             SchemaMode.VALIDATE -> validate()
         }
+    }
+
+    /**
+     * Creates the missing tables while holding the schema lock, so that nodes starting together take turns and the
+     * later ones find the tables. Then the validate pass proves the schema is complete (after the lock is released:
+     * on PostgreSQL the tables are visible to other connections only after the commit).
+     */
+    private fun create() {
+        lock.held { SchemaUtils.create(tables.jobs, tables.runners) }
+        validate()
     }
 
     private fun validate() {

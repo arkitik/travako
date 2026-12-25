@@ -67,3 +67,8 @@ restarted as WAITING (`attempt` 0, `last_error` and `last_fire_at` cleared, `ver
 A row whose `status` holds a value that is not one of the five statuses cannot be repaired by any upsert mode: every
 upsert throws a `StoreFailure` that names the job, and the state, owner, lease and version are left as they are. An
 operator must fix the row by hand.
+
+**Schema creation (`SchemaMode.CREATE`).** Creating the two tables is serialized between nodes by a database lock named
+after the table prefix, then validated. Where no lock can be taken (a database other than H2, PostgreSQL, MySQL/MariaDB
+and Oracle, or an Oracle user without `EXECUTE ON SYS.DBMS_LOCK`) the tables are created without one: on Oracle the store
+logs a WARN saying that concurrent first starts are then unprotected (owner decision 6).

@@ -868,7 +868,12 @@ it by status: a RUNNING row (another node runs it) and a PAUSED row (an operator
 back and keep state, owner, lease and version; a WAITING, DONE or FAILED row is rewritten as a new waiting job by
 `UPDATE` and `KEEP` (which cannot keep what cannot be read), and spec only by `UPDATE_SPEC`.
 
-Schema creation is **not** done by default (Liquibase owns it); see 9.4 for the optional `schema-mode`.
+Schema creation is **not** done by default (Liquibase owns it); see 9.4 for the optional `schema-mode`. `create` is safe
+when several nodes start at once: the creation runs under a database lock (PostgreSQL advisory lock in the transaction of
+the DDL, MySQL/MariaDB `GET_LOCK`, Oracle `DBMS_LOCK`, an in-JVM lock for H2), with a 30 s bound and a `StoreFailure` on
+timeout, and is followed by the validate pass. Nothing is retried. On Oracle the lock is `DBMS_LOCK` named after the
+schema; a user without `EXECUTE` on `SYS.DBMS_LOCK` creates without a lock and the store logs one WARN (store, database,
+reason: concurrent first starts are then unprotected); grant it, or create the schema once.
 
 ## 7. Cluster protocol
 
@@ -1122,7 +1127,8 @@ Users needing different names (rare) can implement their own store.
 
 Liquibase (`travako-liquibase`) owns the schema. For tests and prototypes, `store.exposed.schema-mode` can be `none`
 (default), `validate` (check that tables and columns exist, fail fast with a clear message) or `create` (run
-`SchemaUtils.create`, not for production).
+`SchemaUtils.create` under a database lock, so that nodes starting together take turns; then validate; not for
+production).
 
 ## 10. Configuration
 
