@@ -1,0 +1,138 @@
+{
+  "groups": [
+    {
+      "name": "arkitik.travako",
+      "type": "io.arkitik.travako.spring.TravakoProperties"
+    }
+  ],
+  "properties": [
+    {
+      "name": "arkitik.travako.cluster",
+      "type": "java.lang.String",
+      "description": "Name shared by all runners that run the same jobs. Required."
+    },
+    {
+      "name": "arkitik.travako.runner-id",
+      "type": "java.lang.String",
+      "description": "Unique per process; default is the host name plus random characters. A fixed id enables fast restart recovery."
+    },
+    {
+      "name": "arkitik.travako.workers",
+      "type": "java.lang.Integer",
+      "description": "Worker threads for jobs.",
+      "defaultValue": 10
+    },
+    {
+      "name": "arkitik.travako.poll.min-interval",
+      "type": "java.time.Duration",
+      "description": "Lower bound between polls (prevents hot loops).",
+      "defaultValue": "100ms"
+    },
+    {
+      "name": "arkitik.travako.poll.max-interval",
+      "type": "java.time.Duration",
+      "description": "Upper bound between polls (also the cross-node change latency).",
+      "defaultValue": "5s"
+    },
+    {
+      "name": "arkitik.travako.poll.batch-size",
+      "type": "java.lang.Integer",
+      "description": "Max claims per poll; default is the number of workers."
+    },
+    {
+      "name": "arkitik.travako.heartbeat",
+      "type": "java.time.Duration",
+      "description": "Heartbeat and reclaim interval.",
+      "defaultValue": "10s"
+    },
+    {
+      "name": "arkitik.travako.lease",
+      "type": "java.time.Duration",
+      "description": "Lease length; must be at least 3 times the heartbeat.",
+      "defaultValue": "30s"
+    },
+    {
+      "name": "arkitik.travako.shutdown-timeout",
+      "type": "java.time.Duration",
+      "description": "Grace period for running jobs at shutdown; keep it shorter than spring.lifecycle.timeout-per-shutdown-phase.",
+      "defaultValue": "30s"
+    },
+    {
+      "name": "arkitik.travako.misfire-threshold",
+      "type": "java.time.Duration",
+      "description": "Lateness above which a first try counts as a misfire.",
+      "defaultValue": "30s"
+    },
+    {
+      "name": "arkitik.travako.sync",
+      "type": "io.arkitik.travako.engine.SyncMode",
+      "description": "How declared JobSpec beans are applied at start: declared-wins, create-only or off.",
+      "defaultValue": "declared-wins"
+    },
+    {
+      "name": "arkitik.travako.class-handlers.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Resolve class handlers (class:<FQCN>) through the bean factory.",
+      "defaultValue": true
+    },
+    {
+      "name": "arkitik.travako.class-handlers.instantiate-packages",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Packages whose non-bean Job classes may be created by reflection; empty means beans only."
+    },
+    {
+      "name": "arkitik.travako.class-handlers.negative-cache",
+      "type": "java.time.Duration",
+      "description": "How long a node skips a class handler it could not resolve.",
+      "defaultValue": "1m"
+    },
+    {
+      "name": "arkitik.travako.housekeeping.interval",
+      "type": "java.time.Duration",
+      "description": "How often old jobs and runners are purged.",
+      "defaultValue": "1h"
+    },
+    {
+      "name": "arkitik.travako.housekeeping.retain-done",
+      "type": "java.time.Duration",
+      "description": "How long DONE and FAILED jobs are kept.",
+      "defaultValue": "2d"
+    },
+    {
+      "name": "arkitik.travako.housekeeping.retain-runners",
+      "type": "java.time.Duration",
+      "description": "How long DOWN runners are kept.",
+      "defaultValue": "1d"
+    },
+    {
+      "name": "arkitik.travako.store.exposed.table-prefix",
+      "type": "java.lang.String",
+      "description": "Prefix put before both table names; a letter followed by up to 30 letters, digits or underscores.",
+      "defaultValue": ""
+    },
+    {
+      "name": "arkitik.travako.store.exposed.schema-mode",
+      "type": "io.arkitik.travako.store.exposed.SchemaMode",
+      "description": "none, validate or create (create is for tests and prototypes).",
+      "defaultValue": "none"
+    },
+    {
+      "name": "arkitik.travako.store.exposed.claim-strategy",
+      "type": "io.arkitik.travako.store.exposed.ClaimStrategy",
+      "description": "portable or skip-locked.",
+      "defaultValue": "portable"
+    },
+    {
+      "name": "arkitik.travako.store.exposed.data-source-bean",
+      "type": "java.lang.String",
+      "description": "Name of the DataSource bean the default store uses when the application has several."
+    },
+    {
+      "name": "arkitik.travako.metrics.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Publish metrics when Micrometer is on the classpath.",
+      "defaultValue": true
+    }
+  ],
+  "hints": []
+}

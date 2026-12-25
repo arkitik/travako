@@ -13,6 +13,7 @@
         <module>travako-core</module>
         <module>travako-engine</module>
         <module>travako-liquibase</module>
+        <module>travako-starter</module>
     </modules>
     <name>Travako - Distributed Job Scheduler</name>
     <description>
@@ -59,6 +60,7 @@
         <mysql.version>9.6.0</mysql.version>
         <ojdbc.version>23.9.0.25.07</ojdbc.version>
         <hikari.version>7.1.0</hikari.version>
+        <spring-boot.version>4.0.5</spring-boot.version>
 
         <dokka.version>2.2.0</dokka.version>
         <kotlin.version>2.3.20</kotlin.version>

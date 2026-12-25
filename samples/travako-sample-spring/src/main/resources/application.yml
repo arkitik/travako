@@ -1,0 +1,24 @@
+spring:
+  main:
+    # The sample has no web server; without this the JVM would exit right after the context is started.
+    keep-alive: true
+  datasource:
+    url: ${TRAVAKO_DB_URL:jdbc:postgresql://localhost:5432/travako}
+    username: ${TRAVAKO_DB_USER:travako}
+    password: ${TRAVAKO_DB_PASSWORD}
+  lifecycle:
+    timeout-per-shutdown-phase: 60s
+
+arkitik:
+  travako:
+    cluster: sample
+    runner-id: ${TRAVAKO_RUNNER_ID:${HOSTNAME:local}-${random.int[1000,9999]}}
+    workers: 2
+    heartbeat: 10s
+    lease: 30s
+    shutdown-timeout: 20s
+    store:
+      exposed:
+        # Sample only: the store creates its tables; nodes that start together take turns (a database lock).
+        # Production: the Liquibase module creates the schema and every node runs with `validate`.
+        schema-mode: ${TRAVAKO_SCHEMA_MODE:create}

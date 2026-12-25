@@ -121,7 +121,8 @@ Everything below was observed in the v3.0.3 code.
 | `travako-core/travako-core-tck`          | Contract test suite (one class per store role), `InMemoryStore`, fake `Clock`                                                                            | `travako-core-store`, JUnit 5                                       |
 | `travako-engine`                         | The engine: poller, worker pool, heartbeat, housekeeper, schedule math, cron parser, `TravakoEngine.builder()`                | `travako-protocol`, `travako-core-store`, kotlin-stdlib, slf4j-api  |
 | `travako-starter` (aggregator POM)       | Groups the starters                                                                                                           | n/a                                                                 |
-| `travako-starter/travako-starter-spring` | Spring Boot auto-configuration, properties, bean discovery, optional Micrometer                                               | `travako-engine`, `travako-core-exposed`, spring-boot-autoconfigure |
+| `travako-starter/travako-starter-spring` | Spring Boot auto-configuration, properties, bean discovery, optional Micrometer                                               | `travako-engine`, `travako-core-exposed`, spring-boot-autoconfigure, spring-boot-jdbc |
+| `samples/travako-sample-spring`          | Runnable sample application (not a root module: never built by CI, never published)                                           | `travako-starter-spring`                                            |
 | `travako-liquibase`                      | v4 baseline changelog and the v3 to v4 migration (unchanged name)                                                             | none at runtime                                                     |
 
 That is 7 jar modules plus 2 aggregator POMs.
@@ -535,7 +536,9 @@ travako.schedule(JobSpec.builder("nightly", "daily-report")
 There is **no annotation** and no annotation processing. The starter discovers plain beans:
 
 - Every `Job` bean is registered as a handler under its bean name **and** under `class:<FQCN>`.
-- Every `JobSpec` bean is a declared job, synced at startup according to `sync` (section 8).
+- Every `JobSpec` bean, and every element of a `List<JobSpec>` or `Set<JobSpec>` bean, is a declared job, synced at
+  startup according to `sync` (section 8). One key is one job: the same spec twice is merged with a WARN, two different
+  specs with one key fail the start; arrays, maps and untyped collections are not read (a WARN names the bean).
 
 ```kotlin
 @Component("daily-report")
@@ -558,6 +561,17 @@ arkitik:
     cluster: billing
     # everything else has a default (section 10)
 ```
+
+Lifecycle: handlers are registered and the engine started in a `SmartLifecycle` bean (phase `DEFAULT_PHASE - 2048 - 100`)
+after the context is built, so a `Job` bean may inject the `Travako` facade. In Spring Boot 4.0.5 the web server's
+graceful shutdown is at `DEFAULT_PHASE - 1024` and its start/stop at `DEFAULT_PHASE - 2048`; phases start from low to high
+and stop from high to low, so the engine starts before the web server accepts traffic, and on stop the web server drains
+and stops first, then the engine closes and hands its running jobs back, and the connection pool closes last (bean
+destruction follows the lifecycle stop). Keep `spring.lifecycle.timeout-per-shutdown-phase` larger than
+`arkitik.travako.shutdown-timeout` (the starter warns when it is not). An application's own `Travako`, `TravakoStore`
+or bean named `travakoLifecycle` replaces the starter's. Several nodes may start at once with `schema-mode: create` (creation is
+serialized by a database lock, see 6.4); Liquibase with `validate` is still the way for production. A complete application is in
+`samples/travako-sample-spring` (not in the root build; install the starter first, then `mvn -f` on its POM).
 
 Dependency for a Spring Boot app: `travako-starter-spring` (which brings `travako-engine` and `travako-core-exposed`). To
 use another store, exclude `travako-core-exposed` and expose a `TravakoStore` bean. Jobs that exist only in the database
@@ -1156,7 +1170,8 @@ Prefix: `arkitik.travako`. Every key except `cluster` has a default.
 | `store.exposed.table-prefix`   | none                                       |                                                                            |
 | `store.exposed.schema-mode`    | `none`                                     | `none`, `validate`, `create`                                               |
 | `store.exposed.claim-strategy` | `portable`                                 | `portable` or `skip-locked`                                                |
-| `store.exposed.datasource.*`   | reuse the application's `DataSource`       | Optional dedicated pool, bound through Spring's own `DataSourceProperties` |
+| `store.exposed.datasource.*`   | reuse the application's `DataSource`       | Optional dedicated pool, bound through Spring's own `DataSourceProperties`; the store owns and closes it |
+| `store.exposed.data-source-bean` | none                                     | Name of the `DataSource` bean to use when the application has several (spec 003) |
 | `metrics.enabled`              | `true` when Micrometer is on the classpath |                                                                            |
 
 Removed v3 keys: `runner.duplication-detection` (duplicate ids are now rejected at start with a clear error unless the
@@ -1184,10 +1199,13 @@ interface TravakoListener {
 All listeners are called through one class, `event.ListenerDispatcher`. An exception (`Exception`) from a listener is
 caught and logged and the next listener is still called; it never affects scheduling.
 
-**Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `job`, `handler`, `outcome`),
-`travako.jobs.misfires` (counter), `travako.jobs.lease.lost` (counter), `travako.workers.active` and
-`travako.workers.queue` (gauges), `travako.poll.claimed` (distribution), `travako.store.errors` (counter; tag
-`operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler).
+**Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `job`, `handler`, `outcome` =
+`success`/`retry`/`failure`), `travako.jobs.skipped` (counter), `travako.jobs.misfires` (counter, approximate: lateness
+is measured with the node clock), `travako.jobs.lease.lost` (counter), `travako.jobs.handler.missing` (counter),
+`travako.workers.active` (gauge, derived from the listener events, so approximate), `travako.store.errors` (counter; tag
+`operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler, refreshed at most every 30 s).
+`travako.workers.queue` and `travako.poll.claimed` are not published: the listener SPI has no event for them (an engine
+hook would be needed).
 
 **Logging**: SLF4J, one line per claim/complete at DEBUG with the job key, fence and runner id; WARN for lease loss and
 store errors. The MDC carries `travako.job`, `travako.runner` and `travako.fence` while a job runs.

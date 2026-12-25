@@ -1,0 +1,3 @@
+io.arkitik.travako.spring.TravakoStoreAutoConfiguration
+io.arkitik.travako.spring.TravakoAutoConfiguration
+io.arkitik.travako.spring.TravakoMetricsAutoConfiguration

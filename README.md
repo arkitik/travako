@@ -9,12 +9,13 @@
 | `travako-core/travako-core-tck`           | `io.arkitik.travako.store.tck`| Contract test suite for stores, the reference `InMemoryStore`, `MutableClock` (see its [README](travako-core/travako-core-tck/README.md)) |
 | `travako-core/travako-core-exposed`       | `io.arkitik.travako.store.exposed` | The default database store over Exposed (`ExposedStore`), checked by the contract suite on H2, PostgreSQL, MySQL and Oracle |
 | `travako-engine`                          | `io.arkitik.travako.engine`   | The framework-free scheduling engine: `TravakoEngine.builder()` (see its [README](travako-engine/README.md)) |
+| `travako-starter/travako-starter-spring`  | `io.arkitik.travako.spring`   | Spring Boot auto-configuration for the engine and the Exposed store (see its [README](travako-starter/travako-starter-spring/README.md)) |
+| `samples/travako-sample-spring`           | `io.arkitik.travako.sample`   | Runnable sample application; not a reactor module, never built by CI or published (see its [README](samples/travako-sample-spring/README.md)) |
 | `travako-liquibase`                       | n/a                           | The v3 to v4 database migration changelog                                |
 
 The build (`mvn verify`) enforces the code rules: detekt limits (`config/detekt/detekt.yml`), Maven Enforcer
 dependency bans (no Spring, Exposed or radix in the core modules) and ArchUnit package rules. The design is in
-[docs/design/v4-design.md](docs/design/v4-design.md). The Spring starter and the database store come with specs 002 and
-003; the usage steps below describe v3 and are replaced then.
+[docs/design/v4-design.md](docs/design/v4-design.md). The usage steps below still describe v3; the v4 usage is in the starter README.
 
 **Oracle and `schema-mode: create`:** creation is serialized between nodes with a database lock. On Oracle that needs
 `EXECUTE ON SYS.DBMS_LOCK` for the database user; without it the store logs a WARN and nodes that start for the first
