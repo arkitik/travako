@@ -5,7 +5,31 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
             http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
+    <!--
+        Travako v4: creates the v4 tables and copies the jobs of a released v3 database (v2.4.5, v3.0.3: the cluster
+        is in travako_server, referenced by server_uuid) into them; the server_key layout is read as well. The v3
+        tables are never altered by this changelog.
+        Parameters (set them on the Liquibase run; the values below are the defaults):
+          travako.table-prefix  prefix of the v3 table names (read) and the v4 table names (written), used as it is.
+                                v3 adds an underscore itself: the v3 prefix "app" (tables app_travako_job_instance)
+                                is given here as "app_"
+          travako.zone          zone id of the v3 JVM (for example Asia/Amman); required when the v3 job table has rows
+          travako.new-install   "true" lets a run with a zone or a prefix proceed when the schema has no v3 job table
+                                at all (without it, that run stops). A v3 job table under another prefix always stops
+                                the run, so that a wrong prefix cannot migrate nothing
+          travako.batch-size    jobs per batch and commit, 1 to 1000
+          travako.report-file   when set, the migration report is also written to this file
+          travako.drop-v3       "true" removes the v3 tables after a successful migration; undefined (the default) keeps them
+    -->
     <property name="travako.table-prefix" value="" global="true"/>
-    <include file="v4.0.0/replace-server-with-server-key.xml" relativeToChangelogFile="true"/>
+    <property name="travako.zone" value="" global="true"/>
+    <property name="travako.new-install" value="" global="true"/>
+    <property name="travako.batch-size" value="500" global="true"/>
+    <property name="travako.report-file" value="" global="true"/>
+
+    <include file="v4.0.0/00-preconditions.xml" relativeToChangelogFile="true"/>
+    <include file="v4.0.0/10-create-v4-tables.xml" relativeToChangelogFile="true"/>
+    <include file="v4.0.0/20-migrate-v3-jobs.xml" relativeToChangelogFile="true"/>
+    <include file="v4.0.0/90-drop-v3.xml" relativeToChangelogFile="true"/>
 
 </databaseChangeLog>

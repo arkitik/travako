@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/90-drop-v3.xml">
+
+    <!--
+        Removes the v3 tables, only when the parameter travako.drop-v3 is "true" (a Liquibase run with no contexts runs
+        every change set, so a context alone would not keep this off). Without the parameter every change set below
+        is skipped. With it, the run stops unless the migration change set has run, and (second guard) stops before
+        dropping anything when a table that is not a v3 table has a foreign key to a v3 table. The tables are dropped
+        in the order that respects the v3 foreign keys, referencing tables first, and without cascadeConstraints, so that a foreign key
+        of yours is never removed: the database refuses the drop instead. Both guards are runAlways: they must run in
+        the run that drops, which is not the run that migrated (a change set that ran once is not run again).
+    -->
+    <changeSet id="v4.0.0-drop-v3-guard" author="travako" runAlways="true">
+        <preConditions onFail="HALT" onFailMessage="travako.drop-v3 is set but the v3 job migration has not run">
+            <or>
+                <not>
+                    <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+                </not>
+                <changeSetExecuted id="v4.0.0-migrate-v3-jobs" author="travako"
+                                   changeLogFile="db/changelog/travako/v4.0.0/20-migrate-v3-jobs.xml"/>
+            </or>
+        </preConditions>
+        <output>Travako: the clean-up guard passed</output>
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-foreign-key-guard" author="travako" runAlways="true">
+        <preConditions onFail="HALT">
+            <customPrecondition className="io.arkitik.travako.liquibase.DropGuard">
+                <param name="tablePrefix" value="${travako.table-prefix}"/>
+                <param name="dropV3" value="${travako.drop-v3}"/>
+            </customPrecondition>
+        </preConditions>
+        <output>Travako: no other table references a v3 table</output>
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_runner_job_event_state" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_runner_job_event_state"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_runner_job_event_state"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_job_event" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_job_event"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_job_event"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_job_instance_param" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_job_instance_param"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_job_instance_param"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_leader" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_leader"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_leader"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_job_instance" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_job_instance"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_job_instance"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_scheduler_runner" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_scheduler_runner"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_scheduler_runner"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-v3-travako_server" author="travako">
+        <preConditions onFail="CONTINUE">
+            <changeLogPropertyDefined property="travako.drop-v3" value="true"/>
+            <tableExists tableName="${travako.table-prefix}travako_server"/>
+        </preConditions>
+        <dropTable tableName="${travako.table-prefix}travako_server"/>
+        <!-- No rollback: dropped data cannot be restored -->
+    </changeSet>
+
+</databaseChangeLog>

@@ -12,4 +12,165 @@
     <name>Travako Liquibase</name>
     <description>Liquibase changelogs for the Travako database schema</description>
     <artifactId>travako-liquibase</artifactId>
+
+    <properties>
+        <!-- all: every container database (default); skip: none. Docker is needed for the container tests. -->
+        <travako.containers>all</travako.containers>
+        <!-- The 100,000-job test is tagged slow and off by default; -Pslow runs it. -->
+        <travako.excluded.groups>slow</travako.excluded.groups>
+    </properties>
+
+    <dependencies>
+        <!-- Provided: the custom change and precondition implement Liquibase interfaces; the user brings Liquibase.
+             The jar adds no dependency of its own beyond kotlin-stdlib, which every module has (design 4.1). -->
+        <dependency>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
+            <version>${liquibase.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- Test scope only: the migrated database is loaded with the v4 store and engine to prove it works. -->
+        <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-core-exposed</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-engine</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>${h2.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${postgresql.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.oracle.database.jdbc</groupId>
+            <artifactId>ojdbc11</artifactId>
+            <version>${ojdbc.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Test scope only: Spring's CronExpression is the reference that the weekday rewrite is compared with. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+            <version>7.0.6</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-mysql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-oracle-free</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>ban-framework-dependencies</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.springframework:*:*:*:compile</exclude>
+                                        <exclude>org.springframework:*:*:*:runtime</exclude>
+                                        <exclude>org.springframework.boot:*:*:*:compile</exclude>
+                                        <exclude>org.springframework.boot:*:*:*:runtime</exclude>
+                                        <exclude>io.arkitik.radix</exclude>
+                                        <exclude>io.arkitik.travako:travako-engine:*:*:compile</exclude>
+                                        <exclude>io.arkitik.travako:travako-core-exposed:*:*:compile</exclude>
+                                        <exclude>io.arkitik.travako:travako-core-store:*:*:compile</exclude>
+                                        <exclude>org.jetbrains.exposed:*:*:*:compile</exclude>
+                                    </excludes>
+                                    <message>The migration depends on no engine, store, Exposed or framework at compile
+                                        scope (spec 004 FR-012); they are allowed in test scope only.</message>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${travako.excluded.groups}</excludedGroups>
+                    <systemPropertyVariables>
+                        <travako.containers>${travako.containers}</travako.containers>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>fast</id>
+            <properties>
+                <travako.containers>fast</travako.containers>
+            </properties>
+        </profile>
+        <profile>
+            <id>slow</id>
+            <properties>
+                <travako.excluded.groups>none</travako.excluded.groups>
+            </properties>
+        </profile>
+    </profiles>
 </project>

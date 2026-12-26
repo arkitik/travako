@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/00-preconditions.xml">
+
+    <!--
+        First, before any table is created: a v3 database that cannot be migrated safely stops the run here, so
+        that a refusal changes nothing. The zone is needed when the v3 job table has rows; a new install needs none.
+    -->
+    <changeSet id="v4.0.0-check-zone-and-layout" author="travako">
+        <preConditions onFail="HALT">
+            <customPrecondition className="io.arkitik.travako.liquibase.ZoneAndLayoutCheck">
+                <param name="tablePrefix" value="${travako.table-prefix}"/>
+                <param name="zone" value="${travako.zone}"/>
+                <param name="newInstall" value="${travako.new-install}"/>
+            </customPrecondition>
+        </preConditions>
+        <output>Travako: the zone and the layout of the v3 tables were checked</output>
+    </changeSet>
+
+</databaseChangeLog>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/20-migrate-v3-jobs.xml">
+
+    <!--
+        Copies the v3 jobs and their params into the v4 table, in batches that commit one by one. A failure leaves the
+        batches that were committed and does not record this change set; running again completes the rest without
+        duplicates (a job that already exists in v4 is left as it is). Only runs when the v3 job table exists.
+    -->
+    <changeSet id="v4.0.0-migrate-v3-jobs" author="travako" runInTransaction="false">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="${travako.table-prefix}travako_job_instance"/>
+        </preConditions>
+        <customChange class="io.arkitik.travako.liquibase.MigrateV3Jobs">
+            <param name="tablePrefix" value="${travako.table-prefix}"/>
+            <param name="zone" value="${travako.zone}"/>
+            <param name="batchSize" value="${travako.batch-size}"/>
+            <param name="reportFile" value="${travako.report-file}"/>
+        </customChange>
+    </changeSet>
+
+</databaseChangeLog>

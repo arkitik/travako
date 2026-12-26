@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/10-create-v4-tables.xml">
+
+    <!--
+        The v4 tables of design 9.1 and 9.2 and their indexes, named with travako.table-prefix. Each change set is
+        skipped (and recorded) when its table or index already exists, so a database that has the v4 schema, for
+        example from schema-mode create, is left untouched. The v3 tables have other names and are not touched.
+    -->
+    <changeSet id="v4.0.0-create-travako-job" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="${travako.table-prefix}travako_job"/>
+            </not>
+        </preConditions>
+        <createTable tableName="${travako.table-prefix}travako_job">
+            <column name="id" type="VARCHAR(36)">
+                <constraints primaryKey="true" primaryKeyName="${travako.table-prefix}travako_job_pk" nullable="false"/>
+            </column>
+            <column name="cluster_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="job_key" type="VARCHAR(190)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="handler" type="VARCHAR(190)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="schedule_type" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="schedule_expr" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="schedule_zone" type="VARCHAR(64)"/>
+            <column name="initial_delay_ms" type="BIGINT"/>
+            <column name="status" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="pause_requested" type="SMALLINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="next_fire_at" type="BIGINT"/>
+            <column name="last_fire_at" type="BIGINT"/>
+            <column name="owner" type="VARCHAR(190)"/>
+            <column name="lease_until" type="BIGINT"/>
+            <column name="version" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attempt" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="max_attempts" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="backoff_ms" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="timeout_ms" type="BIGINT"/>
+            <column name="misfire_policy" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="params" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_error" type="VARCHAR(1000)"/>
+            <column name="created_at" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="v4.0.0-travako_job_key" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_key"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_key" unique="true">
+            <column name="cluster_name"/>
+            <column name="job_key"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="v4.0.0-travako_job_due" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_due"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_due">
+            <column name="cluster_name"/>
+            <column name="status"/>
+            <column name="next_fire_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="v4.0.0-travako_job_lease" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_lease"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_lease">
+            <column name="cluster_name"/>
+            <column name="status"/>
+            <column name="lease_until"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="v4.0.0-travako_job_owner" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_owner"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_owner">
+            <column name="owner"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="v4.0.0-create-travako-runner" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="${travako.table-prefix}travako_runner"/>
+            </not>
+        </preConditions>
+        <createTable tableName="${travako.table-prefix}travako_runner">
+            <column name="cluster_name" type="VARCHAR(100)">
+                <constraints primaryKey="true" primaryKeyName="${travako.table-prefix}travako_runner_pk" nullable="false"/>
+            </column>
+            <column name="runner_id" type="VARCHAR(190)">
+                <constraints primaryKey="true" primaryKeyName="${travako.table-prefix}travako_runner_pk" nullable="false"/>
+            </column>
+            <column name="host" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="runner_state" type="VARCHAR(8)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="started_at" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_heartbeat" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

@@ -20,7 +20,7 @@ still there, with the same key, the same schedule, the same parameters, and a se
 
 **Why this priority**: Without it, every user must rebuild their jobs by hand; it decides whether anyone upgrades.
 
-**Independent Test**: Build a v3 database with representative jobs (cron, fixed rate, one-time, with and without
+**Independent Test**: Build a v3 database with representative jobs (cron, fixed delay, one-time, with and without
 parameters, in every state), run the migration, start the v4 scheduler, and compare each job.
 
 **Acceptance Scenarios**:
@@ -29,8 +29,8 @@ parameters, in every state), run the migration, start the v4 scheduler, and comp
    job exists in v4 with the same key and the equivalent schedule.
 2. **Given** a v3 job with a cron schedule, **When** it is migrated, **Then** the zone given to the migration is stored
    with the schedule, and the next due moment is converted correctly.
-3. **Given** a v3 job with a repeat interval, **When** it is migrated, **Then** it becomes a fixed-rate job with the
-   same period.
+3. **Given** a v3 job with a repeat interval, **When** it is migrated, **Then** it becomes a fixed-delay job with the
+   same period (v3 ran repeat intervals with a fixed delay; owner decision D8).
 4. **Given** a v3 job with parameters, **When** it is migrated, **Then** all parameters (including empty values) are
    present in the v4 job.
 5. **Given** a v3 job that was running, down or done, **When** it is migrated, **Then** running and down jobs become
@@ -126,7 +126,8 @@ can check the result.
 
 ### Edge Cases
 
-- A v3 database that was never brought to the previous (server-key) layout: the migration says so and stops.
+- A v3 job table that has neither a `server_uuid` nor a `server_key` column: the migration says it is not a v3 job table and stops.
+- A table prefix: v3 itself puts an underscore after its prefix (`app` gives `app_travako_job_instance`), so the operator gives `app_`; a v3 job table under another prefix always stops the run (also with `travako.new-install=true`), and a zone or prefix with no v3 job table at all stops it too; both name what was looked for and record nothing (it never migrates nothing silently).
 - Two v3 clusters (server keys) in one database: each becomes its own cluster; keys are unique per cluster.
 - Table-name prefix used in v3: honoured when reading v3 tables and when writing v4 tables.
 - Jobs with a next due moment in a daylight-saving gap or overlap: converted to a valid moment, documented.
@@ -144,7 +145,8 @@ can check the result.
   class name in class-handler form), schedule, parameters, state and next due moment.
 - **FR-003**: The migration MUST convert cron schedules using a zone supplied by the operator, and MUST refuse to run
   without it.
-- **FR-004**: The migration MUST convert repeat intervals to fixed-rate schedules with the same period, and one-time
+- **FR-004**: The migration MUST convert repeat intervals to fixed-delay schedules with the same period (v3 ran them with a fixed delay, owner
+  decision D8), and one-time
   jobs to one-time schedules.
 - **FR-005**: The migration MUST map states as follows: waiting and down to waiting, running to waiting and due now,
   done to done.
@@ -183,7 +185,7 @@ can check the result.
 ## Assumptions
 
 - Operators accept a short outage: all v3 nodes are stopped during the migration.
-- v3 schema in the "server key" layout (the latest v3 changelog) is the starting point.
+- The starting point is the v3 schema as released (v2.4.5 and v3.0.3): the cluster is in `travako_server` and jobs reference it by `server_uuid`. A job table with a `server_key` column of its own is read as well. The migration never alters a v3 table.
 - The v3 job class names are kept when the developer ports the code, so class-handler names resolve.
 - The v4 table definitions here are the schema that the database store (spec 002) expects.
 - Which databases are supported is the list in spec 002.
