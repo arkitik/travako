@@ -3,9 +3,9 @@ spring:
     # The sample has no web server; without this the JVM would exit right after the context is started.
     keep-alive: true
   datasource:
-    url: ${TRAVAKO_DB_URL:jdbc:postgresql://localhost:5432/travako}
-    username: ${TRAVAKO_DB_USER:travako}
-    password: ${TRAVAKO_DB_PASSWORD}
+    url: ${TRAVAKO_DB_URL:jdbc:postgresql://localhost:5432/arkitik_travako}
+    username: ${TRAVAKO_DB_USER:arkitik_travako}
+    password: ${TRAVAKO_DB_PASSWORD:arkitik_travako}
   lifecycle:
     timeout-per-shutdown-phase: 60s
 

@@ -1,6 +1,7 @@
 # Travako Spring Boot sample
 
-A tiny Boot application with two jobs (`heartbeat-log` every 5 s, `cleanup` every minute) on PostgreSQL. It is **not
+A tiny Boot application on PostgreSQL with `heartbeat-log` (every 5 s), `cleanup` (every minute) and 100 generated jobs
+(`batch-001` to `batch-100`, each every minute). It is **not
 part of the root build** (CI never builds it) and is never published; it builds against the starter you install
 locally.
 
