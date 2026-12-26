@@ -24,7 +24,7 @@
         <!-- The in-memory store is the only store until spec 002 adds the database one. -->
         <dependency>
             <groupId>io.arkitik.travako</groupId>
-            <artifactId>travako-core-tck</artifactId>
+            <artifactId>travako-core-store-memory</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

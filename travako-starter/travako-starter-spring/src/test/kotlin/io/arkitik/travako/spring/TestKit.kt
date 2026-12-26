@@ -3,7 +3,7 @@ package io.arkitik.travako.spring
 import io.arkitik.travako.JobContext
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.h2.jdbcx.JdbcDataSource
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner

@@ -1,4 +1,4 @@
-package io.arkitik.travako.store.tck
+package io.arkitik.travako.store.memory
 
 import io.arkitik.travako.store.ClaimStore
 import io.arkitik.travako.store.JobStore
@@ -9,10 +9,10 @@ import io.arkitik.travako.store.TravakoStore
 import java.time.Clock
 
 /**
- * The reference [TravakoStore]: everything in memory behind one lock. Time comes from the [Clock]
- * ([MutableClock] in tests, [Clock.systemUTC] otherwise).
+ * The reference [TravakoStore]: everything in memory behind one lock. Time comes from the [Clock] (a test clock in
+ * tests, [Clock.systemUTC] otherwise).
  */
-class InMemoryStore private constructor(state: InMemoryState) :
+public class InMemoryStore private constructor(state: InMemoryState) :
     TravakoStore,
     StoreClock by state,
     JobStore by InMemoryJobStore(state),
@@ -20,5 +20,5 @@ class InMemoryStore private constructor(state: InMemoryState) :
     RunnerStore by InMemoryRunnerStore(state),
     MaintenanceStore by InMemoryMaintenanceStore(state) {
     @JvmOverloads
-    constructor(clock: Clock = Clock.systemUTC()) : this(InMemoryState(clock))
+    public constructor(clock: Clock = Clock.systemUTC()) : this(InMemoryState(clock))
 }

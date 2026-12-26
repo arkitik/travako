@@ -8,7 +8,7 @@ import io.arkitik.travako.TravakoListener
 import io.arkitik.travako.engine.TravakoEngine
 import io.arkitik.travako.jobSpec
 import io.arkitik.travako.spring.fixtures.ReportJob
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import io.arkitik.travako.store.tck.MutableClock
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry

@@ -6,7 +6,7 @@ import io.arkitik.travako.engine.TravakoEngine
 import io.arkitik.travako.spring.fixtures.ReportJob
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.springframework.beans.factory.support.DefaultListableBeanFactory
 import org.springframework.context.SmartLifecycle
 import org.springframework.core.env.MapPropertySource

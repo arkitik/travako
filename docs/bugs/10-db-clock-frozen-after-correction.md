@@ -13,7 +13,7 @@ Use a fake `read` that returns an earlier time after a later one.
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/DbClock.kt` (`now`).
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/DbClock.kt` (`now`).
 
 ## Stack trace
 

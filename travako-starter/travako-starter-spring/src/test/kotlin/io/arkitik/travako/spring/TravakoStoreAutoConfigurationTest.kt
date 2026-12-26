@@ -5,7 +5,7 @@ import io.arkitik.travako.JobSpec
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import java.time.Duration

@@ -1,8 +1,9 @@
 # travako-core-tck
 
 The Travako store contract suite: JUnit 5 test classes that check a `TravakoStore` against every rule of
-[contracts/store-spi.md](../../specs/001-scheduler-engine/contracts/store-spi.md), plus `InMemoryStore`, the reference
-store, and `MutableClock`.
+[contracts/store-spi.md](../../specs/001-scheduler-engine/contracts/store-spi.md), plus `MutableClock` and the fixtures.
+The reference in-memory store is a separate module, [travako-core-store-memory](../travako-core-store-memory/README.md); this
+module uses it at test scope for its own self-tests and does not ship it.
 
 ## Test a custom store
 
@@ -28,7 +29,7 @@ class MyStoreTest : TravakoStoreContract() {
   takes a `java.time.Clock`; a database store maps "advance" to a time offset that its `now()` applies.
 - `TravakoStoreContract` runs every per-role contract. A store that implements only some roles may extend only those
   contracts: `StoreContract` is the base, and `ClaimStoreContract`, `ClaimFilterContract`, `CompleteContract`,
-  `ClaimRaceContract`, `JobStoreContract`, `JobSpecUpdateContract`, `JobStateContract`, `RunnerStoreContract` and
+  `ClaimRaceContract`, `JobStoreContract`, `JobSpecUpdateContract`, `JobStateContract`, `RecreatedJobContract`, `RunnerStoreContract` and
   `MaintenanceStoreContract` each
   cover one role.
 - A store whose instances are separate objects over one backing (a database) overrides `callerStores`, so the claim
@@ -38,7 +39,7 @@ class MyStoreTest : TravakoStoreContract() {
 
 ## A database store as the example
 
-`travako-core-exposed` runs this suite on H2 and, through Testcontainers, on PostgreSQL, MySQL and Oracle. Its
+`travako-core-store-exposed` runs this suite on H2 and, through Testcontainers, on PostgreSQL, MySQL and Oracle. Its
 `ContainerStoreContractTest` is a short model: `newStore` empties the tables and returns a store over a pooled
 `DataSource`; `callerStores` returns several store objects over the same database, so the race has real callers.
 The race repeats with `-Dtravako.race.rounds=100` (the default is 3 rounds).

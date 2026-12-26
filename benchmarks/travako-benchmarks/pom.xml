@@ -25,7 +25,7 @@
         </dependency>
         <dependency>
             <groupId>io.arkitik.travako</groupId>
-            <artifactId>travako-core-exposed</artifactId>
+            <artifactId>travako-core-store-exposed</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

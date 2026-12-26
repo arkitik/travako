@@ -13,7 +13,7 @@ Start the store with a pgjdbc-ng `DataSource`.
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/DatabaseTime.kt` (`timeSql`).
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/DatabaseTime.kt` (`timeSql`).
 
 ## Stack trace
 

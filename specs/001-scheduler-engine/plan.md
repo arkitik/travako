@@ -43,7 +43,7 @@ dependencies limited to the standard library and SLF4J; `internal` by default wi
 or annotation processing.
 
 **Scale/Scope**: Verified with 3 nodes and 100 jobs over a simulated hour, and 8 callers against 1,000 due jobs in the
-claim race test. About 40 production classes across the four modules (the `travako-core-exposed` and
+claim race test. About 40 production classes across the four modules (the `travako-core-store-exposed` and
 `travako-starter-spring` classes of design section 4.5 belong to specs 002 and 003).
 
 ## Constitution Check
@@ -142,7 +142,7 @@ travako-engine/                           # io.arkitik.travako.engine    (protoc
 
 **Structure Decision**: Four of the design's seven jar modules (section 4.1), with exactly the packages and classes of
 section 4.5; no extra layers. `config/detekt/` is the only new top-level directory. The modules of specs 002 to 004
-(`travako-core-exposed`, `travako-starter-spring`, `travako-liquibase`) are not touched here, and the v3 child modules are
+(`travako-core-store-exposed`, `travako-starter-spring`, `travako-liquibase`) are not touched here, and the v3 child modules are
 removed in the first change set so the reused aggregator names are free.
 
 ## Delivery order

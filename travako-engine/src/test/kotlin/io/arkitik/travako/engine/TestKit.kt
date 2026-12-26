@@ -8,7 +8,7 @@ import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import io.arkitik.travako.store.tck.MutableClock
 import java.time.Duration
 import java.time.Instant

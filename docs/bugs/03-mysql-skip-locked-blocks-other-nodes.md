@@ -13,7 +13,7 @@ Hold a claim between its select and its update, then claim from a second caller.
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/ClaimQuery.kt` (`dueLocked`). Probably the select locks every waiting row it reads, not only those it returns (not confirmed with EXPLAIN).
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/ClaimQuery.kt` (`dueLocked`). Probably the select locks every waiting row it reads, not only those it returns (not confirmed with EXPLAIN).
 
 ## Stack trace
 

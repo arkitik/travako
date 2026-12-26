@@ -3,7 +3,7 @@ package io.arkitik.travako.deploy.sample
 import io.arkitik.travako.Travako
 import io.arkitik.travako.engine.TravakoEngine
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger

@@ -1,6 +1,6 @@
 package io.arkitik.travako.spring
 
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.springframework.boot.web.server.context.WebServerGracefulShutdownLifecycle
 import org.springframework.context.SmartLifecycle
 import java.util.concurrent.CopyOnWriteArrayList

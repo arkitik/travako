@@ -11,14 +11,14 @@ store passes the shared contract suite of `travako-core-tck`.
 
 - **[P]**: can run in parallel; **[Story]**: US1 to US3 from spec.md; none for Setup, Foundational and Polish
 - Field constraints are cited as `data-model.md Entity.field` and are not restated.
-- Paths: `P` = `io/arkitik/travako/store/exposed`; module dir `travako-core/travako-core-exposed/`; sources in
+- Paths: `P` = `io/arkitik/travako/store/exposed`; module dir `travako-core/travako-core-store-exposed/`; sources in
   `src/main/kotlin/P`, tests in `src/test/kotlin/P`.
 
 ---
 
 ## Phase 1: Module and tooling
 
-- [x] T001 Create `travako-core/travako-core-exposed/pom.xml` (parent `travako-core`, depends on `travako-core-store`, Exposed core/jdbc/java-time and `slf4j-api`; test scope: `travako-core-tck`, junit-jupiter, H2, `slf4j-simple`), add it to `travako-core/pom.xml` modules, manage the Exposed, driver and Testcontainers versions in the root `pom.xml`, and give it the same kotlin, detekt (antrun) and `-Xexplicit-api=strict` wiring as `travako-core-store`
+- [x] T001 Create `travako-core/travako-core-store-exposed/pom.xml` (parent `travako-core`, depends on `travako-core-store`, Exposed core/jdbc/java-time and `slf4j-api`; test scope: `travako-core-tck`, junit-jupiter, H2, `slf4j-simple`), add it to `travako-core/pom.xml` modules, manage the Exposed, driver and Testcontainers versions in the root `pom.xml`, and give it the same kotlin, detekt (antrun) and `-Xexplicit-api=strict` wiring as `travako-core-store`
 - [x] T002 [P] Enforcer: ban `org.springframework`, `io.arkitik.radix` and `io.arkitik.travako:travako-engine` in the new module POM; add `org.jetbrains.exposed` and `java.sql` driver bans to the `travako-engine` POM (design 4.6); add the Exposed packages to the ArchUnit rule of `travako-engine` `PackageRulesTest`
 - [x] T003 [P] `PackageRulesTest.kt` in the new module (no Spring, no engine, no package cycle) and a smoke test `ExposedSmokeTest.kt` that opens H2 in memory through Exposed and runs `SELECT 1`
 
@@ -47,7 +47,7 @@ store passes the shared contract suite of `travako-core-tck`.
 - [x] T017 [US1] `ExposedClaimStoreTest.kt` then `ExposedClaimStore.kt` `claimDue`: per-candidate conditional update, won rows read back, retry `scheduledAt = lastFireAt` (store-spi rule 13)
 - [x] T018 [US1] `CompletionUpdateTest.kt` then `CompletionUpdate.kt`: the new row state per `Outcome` (retry attempt, pause request, lastFireAt, DONE/FAILED), error trimmed to the column size (data-model.md `JobRecord.last_error`)
 - [x] T019 [US1] `ExposedClaimStore.complete`: fenced conditional update using `CompletionUpdate`; stale claim returns `false`
-- [x] T020 [US2] Wire `ClaimRaceContract` repeat count to `-Dtravako.race.rounds` if needed and make `ContractSuiteDetectsFaultTest` unaffected; run `mvn -pl travako-core/travako-core-exposed -am verify` until the H2 contract run is green
+- [x] T020 [US2] Wire `ClaimRaceContract` repeat count to `-Dtravako.race.rounds` if needed and make `ContractSuiteDetectsFaultTest` unaffected; run `mvn -pl travako-core/travako-core-store-exposed -am verify` until the H2 contract run is green
 
 ## Phase 4: User Story 3 (P2), schema modes and prefix
 

@@ -5,9 +5,9 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$root"
 
-# The seven jars of the reactor (design section 4.1). The test kit is one of them but is test support, so it is
-# also shown apart.
-jars=(travako-protocol travako-core/travako-core-store travako-core/travako-core-tck travako-core/travako-core-exposed
+# The eight jars of the reactor (design section 4.1). The test kit (the contract suite and the in-memory store) is
+# test support, so it is also shown apart.
+jars=(travako-protocol travako-core/travako-core-store travako-core/travako-core-store-memory travako-core/travako-core-tck travako-core/travako-core-store-exposed
       travako-engine travako-starter/travako-starter-spring travako-liquibase)
 aggregators=(travako-core travako-starter)
 
@@ -22,7 +22,7 @@ for dir in "${jars[@]}"; do
   n=$(find "$dir/src/main/kotlin" -name '*.kt' -print0 | xargs -0 cat | grep -cv '^[[:space:]]*$' || true)
   printf '  %-50s %6s lines\n' "$dir" "$n"
   total=$((total + n))
-  case "$dir" in *-tck) kit=$n ;; esac
+  case "$dir" in *-tck|*-store-memory) kit=$((kit + n)) ;; esac
 done
 echo "  jars: ${#jars[@]}"
 echo "  main LOC, all jars:             $total"

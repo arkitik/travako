@@ -9,7 +9,7 @@
         <version>v3.0.3</version>
     </parent>
 
-    <artifactId>travako-core-exposed</artifactId>
+    <artifactId>travako-core-store-exposed</artifactId>
     <name>Travako Core Exposed - Database Store</name>
 
     <properties>

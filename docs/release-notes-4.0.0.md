@@ -21,6 +21,12 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 - **Cron syntax.** Numbers, ranges, lists, steps, names and `?` are supported. The Spring 6.1 extensions (`L`, `W`, `#`,
   macros such as `@daily`) are not supported in 4.0.
 
+## Modules
+
+- **`InMemoryStore` has its own module.** `travako-core-store-memory` (package `io.arkitik.travako.store.memory`) now holds
+  `InMemoryStore`; `travako-core-tck` no longer ships it. Change the import from `io.arkitik.travako.store.tck.InMemoryStore`
+  and add the new dependency (test scope for tests). A custom store only needs `travako-core-tck` at test scope.
+
 ## Migration (Liquibase)
 
 - The v3 data is migrated by `travako-liquibase`. It reads the v3 tables **as released** (v2.4.5 and v3.0.3: the

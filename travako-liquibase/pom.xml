@@ -32,7 +32,7 @@
         <!-- Test scope only: the migrated database is loaded with the v4 store and engine to prove it works. -->
         <dependency>
             <groupId>io.arkitik.travako</groupId>
-            <artifactId>travako-core-exposed</artifactId>
+            <artifactId>travako-core-store-exposed</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
@@ -130,7 +130,7 @@
                                         <exclude>org.springframework.boot:*:*:*:runtime</exclude>
                                         <exclude>io.arkitik.radix</exclude>
                                         <exclude>io.arkitik.travako:travako-engine:*:*:compile</exclude>
-                                        <exclude>io.arkitik.travako:travako-core-exposed:*:*:compile</exclude>
+                                        <exclude>io.arkitik.travako:travako-core-store-exposed:*:*:compile</exclude>
                                         <exclude>io.arkitik.travako:travako-core-store:*:*:compile</exclude>
                                         <exclude>org.jetbrains.exposed:*:*:*:compile</exclude>
                                     </excludes>

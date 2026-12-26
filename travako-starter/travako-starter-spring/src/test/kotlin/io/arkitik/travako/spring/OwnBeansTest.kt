@@ -4,7 +4,7 @@ import io.arkitik.travako.JobSpec
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.Travako
 import io.arkitik.travako.engine.TravakoEngine
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.SmartLifecycle
 import org.springframework.context.annotation.Bean

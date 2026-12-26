@@ -9,7 +9,7 @@ import io.arkitik.travako.Travako
 import io.arkitik.travako.jobSpec
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import io.arkitik.travako.store.tck.MutableClock
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy

@@ -1,7 +1,7 @@
 package io.arkitik.travako.engine
 
 import io.arkitik.travako.Job
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals

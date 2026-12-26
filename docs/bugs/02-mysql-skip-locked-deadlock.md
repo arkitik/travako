@@ -13,7 +13,7 @@ Run `ExposedMysqlSkipLockedContractTest.every due job is claimed exactly once by
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/SkipLockedWinner.kt` (`claim`) and `ClaimWinner.kt:27` (`markRunning`). MySQL's deadlock record shows two claim updates cycling between the `travako_job_lease` and `travako_job_key` indexes.
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/SkipLockedWinner.kt` (`claim`) and `ClaimWinner.kt:27` (`markRunning`). MySQL's deadlock record shows two claim updates cycling between the `travako_job_lease` and `travako_job_key` indexes.
 
 ## Stack trace
 

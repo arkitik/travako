@@ -15,7 +15,7 @@ technical source is `docs/design/v4-design.md`, sections 5.6, 10 and 11; decisio
 
 **Language/Version**: Kotlin 2.3.20, JVM 21 (as specs 001 and 002).
 
-**Primary Dependencies**: `travako-engine`, `travako-core-exposed`, `spring-boot-autoconfigure`, `spring-boot-jdbc`
+**Primary Dependencies**: `travako-engine`, `travako-core-store-exposed`, `spring-boot-autoconfigure`, `spring-boot-jdbc`
 (for `DataSourceProperties` of the optional dedicated pool), `kotlin-reflect` (constructor binding of Kotlin classes),
 all of Spring Boot **4.0.5** (the v3 line; the BOM is imported in the starter modules only, so no other module changes
 version). `micrometer-core` is **optional**. No other dependency; no annotation processor (the configuration metadata is

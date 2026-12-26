@@ -8,7 +8,7 @@ import io.arkitik.travako.Travako
 import io.arkitik.travako.engine.handler.ClassHandlers
 import io.arkitik.travako.engine.handler.SampleJob
 import io.arkitik.travako.jobSpec
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList

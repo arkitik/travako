@@ -27,10 +27,10 @@ MySQL and Oracle are skipped, loudly). `-Pnightly` runs all four databases and r
 
 ```bash
 # the four databases
-mvn -pl travako-core/travako-core-exposed -am test \
+mvn -pl travako-core/travako-core-store-exposed -am test \
   -Dtest='ExposedStoreContractTest,ExposedPostgresContractTest,ExposedMysqlContractTest,ExposedOracleContractTest'
 # one database, every scenario
-mvn -pl travako-core/travako-core-exposed -am test -Dtest='Postgres*Scenarios'
+mvn -pl travako-core/travako-core-store-exposed -am test -Dtest='Postgres*Scenarios'
 ```
 
 ## 3. Race and clock
@@ -50,5 +50,5 @@ the test user (as SYS) and creates a second user without it; `OracleFallbackScen
 creates the schema, that one WARN says the first start is unprotected, and that the granted user gets no WARN (it does
 not claim that concurrent creation is safe there).
 
-Always run with `-am`. Without it, `-pl travako-core/travako-core-exposed` takes `travako-core-tck` from the local Maven
+Always run with `-am`. Without it, `-pl travako-core/travako-core-store-exposed` takes `travako-core-tck` from the local Maven
 repository, which can be stale, and then `-Dtravako.race.rounds` (read by the tck's `ClaimRaceContract`) has no effect.

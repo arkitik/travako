@@ -13,7 +13,7 @@ Fail one claim after its select while a second claim by the same runner takes th
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/SkipLockedWinner.kt` (`win`, `recovered`, `ownRows`).
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/SkipLockedWinner.kt` (`win`, `recovered`, `ownRows`).
 
 ## Stack trace
 

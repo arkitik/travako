@@ -1,6 +1,7 @@
 package io.arkitik.travako.store.tck
 
 import io.arkitik.travako.store.TravakoStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test

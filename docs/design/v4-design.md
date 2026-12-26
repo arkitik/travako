@@ -18,7 +18,7 @@ jobs; the database decides the winner. There is no leader, no assignment step an
 
 |                                        | v3.0.3                                       | v4 target                                             |
 |----------------------------------------|----------------------------------------------|-------------------------------------------------------|
-| Maven modules                          | 65 POMs (48 jars)                            | 7 jars (+2 aggregator POMs)                           |
+| Maven modules                          | 65 POMs (48 jars)                            | 8 jars (+2 aggregator POMs)                           |
 | Kotlin LOC (main)                      | ~9,300                                       | ~3,000 (target, not measured)                         |
 | Layers between API and SQL             | 8 per aggregate, about 7 hops per call       | 2 (engine → `TravakoStore`)                           |
 | Periodic loops per node                | 7 (8 with misfiring)                         | 3 (poller, heartbeat, housekeeper)                    |
@@ -115,37 +115,42 @@ Everything below was observed in the v3.0.3 code.
 | Module                                   | Purpose                                                                                                                       | Depends on                                                          |
 |------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
 | `travako-protocol`                       | Public contract: `Job`, `JobContext`, `Schedule`, `JobSpec`, the `Travako` facade, `JobView`, `JobFilter`, `TravakoListener` | none                                                                |
-| `travako-core` (aggregator POM)          | Groups the three store modules below                                                                                          | n/a                                                                 |
+| `travako-core` (aggregator POM)          | Groups the four store modules below                                                                                           | n/a                                                                 |
 | `travako-core/travako-core-store`        | The Store SPI: `TravakoStore` and its records                                                                                 | `travako-protocol`                                                  |
-| `travako-core/travako-core-exposed`      | Default store implementation on Exposed (2 tables, DB-time `now()`)                                                           | `travako-core-store`, Exposed core/jdbc/java-time                   |
-| `travako-core/travako-core-tck`          | Contract test suite (one class per store role), `InMemoryStore`, fake `Clock`                                                                            | `travako-core-store`, JUnit 5                                       |
+| `travako-core/travako-core-store-exposed`      | Default store implementation on Exposed (2 tables, DB-time `now()`)                                                           | `travako-core-store`, Exposed core/jdbc/java-time                   |
+| `travako-core/travako-core-store-memory` | The in-memory reference store `InMemoryStore` (for tests, demos and prototypes; no persistence)                               | `travako-core-store`                                                |
+| `travako-core/travako-core-tck`          | Contract test suite (one class per store role), fixtures, fake `Clock`                                                        | `travako-core-store`, JUnit 5                                       |
 | `travako-engine`                         | The engine: poller, worker pool, heartbeat, housekeeper, schedule math, cron parser, `TravakoEngine.builder()`                | `travako-protocol`, `travako-core-store`, kotlin-stdlib, slf4j-api  |
 | `travako-starter` (aggregator POM)       | Groups the starters                                                                                                           | n/a                                                                 |
-| `travako-starter/travako-starter-spring` | Spring Boot auto-configuration, properties, bean discovery, optional Micrometer                                               | `travako-engine`, `travako-core-exposed`, spring-boot-autoconfigure, spring-boot-jdbc |
+| `travako-starter/travako-starter-spring` | Spring Boot auto-configuration, properties, bean discovery, optional Micrometer                                               | `travako-engine`, `travako-core-store-exposed`, spring-boot-autoconfigure, spring-boot-jdbc |
 | `samples/travako-sample-spring`          | Runnable sample application (not a root module: never built by CI, never published)                                           | `travako-starter-spring`                                            |
 | `travako-liquibase`                      | v4 baseline changelog and the v3 to v4 migration (unchanged name)                                                             | none at runtime (`liquibase-core` is `provided`: the user brings it) |
 
-That is 7 jar modules plus 2 aggregator POMs.
+That is 8 jar modules plus 2 aggregator POMs.
 
 ```mermaid
 flowchart BT
     protocol["travako-protocol"]
     store["travako-core-store"]
-    exposed["travako-core-exposed"]
+    exposed["travako-core-store-exposed"]
+    memory["travako-core-store-memory"]
     tck["travako-core-tck"]
     engine["travako-engine"]
     starter["travako-starter-spring"]
     store --> protocol
     exposed --> store
+    memory --> store
     tck --> store
+    tck -.->|test scope| memory
     engine --> protocol
     engine --> store
     starter --> engine
     starter --> exposed
 ```
 
-`travako-core-tck` is a test-scoped artifact: custom store authors use it to verify their store, and `travako-engine`
-uses its `InMemoryStore` in its own tests.
+`travako-core-tck` is a test-scoped artifact: custom store authors use it to verify their store. `InMemoryStore` is its
+own module, `travako-core-store-memory`: `travako-engine` and the starter use it in their tests, and the TCK uses it for its
+own self-tests only (test scope).
 
 v3 already has aggregator POMs named `travako-core`, `travako-engine`, `travako-protocol` and `travako-starter`. v4
 reuses those directories and artifact ids with new content, so the v3 child modules (`travako-core-*`,
@@ -199,7 +204,7 @@ The code base follows a fixed, small structure. The rules are enforced by the bu
 | 2  | **Hard limits:** class at most 150 lines, function at most 20 lines, at most 4 constructor or function parameters, cyclomatic complexity at most 8, nesting depth at most 3, at most 10 functions per class, at most 3 returns per function. Tests are exempt from size limits. | Keeps every unit readable in one screen                      |
 | 3  | **Interfaces only at real boundaries:** the public API, the Store SPI roles, `JobFactory`, `Loop`, `Clock`. No interface per class, no `Impl` suffix. Implementations are named for what they are (`ExposedJobStore`, `InMemoryJobStore`).                                   | No ceremony; v3 had four interfaces per entity               |
 | 4  | **Two layers only:** engine → store roles. No DTOs that mirror records, no mappers between identical shapes, no "service" layer. Data is immutable (`data class`, `sealed interface`).                                                                                       | v3 had 8 layers and about 7 hops per call                    |
-| 5  | **Dependencies point one way:** `travako-protocol` ← `travako-core-store` ← `travako-engine`. `travako-core-exposed` and `travako-core-tck` depend only on `travako-core-store`. `travako-starter-spring` only wires. The engine never imports Spring, Exposed or JDBC.       | Keeps the core framework-free and the store replaceable      |
+| 5  | **Dependencies point one way:** `travako-protocol` ← `travako-core-store` ← `travako-engine`. `travako-core-store-exposed`, `travako-core-store-memory` and `travako-core-tck` depend only on `travako-core-store` (the TCK also on the memory store, test scope, for its own tests). `travako-starter-spring` only wires. The engine never imports Spring, Exposed or JDBC.       | Keeps the core framework-free and the store replaceable      |
 | 6  | **Framework code lives in the starter only.** No annotations anywhere else, and no annotation processing at all.                                                                                                                                                             | Spring-free engine, no processor complexity                  |
 | 7  | **Constructor injection, no hidden state:** no singletons, no static mutable state, no service locators. Time comes from `store.now()` or an injected `Clock`; threads from injected executors.                                                                              | Deterministic tests with a fake clock                        |
 | 8  | **`internal` by default.** Public: `travako-protocol`, the SPI in `travako-core-store`, `TravakoEngine` and its builder, and the starter's properties. `explicitApi()` is on in protocol, core-store and engine.                                                              | A small public surface is a small compatibility promise      |
@@ -239,7 +244,7 @@ consumer depends only on the role it uses.
 | `TravakoStore`                                                                                                                    | Composite of the five roles; adds no methods         |
 | `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `HeartbeatResult`, `PurgeResult` | Immutable records, one file each                     |
 
-**`travako-core/travako-core-exposed`** (`io.arkitik.travako.store.exposed`)
+**`travako-core/travako-core-store-exposed`** (`io.arkitik.travako.store.exposed`)
 
 | Class                                                               | Responsibility                                                         |
 |---------------------------------------------------------------------|------------------------------------------------------------------------|
@@ -257,17 +262,23 @@ consumer depends only on the role it uses.
 | `ExposedStoreConfig`                                                | Table prefix, schema mode                                               |
 | `SchemaCheck`                                                       | Validates (or creates) the tables at startup                           |
 
+**`travako-core/travako-core-store-memory`** (`io.arkitik.travako.store.memory`)
+
+| Class                                                                                    | Responsibility                                              |
+|------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| `InMemoryStore`                                                                          | Assembles the in-memory role classes                        |
+| `InMemoryJobStore`, `InMemoryClaimStore`, `InMemoryRunnerStore`, `InMemoryMaintenanceStore` | One role each, over `InMemoryState`                     |
+| `InMemoryState`                                                                          | The shared maps and their locking                           |
+| `CompletedJob`                                                                           | The state transition of a `complete`                        |
+
 **`travako-core/travako-core-tck`** (`io.arkitik.travako.store.tck`)
 
 | Class                                                                                    | Responsibility                                              |
 |------------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | `JobStoreContract`, `ClaimStoreContract`, `RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract` | One abstract contract test class per role, plus the race test |
 | `ClaimFilterContract`, `CompleteContract`, `JobStateContract`, `JobSpecUpdateContract`    | Further per-role contracts (claim filters, `complete`, job state rules) that `TravakoStoreContract` also runs |
-| `StoreContract`, `ContractFixtures`, `CompletedJob`                                      | The base class every contract extends, shared test data, and the state transition of a `complete` that the in-memory store applies |
+| `StoreContract`, `ContractFixtures`                                                       | The base class every contract extends and shared test data |
 | `TravakoStoreContract`                                                                   | Composes the role contracts for a complete store; `callerStores` is its hook for stores with several instances over one backing |
-| `InMemoryStore`                                                                          | Assembles the in-memory role classes                        |
-| `InMemoryJobStore`, `InMemoryClaimStore`, `InMemoryRunnerStore`, `InMemoryMaintenanceStore` | One role each, over `InMemoryState`                     |
-| `InMemoryState`                                                                          | The shared maps and their locking                           |
 | `MutableClock`                                                                           | A clock tests can advance                                   |
 
 **`travako-engine`** (`io.arkitik.travako.engine`, with sub-packages `loop`, `run`, `event`, `handler`, `schedule`)
@@ -351,7 +362,7 @@ comment that says why.
 | Tool                                                                                | What it enforces                                                                                                                                                                                                                                                                                                                       |
 |-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **detekt** (`config/detekt/detekt.yml`, `detekt-cli` run by `maven-antrun-plugin` in `verify`)  | The limits of rule 2 (`LargeClass`, `LongMethod`, `LongParameterList`, `CyclomaticComplexMethod`, `NestedBlockDepth`, `TooManyFunctions`, `ReturnCount`); forbidden class names (`ClassNaming`). Runs in full analysis mode with the module class path (`LongParameterList` needs type resolution). It does not hold per-module import rules: detekt cannot give each module its own `ForbiddenImport` list |
-| **Maven Enforcer** (`bannedDependencies`, in each of the four module POMs)          | Module direction (rule 5): Spring, Exposed and radix are banned from protocol, core-store, core-tck and engine, transitively; the ban on an engine dependency on a store implementation is added with spec 002, when one exists (R3) |
+| **Maven Enforcer** (`bannedDependencies`, in each of the core, engine and protocol module POMs)          | Module direction (rule 5): Spring, Exposed and radix are banned from protocol, core-store, core-store-memory, core-tck and engine, transitively; the ban on an engine dependency on a store implementation is added with spec 002, when one exists (R3) |
 | **ArchUnit** (a small `PackageRulesTest` in each module that has sub-packages)      | No framework imports (`org.springframework`, `org.jetbrains.exposed`, `io.arkitik.radix`); no package cycles; `engine.loop` does not use `engine.run` internals; nothing but the starter depends on the root `engine` package (this last rule belongs to the starter module, spec 003, and is not in the engine's test) |
 | **Kotlin `explicitApi()`** (`-Xexplicit-api=strict`, main sources only)             | Visibility (rule 8) in protocol, core-store and engine                                                                                                                                                                                                                                                                                 |
 
@@ -505,7 +516,7 @@ Changes made on one node are seen by the others within one poll interval, becaus
 val travako: Travako = TravakoEngine.builder()           // io.arkitik.travako.engine, module travako-engine
     .cluster("billing")                                  // v3 "server-key"
     .runnerId("billing-1")
-    .store(ExposedStore(dataSource))                     // travako-core-exposed; any TravakoStore works
+    .store(ExposedStore(dataSource))                     // travako-core-store-exposed; any TravakoStore works
     .handler("daily-report", Job { ctx -> report(ctx.params["day"]) })
     .handler("cleanup") { ctx -> cleanup() }
     .job(jobSpec("nightly", "daily-report") {            // declared at start (see sync modes, section 8)
@@ -573,8 +584,8 @@ or bean named `travakoLifecycle` replaces the starter's. Several nodes may start
 serialized by a database lock, see 6.4); Liquibase with `validate` is still the way for production. A complete application is in
 `samples/travako-sample-spring` (not in the root build; install the starter first, then `mvn -f` on its POM).
 
-Dependency for a Spring Boot app: `travako-starter-spring` (which brings `travako-engine` and `travako-core-exposed`). To
-use another store, exclude `travako-core-exposed` and expose a `TravakoStore` bean. Jobs that exist only in the database
+Dependency for a Spring Boot app: `travako-starter-spring` (which brings `travako-engine` and `travako-core-store-exposed`). To
+use another store, exclude `travako-core-store-exposed` and expose a `TravakoStore` bean. Jobs that exist only in the database
 (added at runtime) need no declaration at all.
 
 ### 5.7 Handler binding
@@ -737,7 +748,7 @@ A store must guarantee, and the TCK verifies:
 
 ### 6.3 Writing a custom store
 
-1. Depend on `travako-core-store`, and on `travako-core-tck` with test scope.
+1. Depend on `travako-core-store`, and on `travako-core-tck` with test scope (`travako-core-store-memory` is not needed).
 2. Implement `TravakoStore`, either as one class or as one small class per role combined with
    `class MyStore(...) : TravakoStore, JobStore by jobs, ClaimStore by claims, ...`. You may use any technology that can
    do a conditional write: SQL, MongoDB (`findOneAndUpdate`), DynamoDB (conditional `UpdateItem`), Redis (Lua).
@@ -755,7 +766,7 @@ A store must guarantee, and the TCK verifies:
 
 `TravakoStoreContract` composes one contract class per role (`JobStoreContract`, `ClaimStoreContract`,
 `RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract`), so a single role can also be tested on its own.
-`travako-core-tck` also ships `InMemoryStore` (reference implementation, used by the engine's own unit tests).
+`InMemoryStore` (reference implementation, used by the engine's own unit tests) is in `travako-core-store-memory`, not in the TCK.
 
 ### 6.4 Exposed implementation: reference SQL
 
@@ -1344,7 +1355,7 @@ as it is: v3 itself puts an underscore after its prefix, so the v3 prefix `app` 
 | Phase | Deliverable                                                                                                                                                  | Exit criteria                                                                          |
 |-------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | 1     | The build rules first (detekt config, Enforcer rules, ArchUnit tests, `explicitApi`), then remove the v3 child modules (so the reused aggregator names are free); `travako-protocol`, `travako-core-store`, `travako-engine`, schedule/cron implementation | A deliberately oversized class or a forbidden import fails `mvn verify`; engine unit tests green on `InMemoryStore`; a single-process demo schedules jobs |
-| 2     | `travako-core-exposed`, `travako-core-tck`                                                                                                                   | TCK green on H2, PostgreSQL, MySQL, Oracle; claim race test passes                     |
+| 2     | `travako-core-store-exposed`, `travako-core-tck`                                                                                                                   | TCK green on H2, PostgreSQL, MySQL, Oracle; claim race test passes                     |
 | 3     | `travako-starter-spring` (bean discovery for `Job` and `JobSpec`, class-handler factory, Micrometer), `samples/` replacing `travako-deploy`                  | `ApplicationContextRunner` tests; the sample app runs with 3 instances                 |
 | 4     | `travako-liquibase` v4 changelog and migration, upgrade guide, README rewrite                                                                                | Migration test on a populated v3 schema                                                |
 | 5     | Benchmarks against the section 13 targets; remove the `travako-deploy` module; release 4.0.0                                                                 | Reactor builds with 7 jars and 2 aggregator POMs; benchmark report; release notes 15.4 |

@@ -6,7 +6,7 @@ import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
 import io.arkitik.travako.store.PurgeResult
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CountDownLatch

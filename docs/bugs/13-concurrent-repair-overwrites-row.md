@@ -13,7 +13,7 @@ Two nodes repair the same damaged row with different specs.
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/JobRepairs.kt` (`rewrite`).
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/JobRepairs.kt` (`rewrite`).
 
 ## Stack trace
 

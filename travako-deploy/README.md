@@ -26,5 +26,5 @@ mvn -q -f travako-deploy/pom.xml exec:java -Dexec.args=40     # seconds to run, 
 
 `SampleApp.kt` is the whole wiring: `TravakoEngine.builder().cluster(..).runnerId(..).store(..).handler(..).job(..)
 .listener(..).build()`, then `start()` and `close()`. To use your own store, replace `InMemoryStore()` with any
-`TravakoStore` (see `travako-core/travako-core-tck/README.md`); the database store arrives with spec 002 and the Spring
+`TravakoStore` (see `travako-core/travako-core-tck/README.md`; `InMemoryStore` is in `travako-core/travako-core-store-memory`); the database store arrives with spec 002 and the Spring
 Boot starter with spec 003.

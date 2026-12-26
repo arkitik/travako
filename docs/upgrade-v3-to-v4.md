@@ -82,69 +82,69 @@ internal layer; nothing is needed in its place.
 
 | v3 module | Public types | v4 |
 |-----------|--------------|----|
-| `travako-core` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-exposed` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-exposed-job` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-exposed-job-event` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-exposed-leader` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-exposed-runner` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-exposed-server` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-job` | `TravakoJobInstanceParamRepository`, `TravakoJobInstanceRepository` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-job-event` | `TravakoJobEventRepository`, `TravakoRunnerJobEventStateRepository` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-leader` | `TravakoLeaderRepository` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-runner` | `TravakoSchedulerRunnerRepository` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-adapter-server` | `TravakoServerRepository` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-domain` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-domain-job` | `JobInstanceDomain`, `JobInstanceParamDomain`, `JobInstanceTriggerType`, `JobStatus` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-domain-job-event` | `JobEventDomain`, `JobEventType`, `RunnerJobEventStateDomain` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-domain-leader` | `LeaderDomain` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-domain-runner` | `InstanceState`, `SchedulerRunnerDomain` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-domain-server` | `ServerDomain` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-exposed` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-exposed-job` | `TravakoJobInstance`, `TravakoJobInstanceParam`, `TravakoJobInstanceParamTable`, `TravakoJobInstanceTable` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-exposed-job-event` | `TravakoJobEvent`, `TravakoJobEventTable`, `TravakoRunnerJobEventState`, `TravakoRunnerJobEventStateTable` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-exposed-leader` | `TravakoLeader`, `TravakoLeaderTable` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-exposed-runner` | `TravakoSchedulerRunner`, `TravakoSchedulerRunnerTable` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-exposed-server` | `TravakoServer`, `TravakoServerTable` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-job` | `TravakoJobInstance`, `TravakoJobInstanceParam` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-job-event` | `TravakoJobEvent`, `TravakoRunnerJobEventState` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-leader` | `TravakoLeader` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-runner` | `TravakoSchedulerRunner` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-entity-server` | `TravakoServer` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-function` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
+| `travako-core` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-exposed` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-exposed-job` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-exposed-job-event` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-exposed-leader` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-exposed-runner` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-exposed-server` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-job` | `TravakoJobInstanceParamRepository`, `TravakoJobInstanceRepository` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-job-event` | `TravakoJobEventRepository`, `TravakoRunnerJobEventStateRepository` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-leader` | `TravakoLeaderRepository` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-runner` | `TravakoSchedulerRunnerRepository` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-adapter-server` | `TravakoServerRepository` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-domain` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-domain-job` | `JobInstanceDomain`, `JobInstanceParamDomain`, `JobInstanceTriggerType`, `JobStatus` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-domain-job-event` | `JobEventDomain`, `JobEventType`, `RunnerJobEventStateDomain` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-domain-leader` | `LeaderDomain` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-domain-runner` | `InstanceState`, `SchedulerRunnerDomain` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-domain-server` | `ServerDomain` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-exposed` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-exposed-job` | `TravakoJobInstance`, `TravakoJobInstanceParam`, `TravakoJobInstanceParamTable`, `TravakoJobInstanceTable` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-exposed-job-event` | `TravakoJobEvent`, `TravakoJobEventTable`, `TravakoRunnerJobEventState`, `TravakoRunnerJobEventStateTable` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-exposed-leader` | `TravakoLeader`, `TravakoLeaderTable` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-exposed-runner` | `TravakoSchedulerRunner`, `TravakoSchedulerRunnerTable` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-exposed-server` | `TravakoServer`, `TravakoServerTable` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-job` | `TravakoJobInstance`, `TravakoJobInstanceParam` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-job-event` | `TravakoJobEvent`, `TravakoRunnerJobEventState` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-leader` | `TravakoLeader` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-runner` | `TravakoSchedulerRunner` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-entity-server` | `TravakoServer` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-function` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
 | `travako-core-function-processor` | `PreProcessor`, `Processor` | removed; worker threads are inside `travako-engine` |
-| `travako-core-function-transaction` | `TravakoTransactionalExecutor` | removed; transactions are inside `travako-core-exposed` |
-| `travako-core-operation` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-operation-job` | `AssignJobsToRunnerOperationProvider`, `AssignedRunnerJobsOperationProvider`, `FetchJobInstanceOperationProvider`, `IsJobAssignedToRunnerRole`, `JobErrors`, `MarkJobAsDoneWaitingOperationProvider`, `MarkJobAsRunningOperationProvider`, `MarkJobAsWaitingOperationProvider`, `RegisterJobOperationProvider`, `RemoveRunnerJobsAssigneeOperationProvider`, `ServerJobsOperationProvider`, `UpdateJobOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-operation-job-event` | `EventIsProcessedForRunnerRole`, `InsertJobEventOperationProvider`, `JobEventErrors`, `OperationProviderMarkEventProcessedForRunner`, `PendingEventsForRunnerOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-operation-leader` | `CurrentLeaderOperationProvider`, `FetchServerLeaderOperationProvider`, `IsLeaderBeforeRole`, `LeaderErrors`, `RegisterLeaderServerOperationProvider`, `ServerAlreadyHaveRegisteredLeaderRole`, `ServerNotRegisteredLeaderRole`, `SwitchServerOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-operation-runner` | `ChangeRunnerStateToDownOperationProvider`, `ChangeRunnerStateToUpOperationProvider`, `CheckRegisteredAndUpRole`, `CheckRegisteredRole`, `CheckUnRegisteredRole`, `FetchOldestHeartbeatRunnerOperationProvider`, `FetchSchedulerRunnerOperationProvider`, `FetchServerSchedulerRunnerOperationProvider`, `FetchServerSchedulerRunningRunnersOperationProvider`, `LogRunnerHeartbeatOperationProvider`, `RegisterRunnerOperationProvider`, `RunnerDetailsOperationProvider`, `RunnerErrors`, `ServerRunnersOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-operation-server` | `FetchServerOperationProvider`, `IsServerRegisteredRole`, `RegisterServerOperationProvider`, `ServerAlreadyRegisteredRole`, `ServerErrors` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-job` | `JobInstancePortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-job-event` | `JobEventPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-jpa` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-jpa-job` | `JobInstanceJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-jpa-job-event` | `JobEventJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-jpa-leader` | `LeaderJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-jpa-runner` | `RunnerJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-jpa-server` | `ServerJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-leader` | `LeaderPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-runner` | `RunnerPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-port-server` | `ServerPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-domain` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-domain-job` | `JobCleanupDto`, `JobDomainDto`, `JobDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-domain-leader` | `LeaderDomainSdk`, `LeaderDomainServerDto` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-domain-runner` | `RunnerDomainDto`, `SchedulerRunnerDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-domain-server` | `ServerDomainDto`, `ServerDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-job` | `AssignJobsToRunnerDto`, `AssignedJobsToRunnerDto`, `AssignedRunnerJobDto`, `CreateJobDto`, `JobDetails`, `JobInstanceSdk`, `JobKeyDto`, `JobRunnerKeyDto`, `JobServerDto`, `JobServerRunnerKeyDto`, `JobServerRunnerKeyNextExecutionDto`, `UpdateJobParamsDto`, `UpdateJobRequest`, `UpdateJobTriggerDto` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-job-event` | `EventDataDto`, `EventsDto`, `JobEventKeyDto`, `JobEventRunnerKeyAndUuidDto`, `JobEventRunnerKeyDto`, `JobEventSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-leader` | `IsLeaderBeforeDto`, `LeaderRunnerDetails`, `LeaderRunnerKeyDto`, `LeaderSdk`, `LeaderServerKeyDto` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-runner` | `RunnerDetails`, `RunnerKeyDto`, `RunnerServerKeyDto`, `SchedulerRunnerSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
-| `travako-core-sdk-server` | `ServerKeyDto`, `ServerSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
+| `travako-core-function-transaction` | `TravakoTransactionalExecutor` | removed; transactions are inside `travako-core-store-exposed` |
+| `travako-core-operation` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-operation-job` | `AssignJobsToRunnerOperationProvider`, `AssignedRunnerJobsOperationProvider`, `FetchJobInstanceOperationProvider`, `IsJobAssignedToRunnerRole`, `JobErrors`, `MarkJobAsDoneWaitingOperationProvider`, `MarkJobAsRunningOperationProvider`, `MarkJobAsWaitingOperationProvider`, `RegisterJobOperationProvider`, `RemoveRunnerJobsAssigneeOperationProvider`, `ServerJobsOperationProvider`, `UpdateJobOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-operation-job-event` | `EventIsProcessedForRunnerRole`, `InsertJobEventOperationProvider`, `JobEventErrors`, `OperationProviderMarkEventProcessedForRunner`, `PendingEventsForRunnerOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-operation-leader` | `CurrentLeaderOperationProvider`, `FetchServerLeaderOperationProvider`, `IsLeaderBeforeRole`, `LeaderErrors`, `RegisterLeaderServerOperationProvider`, `ServerAlreadyHaveRegisteredLeaderRole`, `ServerNotRegisteredLeaderRole`, `SwitchServerOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-operation-runner` | `ChangeRunnerStateToDownOperationProvider`, `ChangeRunnerStateToUpOperationProvider`, `CheckRegisteredAndUpRole`, `CheckRegisteredRole`, `CheckUnRegisteredRole`, `FetchOldestHeartbeatRunnerOperationProvider`, `FetchSchedulerRunnerOperationProvider`, `FetchServerSchedulerRunnerOperationProvider`, `FetchServerSchedulerRunningRunnersOperationProvider`, `LogRunnerHeartbeatOperationProvider`, `RegisterRunnerOperationProvider`, `RunnerDetailsOperationProvider`, `RunnerErrors`, `ServerRunnersOperationProvider` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-operation-server` | `FetchServerOperationProvider`, `IsServerRegisteredRole`, `RegisterServerOperationProvider`, `ServerAlreadyRegisteredRole`, `ServerErrors` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-job` | `JobInstancePortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-job-event` | `JobEventPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-jpa` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-jpa-job` | `JobInstanceJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-jpa-job-event` | `JobEventJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-jpa-leader` | `LeaderJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-jpa-runner` | `RunnerJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-jpa-server` | `ServerJpaPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-leader` | `LeaderPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-runner` | `RunnerPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-port-server` | `ServerPortContext` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-domain` | (aggregator POM, no types) | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-domain-job` | `JobCleanupDto`, `JobDomainDto`, `JobDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-domain-leader` | `LeaderDomainSdk`, `LeaderDomainServerDto` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-domain-runner` | `RunnerDomainDto`, `SchedulerRunnerDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-domain-server` | `ServerDomainDto`, `ServerDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-job` | `AssignJobsToRunnerDto`, `AssignedJobsToRunnerDto`, `AssignedRunnerJobDto`, `CreateJobDto`, `JobDetails`, `JobInstanceSdk`, `JobKeyDto`, `JobRunnerKeyDto`, `JobServerDto`, `JobServerRunnerKeyDto`, `JobServerRunnerKeyNextExecutionDto`, `UpdateJobParamsDto`, `UpdateJobRequest`, `UpdateJobTriggerDto` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-job-event` | `EventDataDto`, `EventsDto`, `JobEventKeyDto`, `JobEventRunnerKeyAndUuidDto`, `JobEventRunnerKeyDto`, `JobEventSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-leader` | `IsLeaderBeforeDto`, `LeaderRunnerDetails`, `LeaderRunnerKeyDto`, `LeaderSdk`, `LeaderServerKeyDto` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-runner` | `RunnerDetails`, `RunnerKeyDto`, `RunnerServerKeyDto`, `SchedulerRunnerSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
+| `travako-core-sdk-server` | `ServerKeyDto`, `ServerSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
 | `travako-core-store` | (aggregator POM, no types) | `travako-core-store` (the store SPI, rewritten: five role interfaces and `TravakoStore`) |
 | `travako-core-store-job` | `JobInstanceCreator`, `JobInstanceParamCreator`, `JobInstanceParamStore`, `JobInstanceParamStoreQuery`, `JobInstanceParamUpdater`, `JobInstanceStore`, `JobInstanceStoreQuery`, `JobInstanceUpdater` | `travako-core-store` (the store SPI, rewritten: five role interfaces and `TravakoStore`) |
 | `travako-core-store-job-event` | `JobEventCreator`, `JobEventStore`, `JobEventStoreQuery`, `JobEventUpdater`, `RunnerJobEventStateCreator`, `RunnerJobEventStateStore`, `RunnerJobEventStateStoreQuery`, `RunnerJobEventStateUpdater` | `travako-core-store` (the store SPI, rewritten: five role interfaces and `TravakoStore`) |
@@ -155,7 +155,7 @@ internal layer; nothing is needed in its place.
 | `travako-engine` | (aggregator POM, no types) | `travako-engine` (rewritten) |
 | `travako-engine-job-misfiring` | `TravakoJobMisfiringConfig`, `TravakoJobMisfiringPortContext` | `travako-engine`: misfire handling is built in (`misfire` per job, `misfire-threshold`) |
 | `travako-engine-job-recovery` | `TravakoJobRecoveryPortContext` | `travako-engine`: lease recovery is built in (`lease`, `heartbeat`) |
-| `travako-core-sdk-domain-job-event` | `JobEventDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-exposed` and `travako-engine` |
+| `travako-core-sdk-domain-job-event` | `JobEventDomainSdk` | internal layers: replaced by `travako-core-store`, `travako-core-store-exposed` and `travako-engine` |
 | `travako-engine-cleanup` | `TravakoCleanupConfig`, `TravakoCleanupPortContext` | `travako-engine`: old rows are purged by the housekeeper (section 4: `cleanup.*` settings) |
 | `travako-protocol-job` | `StatefulTravakoJob`, `TravakoJob`, `TravakoJobExecutionData`, `TravakoJobExecutionResult` | `travako-protocol`: `Job`, `JobSpec`, `JobContext` (section "API mapping") |
 | `travako-plugin` | (aggregator POM, no types) | removed |

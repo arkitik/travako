@@ -34,6 +34,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-core-store-memory</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <scope>test</scope>
@@ -68,7 +74,7 @@
                                         <exclude>org.springframework.boot</exclude>
                                         <exclude>org.jetbrains.exposed</exclude>
                                         <exclude>io.arkitik.radix</exclude>
-                                        <exclude>io.arkitik.travako:travako-core-exposed</exclude>
+                                        <exclude>io.arkitik.travako:travako-core-store-exposed</exclude>
                                     </excludes>
                                     <message>Framework-free core (constitution III): no Spring, Exposed, radix or store implementation.</message>
                                 </bannedDependencies>

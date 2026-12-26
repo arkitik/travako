@@ -18,7 +18,7 @@
 
 ## Phase 1: Module and tooling
 
-- [x] T001 `travako-liquibase/pom.xml`: Kotlin plugin as `travako-core-store`; `liquibase-core` provided; test: JUnit 5, H2, Testcontainers (PostgreSQL, MySQL, Oracle), ArchUnit, `slf4j-simple`, `travako-core-exposed` and `travako-engine` in **test** scope only; root `pom.xml` adds a `liquibase.version` property (research R1)
+- [x] T001 `travako-liquibase/pom.xml`: Kotlin plugin as `travako-core-store`; `liquibase-core` provided; test: JUnit 5, H2, Testcontainers (PostgreSQL, MySQL, Oracle), ArchUnit, `slf4j-simple`, `travako-core-store-exposed` and `travako-engine` in **test** scope only; root `pom.xml` adds a `liquibase.version` property (research R1)
 - [x] T002 [P] Enforcer in that POM: ban `travako-engine`, `travako-core-*` and any `org.springframework*` at compile scope (FR-012)
 - [x] T003 [P] `PackageRulesTest.kt`: no main class imports the engine, store, Exposed or Spring; only `MigrateV3Jobs` and `ZoneAndLayoutCheck` are public (FR-012, research R7)
 - [x] T004 [P] v3 fixtures `src/test/resources/v3/{h2,postgresql,mysql,oracle}.sql`: v3 DDL (research R2, the released layout of v3.0.3 with `travako_server`) and a loader `V3Fixture.kt` for 20 representative jobs (cron, repeat, one-time, all four states, empty/NULL param values, two server keys, a prefix variant)
@@ -55,7 +55,7 @@
 **Test**: the 20-job set migrates at 100% with equal key, handler, schedule, params and state map.
 
 - [x] T019 [US1] `RepresentativeJobsTest.kt` (H2, SC-001): assert each of the 20 fixtures against the maps of `data-model.md`; includes two server keys, a prefix run, empty params, running one-time job
-- [x] T020 [US1] `EngineLoadsMigratedJobsTest.kt` (test scope uses `travako-core-exposed` and `travako-engine`): the migrated database opens with the v4 store and engine; schedules and params survive
+- [x] T020 [US1] `EngineLoadsMigratedJobsTest.kt` (test scope uses `travako-core-store-exposed` and `travako-engine`): the migrated database opens with the v4 store and engine; schedules and params survive
 - [x] T021 [P] [US1] `RepresentativeJobsContainersTest.kt`: T019 on PostgreSQL, MySQL, Oracle
 - [x] T022 [P] [US1] `LargeMigrationTest.kt` tagged `slow`: 100,000 jobs on H2 and PostgreSQL; print the time (SC-003)
 

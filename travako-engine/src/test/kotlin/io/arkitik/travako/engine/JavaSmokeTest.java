@@ -7,7 +7,7 @@ import io.arkitik.travako.JobSpec;
 import io.arkitik.travako.JobStatus;
 import io.arkitik.travako.Schedule;
 import io.arkitik.travako.Travako;
-import io.arkitik.travako.store.tck.InMemoryStore;
+import io.arkitik.travako.store.memory.InMemoryStore;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;

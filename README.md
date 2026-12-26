@@ -9,8 +9,9 @@ that dies hands its jobs to the others, and nothing needs a leader.
 |-------------------------------------------|-------------------------------|--------------------------------------------------------------------------|
 | `travako-protocol`                        | `io.arkitik.travako`          | Public contract: `Job`, `Schedule`, `JobSpec`, the `Travako` facade, `JobView`, `JobFilter`, `TravakoListener`; no dependencies |
 | `travako-core/travako-core-store`         | `io.arkitik.travako.store`    | The store SPI: five role interfaces (`StoreClock`, `RunnerStore`, `MaintenanceStore`, `JobStore`, `ClaimStore`) and the composite `TravakoStore` |
-| `travako-core/travako-core-tck`           | `io.arkitik.travako.store.tck`| Contract test suite for stores, the reference `InMemoryStore`, `MutableClock` (see its [README](travako-core/travako-core-tck/README.md)) |
-| `travako-core/travako-core-exposed`       | `io.arkitik.travako.store.exposed` | The default database store over Exposed (`ExposedStore`), checked by the contract suite on H2, PostgreSQL, MySQL and Oracle |
+| `travako-core/travako-core-store-memory`  | `io.arkitik.travako.store.memory` | The reference `InMemoryStore` for tests, demos and prototypes (see its [README](travako-core/travako-core-store-memory/README.md)) |
+| `travako-core/travako-core-tck`           | `io.arkitik.travako.store.tck`| Contract test suite for stores, `MutableClock` (see its [README](travako-core/travako-core-tck/README.md)) |
+| `travako-core/travako-core-store-exposed`       | `io.arkitik.travako.store.exposed` | The default database store over Exposed (`ExposedStore`), checked by the contract suite on H2, PostgreSQL, MySQL and Oracle |
 | `travako-engine`                          | `io.arkitik.travako.engine`   | The framework-free scheduling engine: `TravakoEngine.builder()` (see its [README](travako-engine/README.md)) |
 | `travako-starter/travako-starter-spring`  | `io.arkitik.travako.spring`   | Spring Boot auto-configuration for the engine and the Exposed store (see its [README](travako-starter/travako-starter-spring/README.md)) |
 | `samples/travako-sample-spring`           | `io.arkitik.travako.sample`   | Runnable sample application; not a reactor module, never built by CI or published (see its [README](samples/travako-sample-spring/README.md)) |

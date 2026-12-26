@@ -13,7 +13,7 @@ Inject a connection failure on the commit reply and on the following read.
 
 ## Where
 
-`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/PortableWinner.kt` (`take`), `ExposedRunnerStore.kt` (`heartbeat`).
+`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/PortableWinner.kt` (`take`), `ExposedRunnerStore.kt` (`heartbeat`).
 
 ## Stack trace
 

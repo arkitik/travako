@@ -10,7 +10,7 @@ import io.arkitik.travako.spring.fixtures.CleanupJob
 import io.arkitik.travako.spring.fixtures.ReportJob
 import io.arkitik.travako.spring.fixtures.Runs
 import io.arkitik.travako.store.NewJob
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import io.arkitik.travako.jobSpec
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException
 import org.springframework.context.ConfigurableApplicationContext

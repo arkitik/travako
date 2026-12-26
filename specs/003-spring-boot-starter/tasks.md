@@ -19,7 +19,7 @@ Nothing was run by the author of these tasks (the checkboxes mean "written"); Tr
 ## Phase 1: Module and tooling
 
 - [x] T001 Root `pom.xml`: `spring-boot.version` 4.0.5; module `travako-starter` (the sample is not a root module, decision 2). Create `travako-starter/pom.xml` (aggregator) and `travako-starter/travako-starter-spring/pom.xml` (engine, exposed, `spring-boot-autoconfigure`, `spring-boot-jdbc`, `kotlin-reflect`, optional `micrometer-core`; test: `spring-boot-test`, tck, H2, HikariCP, ArchUnit, `slf4j-simple`; Boot BOM imported in this module only)
-- [x] T002 [P] Enforcer in the starter POM: ban `org.springframework.boot:spring-boot-configuration-processor` and kapt (no annotation processing, FR-006); `travako-core-exposed` and `travako-engine` bans stay as they are
+- [x] T002 [P] Enforcer in the starter POM: ban `org.springframework.boot:spring-boot-configuration-processor` and kapt (no annotation processing, FR-006); `travako-core-store-exposed` and `travako-engine` bans stay as they are
 - [x] T003 [P] `PackageRulesTest.kt`: the starter has no class in `store.exposed` internals, no engine internals, defines no annotation (`isAnnotation` is false for every class of the package) and no class named like scheduling or store logic (SC-004, FR-006, FR-011)
 
 ## Phase 2: Settings (US3, blocks every story)
@@ -67,4 +67,4 @@ Nothing was run by the author of these tasks (the checkboxes mean "written"); Tr
 - [x] T024 [US1] Lifecycle phase `DEFAULT_PHASE - 2048 - 100` from the real web-server phases; `LifecycleOrderTest` against the real graceful constant (test dependency `spring-boot-web-server`) and a pool probe; docs (research R4, contracts, design 5.6, starter README)
 - [x] T025 [US2] `SpecBeans.kt`, `SpecBeansTest.kt`: one key is one job (identical: WARN; different: startup fails naming key and both beans), arrays/maps/untyped collections named in a WARN; docs
 - [x] T027 Round 4: Oracle test grant and fallback WARN, detekt fixes, `withRelease`, name-based Oracle lock (specs/002 T055)
-- [x] T026 Concurrent schema creation (spec 002 follow-up, decision 5) in `travako-core-exposed`, see specs/002 T054; sample and starter READMEs: "create once" is now optional guidance
+- [x] T026 Concurrent schema creation (spec 002 follow-up, decision 5) in `travako-core-store-exposed`, see specs/002 T054; sample and starter READMEs: "create once" is now optional guidance

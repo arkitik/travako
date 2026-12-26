@@ -14,7 +14,8 @@
     <packaging>pom</packaging>
     <modules>
         <module>travako-core-store</module>
+        <module>travako-core-store-memory</module>
         <module>travako-core-tck</module>
-        <module>travako-core-exposed</module>
+        <module>travako-core-store-exposed</module>
     </modules>
 </project>

@@ -11,7 +11,7 @@ import io.arkitik.travako.store.MaintenanceStore
 import io.arkitik.travako.store.RunnerStore
 import io.arkitik.travako.store.StoreClock
 import io.arkitik.travako.store.TravakoStore
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList

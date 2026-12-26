@@ -35,7 +35,7 @@ Rationale: layers and names are where v3 lost its clarity; a reader should find 
 Framework code MUST live only in `travako-starter-spring`, and persistence code only in the store modules.
 Annotations and annotation processing MUST NOT be used to declare jobs or wire the engine: jobs are plain
 `Job` and `JobSpec` values and beans. Dependencies point one way: protocol, then core-store, then engine;
-`travako-core-exposed` and `travako-core-tck` depend only on `travako-core-store`.
+`travako-core-store-exposed`, `travako-core-store-memory` and `travako-core-tck` depend only on `travako-core-store` (the TCK also on the memory store at test scope).
 
 Rationale: a framework-free engine is usable without Spring, testable without a database, and keeps the store
 replaceable.
@@ -66,11 +66,11 @@ Rationale: v3 had no tests at all; v4's guarantees are only as good as the tests
 
 - Language and build: Kotlin on the JVM 21, built with Maven. Sources live in `src/main/kotlin` and
   `src/test/kotlin`.
-- Modules (seven jars and two aggregator POMs): `travako-protocol`; `travako-core` containing
-  `travako-core-store`, `travako-core-exposed` and `travako-core-tck`; `travako-engine`; `travako-starter`
+- Modules (eight jars and two aggregator POMs): `travako-protocol`; `travako-core` containing
+  `travako-core-store`, `travako-core-store-memory` (owner decision 2026-12-26), `travako-core-store-exposed` and `travako-core-tck`; `travako-engine`; `travako-starter`
   containing `travako-starter-spring`; and `travako-liquibase`. A new module needs an amendment of this
   constitution.
-- Packages: one root package per module (`io.arkitik.travako` for the protocol, then `.store`, `.store.exposed`,
+- Packages: one root package per module (`io.arkitik.travako` for the protocol, then `.store`, `.store.memory`, `.store.exposed`,
   `.store.tck`, `.engine`, `.starter.spring`), at most one level of sub-packages named by feature, and no
   package split across modules.
 - The engine's runtime dependencies are limited to the Kotlin standard library and the SLF4J API. The radix

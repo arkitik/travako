@@ -33,7 +33,7 @@
         </dependency>
         <dependency>
             <groupId>io.arkitik.travako</groupId>
-            <artifactId>travako-core-exposed</artifactId>
+            <artifactId>travako-core-store-exposed</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -76,6 +76,12 @@
         <dependency>
             <groupId>io.arkitik.travako</groupId>
             <artifactId>travako-core-tck</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.arkitik.travako</groupId>
+            <artifactId>travako-core-store-memory</artifactId>
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>

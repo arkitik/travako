@@ -4,7 +4,7 @@
 
 ## Summary
 
-Ship `travako-core-exposed`, the default store: it keeps jobs and runners in two relational tables through Exposed and
+Ship `travako-core-store-exposed`, the default store: it keeps jobs and runners in two relational tables through Exposed and
 implements every store role of spec 001 with portable conditional writes (no vendor locking). The contract suite and its in-memory reference already exist from spec 001
 (`travako-core-tck`); this feature proves the database store against that same suite on H2, PostgreSQL, MySQL and Oracle
 (Testcontainers), adds the database-specific tests (clock skew, prefix, schema modes, damaged rows, size limits) and
@@ -15,7 +15,7 @@ makes the suite easy to consume from another module. The technical source is `do
 
 **Language/Version**: Kotlin 2.3.20, JVM 21 (as spec 001).
 
-**Primary Dependencies**: `travako-core-exposed`: `travako-core-store`, `org.jetbrains.exposed` core, jdbc and java-time
+**Primary Dependencies**: `travako-core-store-exposed`: `travako-core-store`, `org.jetbrains.exposed` core, jdbc and java-time
 (1.6.2, already in the local repository), kotlin-stdlib, `slf4j-api`. No Spring, no engine, no JDBC driver at compile or
 runtime scope (the application brings the driver). Test scope: `travako-core-tck`, JUnit 5, H2, the PostgreSQL, MySQL and
 Oracle drivers, Testcontainers 2.0.5 (junit-jupiter, postgresql, mysql, oracle-free), `slf4j-simple`.
@@ -29,7 +29,7 @@ tests of a container database fail when Docker is unavailable unless `-Dtravako.
 
 **Target Platform**: JVM 21 library.
 
-**Project Type**: Library; Maven module `travako-core/travako-core-exposed` (the module list of the constitution already
+**Project Type**: Library; Maven module `travako-core/travako-core-store-exposed` (the module list of the constitution already
 names it).
 
 **Performance Goals**: Race test of 8 callers and 1,000 due jobs claims every job exactly once, repeated runs (SC-002).
@@ -71,7 +71,7 @@ specs/002-database-store-and-contract-suite/
 ### Source Code (repository root)
 
 ```text
-travako-core/travako-core-exposed/            # io.arkitik.travako.store.exposed (depends on travako-core-store)
+travako-core/travako-core-store-exposed/            # io.arkitik.travako.store.exposed (depends on travako-core-store)
 ├── pom.xml                                   # Exposed, slf4j-api; Enforcer: no Spring, radix; tck and drivers test scope
 └── src/
     ├── main/kotlin/io/arkitik/travako/store/exposed/

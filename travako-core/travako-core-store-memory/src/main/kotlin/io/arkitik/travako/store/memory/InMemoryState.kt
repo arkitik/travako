@@ -1,4 +1,4 @@
-package io.arkitik.travako.store.tck
+package io.arkitik.travako.store.memory
 
 import io.arkitik.travako.store.JobRecord
 import io.arkitik.travako.store.RunnerInfo

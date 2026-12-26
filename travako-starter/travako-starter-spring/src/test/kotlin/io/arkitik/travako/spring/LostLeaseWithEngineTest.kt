@@ -5,7 +5,7 @@ import io.arkitik.travako.Schedule
 import io.arkitik.travako.Travako
 import io.arkitik.travako.engine.TravakoEngine
 import io.arkitik.travako.jobSpec
-import io.arkitik.travako.store.tck.InMemoryStore
+import io.arkitik.travako.store.memory.InMemoryStore
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.springframework.beans.factory.support.DefaultListableBeanFactory
