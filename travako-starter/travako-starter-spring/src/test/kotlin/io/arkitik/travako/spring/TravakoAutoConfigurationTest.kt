@@ -8,10 +8,13 @@ import io.arkitik.travako.Travako
 import io.arkitik.travako.TravakoListener
 import io.arkitik.travako.spring.fixtures.CleanupJob
 import io.arkitik.travako.spring.fixtures.ReportJob
+import io.arkitik.travako.spring.fixtures.Runs
 import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.tck.InMemoryStore
 import io.arkitik.travako.jobSpec
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException
+import org.springframework.context.ConfigurableApplicationContext
+import org.springframework.context.SmartLifecycle
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
@@ -19,12 +22,13 @@ import java.util.function.Supplier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** US1 and US2 with the real engine on the in-memory store: bean discovery, sync modes, failures, the facade. */
-class TravakoAutoConfigurationTest {
+internal class TravakoAutoConfigurationTest {
     private val hourly = Schedule.every(Duration.ofHours(1))
 
     private fun spec(key: String = "nightly", handler: String = "report", every: Schedule = hourly) =
@@ -121,6 +125,38 @@ class TravakoAutoConfigurationTest {
         var travako: Travako? = null
         memoryRunner().run { ctx -> travako = ctx.getBean(Travako::class.java) }
         assertFailsWith<IllegalStateException> { travako!!.start() }
+    }
+
+    @Test
+    fun `a stopped context can be started again, with the handlers and the jobs it had`() {
+        memoryRunner().withBean("report", ReportJob::class.java).run { ctx ->
+            val travako = ctx.getBean(Travako::class.java)
+            travako.schedule(spec("kept", every = Schedule.every(Duration.ofHours(1))))
+            val source = ctx.sourceApplicationContext as ConfigurableApplicationContext
+            source.stop()
+            assertFalse(ctx.getBean("travakoLifecycle", SmartLifecycle::class.java).isRunning)
+            assertFailsWith<IllegalStateException>("the stopped engine is closed") { travako.start() }
+            source.start()
+            assertTrue(ctx.getBean("travakoLifecycle", SmartLifecycle::class.java).isRunning)
+            assertEquals(setOf("report", "class:" + ReportJob::class.java.name), travako.handlers())
+            assertNotNull(travako.get("kept"))
+            val before = Runs.report.get()
+            travako.schedule(jobSpec("again", "report") { schedule(Schedule.once(Instant.now())) })
+            waitUntil(message = "a job runs after the restart") { Runs.report.get() > before }
+        }
+    }
+
+    @Test
+    fun `stop and start can be repeated`() {
+        memoryRunner().withBean("report", ReportJob::class.java).run { ctx ->
+            val source = ctx.sourceApplicationContext as ConfigurableApplicationContext
+            repeat(3) {
+                source.stop()
+                source.start()
+            }
+            val handlers = ctx.getBean(Travako::class.java).handlers()
+            assertEquals(setOf("report", "class:" + ReportJob::class.java.name), handlers)
+        }
     }
 
     @Test

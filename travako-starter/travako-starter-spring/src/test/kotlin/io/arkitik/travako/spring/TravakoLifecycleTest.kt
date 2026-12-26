@@ -19,7 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** FR-001: handlers first, then the start; one graceful close at stop; a failed start is still closed. */
-class TravakoLifecycleTest {
+internal class TravakoLifecycleTest {
     private val beans = DefaultListableBeanFactory().apply { registerSingleton("report", ReportJob()) }
     private val budget = ShutdownBudget(StandardEnvironment(), Duration.ofSeconds(1))
 
@@ -73,7 +73,7 @@ class TravakoLifecycleTest {
     }
 
     @Test
-    fun `a shutdown timeout that is not shorter than the Spring phase timeout is tight`() {
+    fun `a shutdown timeout that is longer than the Spring phase timeout is tight and the defaults are not`() {
         fun tight(spring: String?, travako: Long): Boolean {
             val environment = StandardEnvironment()
             spring?.let {
@@ -83,9 +83,11 @@ class TravakoLifecycleTest {
             }
             return ShutdownBudget(environment, Duration.ofSeconds(travako)).isTight()
         }
-        assertTrue(tight(null, 30))
+        assertFalse(tight(null, 30))
+        assertTrue(tight(null, 31))
         assertFalse(tight(null, 20))
-        assertTrue(tight("10s", 10))
+        assertFalse(tight("10s", 10))
+        assertTrue(tight("10s", 11))
         assertFalse(tight("60s", 30))
     }
 }

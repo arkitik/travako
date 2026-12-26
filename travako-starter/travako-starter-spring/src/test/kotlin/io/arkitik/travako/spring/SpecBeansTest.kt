@@ -72,7 +72,7 @@ internal class LazyShapes {
 }
 
 /** FR-005: one key is one job; shapes that are not read are named, not ignored silently. */
-class SpecBeansTest {
+internal class SpecBeansTest {
     private val bare = ApplicationContextRunner()
 
     @Test

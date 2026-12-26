@@ -52,7 +52,8 @@ lifecycle stop. On start the engine runs before the web server accepts traffic.
 - One job key is one job: the same `JobSpec` declared twice (a bean and a list entry, or two beans) is merged with a WARN
   naming the key; two different specs with one key fail startup naming the key and both beans. A bean that holds specs
   as an array, a map or an untyped collection (`List<*>`) is not read: a WARN names the bean (declare `List<JobSpec>`).
-- Keep `spring.lifecycle.timeout-per-shutdown-phase` above `arkitik.travako.shutdown-timeout`; startup warns otherwise.
+- Keep `spring.lifecycle.timeout-per-shutdown-phase` at least as long as `arkitik.travako.shutdown-timeout` (both 30 s by default); startup warns when the Travako one is longer.
+- A context that is stopped and started again (`stop()` then `start()`, CRaC) starts a new engine over the same store: jobs are kept, job beans are registered again; handlers you registered by hand on the facade are not. This is for the engine the starter creates. If you define your own `Travako` bean, its engine is closed for good when the context stops: the start after that does not fail the context but logs a WARN and runs no jobs, so restart the application instead.
 - Metrics published: `travako.jobs.executions`, `.skipped`, `.misfires`, `.lease.lost`, `.handler.missing`,
   `travako.store.errors`, `travako.workers.active`, `travako.jobs.orphaned`. Misfires and the active-workers gauge are
   approximations derived from listener events.

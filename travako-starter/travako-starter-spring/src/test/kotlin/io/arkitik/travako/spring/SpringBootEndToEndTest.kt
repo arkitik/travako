@@ -57,7 +57,7 @@ internal class EndToEndApp {
  * US1 and US2 on a real `SpringApplication` and a real database (H2): the scheduler runs with the application, stops
  * with it, keeps jobs created at runtime across a restart, and resolves class handlers as the contract says.
  */
-class SpringBootEndToEndTest {
+internal class SpringBootEndToEndTest {
     private val url = "jdbc:h2:mem:e2e-${UUID.randomUUID()};DB_CLOSE_DELAY=-1"
 
     private fun start(vararg extra: String): ConfigurableApplicationContext {

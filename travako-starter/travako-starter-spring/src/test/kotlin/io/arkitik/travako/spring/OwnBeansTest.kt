@@ -5,6 +5,7 @@ import io.arkitik.travako.Schedule
 import io.arkitik.travako.Travako
 import io.arkitik.travako.engine.TravakoEngine
 import io.arkitik.travako.store.tck.InMemoryStore
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.SmartLifecycle
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -12,6 +13,7 @@ import java.time.Duration
 import java.util.function.Supplier
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -32,7 +34,7 @@ internal class DeclaredSpecs {
 }
 
 /** FR-004, FR-008: job specs in collections are found, and the application's own beans win over the starter's. */
-class OwnBeansTest {
+internal class OwnBeansTest {
     private fun own(): Travako = TravakoEngine.builder().cluster("own").store(InMemoryStore()).build()
 
     @Test
@@ -69,5 +71,17 @@ class OwnBeansTest {
                 assertSame(noop, ctx.getBean("travakoLifecycle"))
                 mine.start()
             }
+    }
+
+    @Test
+    fun `a stopped context with an own Travako bean starts again without failing and runs no jobs`() {
+        val mine = own()
+        memoryRunner().withBean(Travako::class.java, Supplier { mine }).run { ctx ->
+            val source = ctx.sourceApplicationContext as ConfigurableApplicationContext
+            source.stop()
+            source.start()
+            assertFalse(ctx.getBean("travakoLifecycle", SmartLifecycle::class.java).isRunning)
+            assertFalse(ctx.startupFailure != null)
+        }
     }
 }

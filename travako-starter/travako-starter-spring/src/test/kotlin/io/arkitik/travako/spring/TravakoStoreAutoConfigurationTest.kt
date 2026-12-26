@@ -21,7 +21,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** FR-003 and US3 scenario 3: the default store on the application's data source, or the application's own store. */
-class TravakoStoreAutoConfigurationTest {
+internal class TravakoStoreAutoConfigurationTest {
     private val url = "jdbc:h2:mem:store-${UUID.randomUUID()};DB_CLOSE_DELAY=-1"
 
     private fun withDatabase(): ApplicationContextRunner =

@@ -14,7 +14,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** FR-004 and FR-013: which names a job bean gets, and what happens when two beans want one name. */
-class JobBeansTest {
+internal class JobBeansTest {
     private val beans = DefaultListableBeanFactory()
     private val reportClass = "class:" + ReportJob::class.java.name
 

@@ -3,6 +3,7 @@ package io.arkitik.travako.spring
 import io.arkitik.travako.Travako
 import io.arkitik.travako.TravakoListener
 import io.micrometer.core.instrument.MeterRegistry
+import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass
@@ -10,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
+import java.time.Clock
 
 /**
  * The metrics of the starter (FR-010). The class is only loaded when Micrometer is on the classpath (the condition
@@ -30,5 +32,14 @@ public class TravakoMetricsAutoConfiguration {
         registry: ObjectProvider<MeterRegistry>,
         travako: ObjectProvider<Travako>,
         properties: TravakoProperties,
-    ): TravakoListener = TravakoMetrics(registry, travako, properties.misfireThreshold)
+        beans: ListableBeanFactory,
+    ): TravakoListener = TravakoMetrics(
+        registry, OrphanCount(travako, Clock.systemUTC(), resolver(properties, beans)), properties.misfireThreshold,
+    )
+
+    // The same rule as the engine's job factory (class beans, allow-listed packages), only asked, never run.
+    private fun resolver(properties: TravakoProperties, beans: ListableBeanFactory): (String) -> Boolean {
+        if (!properties.classHandlers.enabled) return { false }
+        return BeanJobFactory(beans, properties.classHandlers.instantiatePackages)::resolves
+    }
 }

@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** FR-009: the hand-written metadata file lists every setting with the default the class really has. */
-class ConfigurationMetadataTest {
+internal class ConfigurationMetadataTest {
     private val properties: List<Map<String, String>> = readProperties()
 
     // Each entry of "properties" is a flat object; a small reader keeps the test free of a JSON library.

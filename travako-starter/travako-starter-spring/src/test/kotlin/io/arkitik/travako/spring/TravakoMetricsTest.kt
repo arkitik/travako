@@ -24,7 +24,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** FR-010: every metric of the contract comes from the matching listener event. */
-class TravakoMetricsTest {
+internal class TravakoMetricsTest {
     private val registry = SimpleMeterRegistry()
     private val clock = MutableClock(Instant.parse("2026-01-01T00:00:00Z"))
     private val travako: Travako = TravakoEngine.builder().cluster("c").store(InMemoryStore(clock)).build()
@@ -35,7 +35,7 @@ class TravakoMetricsTest {
         val facades = DefaultListableBeanFactory().apply { registerSingleton("t", travako) }
         return TravakoMetrics(
             registries.getBeanProvider(MeterRegistry::class.java),
-            facades.getBeanProvider(Travako::class.java),
+            OrphanCount(facades.getBeanProvider(Travako::class.java), clock),
             threshold,
             clock,
         ).also { it.afterSingletonsInstantiated() }
@@ -59,10 +59,12 @@ class TravakoMetricsTest {
     @Test
     fun `a failure is outcome retry when the engine will retry and failure when it will not`() {
         val metrics = metrics()
-        metrics.onStarted(FakeContext(fence = 1))
-        metrics.onFailed(FakeContext(fence = 1), IllegalStateException("x"), willRetry = true)
-        metrics.onStarted(FakeContext(fence = 2))
-        metrics.onFailed(FakeContext(fence = 2), IllegalStateException("x"), willRetry = false)
+        val first = FakeContext(fence = 1)
+        val second = FakeContext(fence = 2)
+        metrics.onStarted(first)
+        metrics.onFailed(first, IllegalStateException("x"), willRetry = true)
+        metrics.onStarted(second)
+        metrics.onFailed(second, IllegalStateException("x"), willRetry = false)
         assertEquals(1, timer("retry")!!.count())
         assertEquals(1, timer("failure")!!.count())
         assertEquals(0.0, registry.get("travako.workers.active").gauge().value())

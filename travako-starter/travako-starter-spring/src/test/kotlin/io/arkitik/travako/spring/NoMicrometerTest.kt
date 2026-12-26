@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** SC-005: with Micrometer absent from the class loader the application starts normally and has no metrics. */
-class NoMicrometerTest {
+internal class NoMicrometerTest {
     @Test
     fun `an application without Micrometer starts and runs the scheduler`() {
         memoryRunner().withClassLoader(FilteredClassLoader("io.micrometer")).run { ctx ->

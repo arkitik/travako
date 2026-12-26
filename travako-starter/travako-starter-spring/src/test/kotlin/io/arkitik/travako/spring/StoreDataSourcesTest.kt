@@ -17,7 +17,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Research R6: which data source the default store uses, and what each failure says. */
-class StoreDataSourcesTest {
+internal class StoreDataSourcesTest {
     private val beans = DefaultListableBeanFactory()
     private val settings = linkedMapOf<String, Any>()
     private val exposed = TravakoProperties.Exposed()

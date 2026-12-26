@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
  * `DEFAULT_PHASE - 2048` (that class is package-private; the literal is the value of 4.0.5, and the constant check
  * below fails when the graceful phase moves). The engine must stop after both, and before the pool is destroyed.
  */
-class LifecycleOrderTest {
+internal class LifecycleOrderTest {
     private val gracefulPhase = WebServerGracefulShutdownLifecycle.SMART_LIFECYCLE_PHASE
     private val webServerPhase = SmartLifecycle.DEFAULT_PHASE - 2048
 

@@ -8,14 +8,20 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
+private const val CLASS_PREFIX = "class:"
 private val REFRESH: Duration = Duration.ofSeconds(30)
 
 /**
- * WAITING jobs whose handler this node has not registered (up to the 1,000 that a listing returns), asked from the
+ * WAITING jobs whose handler this node has not registered and cannot create from a class name (`resolves`, which does
+ * not instantiate anything), up to the 1,000 that a listing returns, asked from the
  * facade at most every 30 seconds so that a metrics scrape does not become a store query. A failing store keeps the
  * last value: a gauge must not throw.
  */
-internal class OrphanCount(private val facade: ObjectProvider<Travako>, private val clock: Clock) {
+internal class OrphanCount(
+    private val facade: ObjectProvider<Travako>,
+    private val clock: Clock,
+    private val resolves: (String) -> Boolean = { false },
+) {
     @Volatile private var checkedAt: Instant = Instant.EPOCH
 
     @Volatile private var value: Int = 0
@@ -33,9 +39,13 @@ internal class OrphanCount(private val facade: ObjectProvider<Travako>, private 
         checkedAt = now
         try {
             val handlers = travako.handlers()
-            value = travako.list(JobFilter(status = setOf(JobStatus.WAITING))).count { it.handler !in handlers }
+            val waiting = travako.list(JobFilter(status = setOf(JobStatus.WAITING)))
+            value = waiting.count { it.handler !in handlers && !resolvesByClass(it.handler) }
         } catch (_: RuntimeException) {
             // keep the last value
         }
     }
+
+    private fun resolvesByClass(handler: String): Boolean =
+        handler.startsWith(CLASS_PREFIX) && resolves(handler.removePrefix(CLASS_PREFIX))
 }

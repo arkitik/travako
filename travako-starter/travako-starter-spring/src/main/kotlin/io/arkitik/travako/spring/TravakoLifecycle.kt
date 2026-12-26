@@ -1,6 +1,7 @@
 package io.arkitik.travako.spring
 
 import io.arkitik.travako.Travako
+import org.slf4j.LoggerFactory
 import org.springframework.context.SmartLifecycle
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -10,20 +11,34 @@ internal class TravakoLifecycle(
     private val jobs: JobBeans,
     private val budget: ShutdownBudget,
 ) : SmartLifecycle {
+    private val log = LoggerFactory.getLogger(TravakoLifecycle::class.java)
     private val running = AtomicBoolean(false)
+    private val stopped = AtomicBoolean(false)
 
     // Handlers first, so that the start already has them; running is set before the start so that a start that fails
     // half way is still closed when the context shuts down.
     override fun start() {
+        if (stopped.get() && travako !is RestartableTravako) {
+            log.warn(
+                "The Travako bean {} was closed when the context stopped and an engine cannot start again, so jobs " +
+                    "do not run after this start. Let the starter create the engine (it starts a new one), or " +
+                    "restart the application.",
+                travako.javaClass.name,
+            )
+            return
+        }
         running.set(true)
+        (travako as? RestartableTravako)?.reopen()
         jobs.registerIn(travako)
         budget.warnIfTight()
         travako.start()
     }
 
-    // The engine's close is idempotent and returns when running jobs have finished or were handed back.
+    // The engine's close is idempotent and returns when running jobs have finished or were handed back. It is
+    // permanent, so a start after this stop opens a new engine (`RestartableTravako.reopen`).
     override fun stop() {
         travako.close()
+        stopped.set(true)
         running.set(false)
     }
 

@@ -8,7 +8,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** A store that cannot start must not leave the pool that was made for it open. */
-class OwnedStoreTest {
+internal class OwnedStoreTest {
     private class Pool : AutoCloseable {
         var closed = 0
 
