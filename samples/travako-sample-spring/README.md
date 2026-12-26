@@ -27,7 +27,6 @@ first starts are unprotected). For production use the Liquibase module and `sche
 (`TRAVAKO_SCHEMA_MODE=validate`).
 
 ```bash
-export TRAVAKO_DB_PASSWORD='choose-one'      # never commit it
 docker compose -f samples/travako-sample-spring/docker-compose.yml up -d
 
 JAR=samples/travako-sample-spring/target/travako-sample-spring.jar

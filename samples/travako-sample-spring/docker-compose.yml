@@ -4,6 +4,6 @@ services:
     environment:
       POSTGRES_DB: arkitik_travako
       POSTGRES_USER: arkitik_travako
-      POSTGRES_PASSWORD: ${TRAVAKO_DB_PASSWORD:?set TRAVAKO_DB_PASSWORD}
+      POSTGRES_PASSWORD: arkitik_travako
     ports:
       - "5432:5432"
