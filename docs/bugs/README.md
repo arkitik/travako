@@ -18,7 +18,7 @@ One file per finding. Only bug 02 has a captured stack trace.
 | [12](12-lost-commit-reply-leaves-job-running.md) | A lost commit reply can leave a job RUNNING | Medium if it happens | Unverified |
 | [13](13-concurrent-repair-overwrites-row.md) | Concurrent repair may overwrite an already repaired row | Low | Unverified |
 | [14](14-postgresqlng-not-supported.md) | pgjdbc-ng driver is not recognised | Low | Unverified |
-| [15](15-sample-compose-database-mismatch.md) | Sample: docker-compose does not match application.yml | Low (sample only) | Open |
+| [15](15-sample-compose-database-mismatch.md) | Sample: docker-compose does not match application.yml | Low (sample only) | Fixed |
 
 ## Not filed as bugs
 

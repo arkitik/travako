@@ -2,8 +2,8 @@ services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_DB: travako
-      POSTGRES_USER: travako
+      POSTGRES_DB: arkitik_travako
+      POSTGRES_USER: arkitik_travako
       POSTGRES_PASSWORD: ${TRAVAKO_DB_PASSWORD:?set TRAVAKO_DB_PASSWORD}
     ports:
       - "5432:5432"

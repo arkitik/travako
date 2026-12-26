@@ -1,7 +1,7 @@
 # Sample: docker-compose does not match application.yml
 
 - **Severity:** Low (sample only)
-- **Status:** Open, after the local change to `application.yml`.
+- **Status:** Fixed (2026-12-26): the compose file uses `arkitik_travako`. Not run.
 
 ## What happens
 
