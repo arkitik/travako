@@ -123,7 +123,7 @@ Everything below was observed in the v3.0.3 code.
 | `travako-starter` (aggregator POM)       | Groups the starters                                                                                                           | n/a                                                                 |
 | `travako-starter/travako-starter-spring` | Spring Boot auto-configuration, properties, bean discovery, optional Micrometer                                               | `travako-engine`, `travako-core-exposed`, spring-boot-autoconfigure, spring-boot-jdbc |
 | `samples/travako-sample-spring`          | Runnable sample application (not a root module: never built by CI, never published)                                           | `travako-starter-spring`                                            |
-| `travako-liquibase`                      | v4 baseline changelog and the v3 to v4 migration (unchanged name)                                                             | none at runtime                                                     |
+| `travako-liquibase`                      | v4 baseline changelog and the v3 to v4 migration (unchanged name)                                                             | none at runtime (`liquibase-core` is `provided`: the user brings it) |
 
 That is 7 jar modules plus 2 aggregator POMs.
 
@@ -248,13 +248,13 @@ consumer depends only on the role it uses.
 | `DbClock`, `DatabaseTime`                                           | Cache the database time with a monotonic offset; read it as an offset date-time |
 | `StoreParts`                                                        | Builds the roles over one `DataSource` and applies the schema mode     |
 | `Transactions`, `JobUpserts`, `JobPauses`, `JobReleases`, `DamagedRows` | One short transaction per call; the upsert, pause and release statements; the quarantine of unreadable rows |
-| `ClaimQuery`, `ClaimWinner` (`PortableWinner`, `SkipLockedWinner`)  | Candidate query; the two claim strategies                              |
+| `ClaimQuery`, `PortableWinner`                                      | Candidate query; the claim                                             |
 | `CompletionUpdate`, `SchemaCheck`                                   | The state a completion produces; schema modes none, validate, create   |
 | `JobTable`, `RunnerTable`                                           | Table definitions (prefix applied)                                     |
 | `JobRowMapper`                                                      | Row ↔ `JobRecord`                                                      |
 | `ScheduleColumns`                                                   | `Schedule` ↔ its columns                                               |
 | `ParamsJson`                                                        | Params map ↔ JSON text (lives here, not in the engine)                 |
-| `ExposedStoreConfig`                                                | Table prefix, schema mode, claim strategy                              |
+| `ExposedStoreConfig`                                                | Table prefix, schema mode                                               |
 | `SchemaCheck`                                                       | Validates (or creates) the tables at startup                           |
 
 **`travako-core/travako-core-tck`** (`io.arkitik.travako.store.tck`)
@@ -800,13 +800,6 @@ Writes that change the fire time or status of a WAITING row (`upsertJob` with `U
 resume) raise `version`, so a stale claim cannot win. A spec-only update keeps the version (store-spi rule 12) and is
 covered by the `handler` condition.
 
-An optional fast path (`store.exposed.claim-strategy=skip-locked`) uses `SELECT ... FOR UPDATE SKIP LOCKED` on
-PostgreSQL, MySQL 8+, MariaDB 10.6+ and Oracle 23ai or newer. It is one transaction: a locking SELECT for the due jobs
-(limit rows, no `limit + 1`), one UPDATE for the keys it got, and a non-locking SELECT for the next wake time; so it is
-three statements, not one round trip, but no node waits for or repeats another's candidates. Oracle before 23ai
-rejects `FOR UPDATE` with a row limit (ORA-02014), MySQL before 8 has no `SKIP LOCKED`; both fail at startup. The
-portable path is the default.
-
 **complete** (success, with a next fire):
 
 ```sql
@@ -875,7 +868,7 @@ error with `onStoreError` and go on). Exposed's own retry is off (`defaultMaxAtt
 replay a rolled-back transaction either, because a replay of a call whose commit did succeed (a lost reply) would see
 "lost". After a failed claim update the claim *re-reads* the row of the candidate it tried (a read, not a retry): a row
 that is RUNNING for this runner at the version after the one that call read is its own win and is returned. Calls of
-one store object take turns for the portable claim, and the skip-locked claim recovers only the rows it locked.
+one store object take turns for the claim.
 
 **Damaged rows.** A row that cannot be read is quarantined (not claimed, not listed). Declaring the job again repairs
 it by status: a RUNNING row (another node runs it) and a PAUSED row (an operator paused it) get their spec columns
@@ -1169,7 +1162,6 @@ Prefix: `arkitik.travako`. Every key except `cluster` has a default.
 | `housekeeping.retain-runners`  | `1d`                                       | How long `DOWN` runners are kept; `EngineConfig.retainRunners`             |
 | `store.exposed.table-prefix`   | none                                       |                                                                            |
 | `store.exposed.schema-mode`    | `none`                                     | `none`, `validate`, `create`                                               |
-| `store.exposed.claim-strategy` | `portable`                                 | `portable` or `skip-locked`                                                |
 | `store.exposed.datasource.*`   | reuse the application's `DataSource`       | Optional dedicated pool, bound through Spring's own `DataSourceProperties`; the store owns and closes it |
 | `store.exposed.data-source-bean` | none                                     | Name of the `DataSource` bean to use when the application has several (spec 003) |
 | `metrics.enabled`              | `true` when Micrometer is on the classpath |                                                                            |
@@ -1278,7 +1270,7 @@ v4 is a breaking release with an upgrade path for data, not for source code.
 | `JobInstancesRegistry.registerJob { ... }`                       | `Travako.schedule(jobSpec(...) { ... })`, or `scheduleIfAbsent`            |
 | `unregisterJob`, `updateJobParams`, `updateJobTrigger`, `jobRegistered` | `cancel`, `updateParams`, `reschedule`, `get(key) != null`           |
 | Spring `CronTrigger`                                             | `Schedule.Cron(expr, zone)` (zone is now explicit)                         |
-| Spring `PeriodicTrigger` (fixed rate)                            | `Schedule.FixedRate`; fixed delay becomes `FixedDelay`                     |
+| Spring `PeriodicTrigger` (v3 never set fixed rate: fixed delay)  | `Schedule.FixedDelay`; `FixedRate` only for a deliberate rate              |
 | `singleRun` / `oneTime()`                                        | `Schedule.Once` (retry bounded by `maxAttempts`, then `FAILED`)            |
 | `server-key`                                                     | `cluster`                                                                  |
 | `TravakoJobInstanceProvider`, `JobInstancesSource`               | `JobFactory` and handler registration (section 5.8)                        |
@@ -1292,32 +1284,50 @@ v4 is a breaking release with an upgrade path for data, not for source code.
    resolves to your `Job` beans. Declare schedules as `JobSpec` beans, or leave them in the database.
 2. **Stop all v3 nodes.** Rolling upgrades across the major version are not supported, because v3 and v4 nodes would not
    coordinate.
-3. Run the Liquibase changelog (15.3) with `travako.zone` set.
-4. Start the v4 nodes. Optionally run the `drop-v3` context afterwards to remove the old tables.
+3. Use the right table prefix: v3 put an underscore after its prefix (the v3 setting `app` gave `app_travako_job_instance`),
+   so give `app_` to `travako.table-prefix` and `table-prefix` (15.3).
+4. Run the Liquibase changelog (15.3) with `travako.zone` set. It reads the v3 tables as released and never changes them.
+5. Start the v4 nodes. Optionally run the changelog again with `travako.drop-v3=true` to remove the old tables.
 
 ### 15.3 Liquibase changesets (travako-liquibase)
 
-Runs after the existing `v4.0.0/replace-server-with-server-key.xml` (which stays and still brings 3.x schemas to the
-`server_key` layout; it is safe on new installs).
+The master changelog reads the v3 tables **as released** (v2.4.5 and v3.0.3, taken from the Exposed table classes of
+those tags): the cluster is in `travako_server` and each job points to it by `server_uuid`, and the reader joins the two.
+A job table that has a `server_key` column of its own (no released version has it) is read too; the migration detects
+which it finds. It never changes a v3 table. `v4.0.0/replace-server-with-server-key.xml` is left as it was and is not
+included by the master changelog. The first change set checks the zone, the prefix and the layout before anything is
+created, so a refusal changes nothing; with a zone or a prefix set, no v3 job table of the name is a refusal too (unless
+`travako.new-install=true`), and a v3 job table under another prefix than the one given is a refusal always, so that a
+wrong prefix cannot migrate nothing. The migrate change set has a checksum that does not depend on its parameters, so a
+later run with other or no parameters passes Liquibase's validation.
 
 1. Create `travako_job` and `travako_runner` (section 9) with their indexes. The names differ from v3's, so both sets
    can exist side by side.
 2. Copy jobs. Mapping:
-    - `server_key` to `cluster`, `job_key` to `job_key`, `job_class_name` to `handler` as `class:<job_class_name>`.
+    - `server_key` (from `travako_server`, or the job table's own column) to `cluster`, `job_key` to `job_key`, `job_class_name` to `handler` as `class:<job_class_name>`.
     - `job_trigger_type = CRON` becomes `schedule_type = CRON` with `schedule_expr = job_trigger` and
-      `schedule_zone = ${travako.zone}`; `DURATION` (stored as `<millis>ms`) becomes `FIXED_RATE`, with the period in
-      ISO-8601.
+      `schedule_zone = ${travako.zone}`; `DURATION` (stored as `<millis>ms`) becomes `FIXED_DELAY`, with the period in
+      ISO-8601 (owner decision D8: v3 built `PeriodicTrigger` without fixed rate, so it ran with a fixed delay).
     - `single_run = true` becomes `ONCE`, using `next_execution_time` as the instant.
     - Status: `WAITING` and `DOWN` become `WAITING`; `RUNNING` becomes `WAITING` with `next_fire_at = now` (all v3 nodes
       are stopped); `DONE` stays `DONE`.
     - `next_execution_time` (a local time) is converted to UTC using `${travako.zone}`, the v3 JVM default zone (the
       migration refuses to run without it); a null value (for rows that were RUNNING) becomes `now`.
-3. Fold `travako_job_instance_param` into `params` JSON. This is dialect-specific aggregation, so it is done by a Java
-   `customChange` shipped in `travako-liquibase`, in batches.
-4. (Context `drop-v3`, off by default) drop `travako_leader`, `travako_job_event`, `travako_runner_job_event_state`,
-   `travako_job_instance_param`, `travako_job_instance`, `travako_scheduler_runner`.
+3. Fold `travako_job_instance_param` into `params` JSON. This is dialect-specific aggregation, so it is done by one
+   `customChange` (`MigrateV3Jobs`) shipped in `travako-liquibase`, in batches that commit one by one. A job that
+   already exists in v4 is left as it is, so re-running (also after a failure) adds only what is missing; ids are
+   deterministic (a name-based UUID of cluster and key). A job that cannot be carried over (a key or handler over 190
+   characters, a cluster over 100, params over 65,535 bytes, an unknown status or trigger) is skipped and reported,
+   never cut. The report goes to the Liquibase log and, with `travako.report-file`, to a file.
+4. (Only with the parameter `travako.drop-v3=true`; undefined by default. A context would not keep it off, because a run
+   without contexts runs every change set) drop the v3 tables, referencing tables first (without
+   `cascadeConstraints`, so that a foreign key of the operator is never removed): `travako_runner_job_event_state`, `travako_job_event`, `travako_job_instance_param`,
+   `travako_leader`, `travako_job_instance`, `travako_scheduler_runner`, `travako_server`. A guard that runs
+   with every run (`runAlways`, so it also runs in the later run that drops) stops before any drop when a table that is
+   not a v3 table has a foreign key to a v3 table.
 
-Table prefix: the same `travako.table-prefix` parameter is applied to the v3 names (read) and the v4 names (written).
+Table prefix: the same `travako.table-prefix` parameter is applied to the v3 names (read) and the v4 names (written),
+as it is: v3 itself puts an underscore after its prefix, so the v3 prefix `app` is given as `app_`.
 
 ### 15.4 Behavior changes to document in the release notes
 
@@ -1349,17 +1359,15 @@ does not build the old modules alongside the new ones.
    as cron-utils? The built-in route keeps the core dependency-free but lacks `L`/`W`/`#`.
 2. **Run history.** Keep only `last_fire_at` and `last_error` on the job row (the current plan), or add an optional
    `travako_job_run` table behind a listener for audit and UI use?
-3. **Default claim strategy.** The portable two-step claim works everywhere; `skip-locked` is faster under heavy
-   contention. Should it become the default on databases known to support it?
-4. **Lease defaults.** 10s heartbeat and 30s lease balance recovery time and traffic; high-latency databases may want
+3. **Lease defaults.** 10s heartbeat and 30s lease balance recovery time and traffic; high-latency databases may want
    larger values. Do we want automatic scaling from measured round-trip time?
-5. **Params type.** `Map<String, String>` matches v3; typed or JSON params would be friendlier but widen the SPI.
-6. **Multi-cluster runners.** Should one process be able to serve several clusters (several `cluster` names)? The SPI
+4. **Params type.** `Map<String, String>` matches v3; typed or JSON params would be friendlier but widen the SPI.
+5. **Multi-cluster runners.** Should one process be able to serve several clusters (several `cluster` names)? The SPI
    already takes `cluster` per call, so this is mostly an engine and starter question.
-7. **Kotlin coroutines.** Allow `suspend fun run` handlers on a coroutine dispatcher as an optional module, or keep the
+6. **Kotlin coroutines.** Allow `suspend fun run` handlers on a coroutine dispatcher as an optional module, or keep the
    core blocking-only?
-8. **Class-handler security.** `class:` handlers let a row in a shared table choose which class runs. The factory accepts
+7. **Class-handler security.** `class:` handlers let a row in a shared table choose which class runs. The factory accepts
    only `Job` subtypes and instantiates only allow-listed packages (beans only by default). Is that enough, or should
    class handlers be opt-in (`class-handlers.enabled=false` by default)?
-9. **Numeric limits.** The limits in rule 2 (150-line classes, 20-line functions, 4 parameters) are defaults, not
+8. **Numeric limits.** The limits in rule 2 (150-line classes, 20-line functions, 4 parameters) are defaults, not
    measured values. Are they right, or should they be tuned after phase 1?
