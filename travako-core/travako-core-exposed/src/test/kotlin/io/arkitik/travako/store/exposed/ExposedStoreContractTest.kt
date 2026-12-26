@@ -11,7 +11,7 @@ import javax.sql.DataSource
 private var databases = 0
 
 /** The shared contract suite against the database store on H2: the same rules as the in-memory store. */
-class ExposedStoreContractTest : TravakoStoreContract() {
+internal class ExposedStoreContractTest : TravakoStoreContract() {
     private lateinit var dataSource: DataSource
 
     override fun newStore(clock: MutableClock): TravakoStore {

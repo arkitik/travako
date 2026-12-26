@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class DamagedRowsTest {
+internal class DamagedRowsTest {
     private var nanos = 0L
     private val rows = DamagedRows { nanos }
 

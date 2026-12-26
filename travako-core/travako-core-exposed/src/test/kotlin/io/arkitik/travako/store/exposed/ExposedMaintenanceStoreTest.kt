@@ -5,7 +5,7 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ExposedMaintenanceStoreTest {
+internal class ExposedMaintenanceStoreTest {
     private val db = TestDatabase()
     private val store = db.store()
 

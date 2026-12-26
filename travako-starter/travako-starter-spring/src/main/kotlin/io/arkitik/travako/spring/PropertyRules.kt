@@ -26,7 +26,7 @@ internal object PropertyRules {
 
     /** The store's own prefix rule, with the setting name added to its message. */
     fun storeConfig(exposed: TravakoProperties.Exposed): ExposedStoreConfig = try {
-        ExposedStoreConfig(exposed.tablePrefix, exposed.schemaMode, exposed.claimStrategy)
+        ExposedStoreConfig(exposed.tablePrefix, exposed.schemaMode)
     } catch (e: IllegalArgumentException) {
         reject("store.exposed.table-prefix", exposed.tablePrefix, e.message.orEmpty())
     }

@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** SC-004 and FR-006, FR-011: the starter is wiring only and defines no annotation. */
-class PackageRulesTest {
+internal class PackageRulesTest {
     private val classes = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
         .importPackages("io.arkitik.travako.spring")
@@ -33,7 +33,7 @@ class PackageRulesTest {
     @Test
     fun `the starter uses the store package only through the store, its config and the two settings enums`() {
         val allowed = nameMatching(
-            """io\.arkitik\.travako\.store\.exposed\.(ExposedStore|ExposedStoreConfig|SchemaMode|ClaimStrategy)""",
+            """io\.arkitik\.travako\.store\.exposed\.(ExposedStore|ExposedStoreConfig|SchemaMode)""",
         )
         val otherStoreClasses = resideInAPackage("io.arkitik.travako.store.exposed..").and(not(allowed))
         noClasses().should().dependOnClassesThat(otherStoreClasses).allowEmptyShould(true).check(classes)

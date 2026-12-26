@@ -5,7 +5,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class DbClockTest {
+internal class DbClockTest {
     private var databaseTime = Instant.parse("2026-01-01T00:00:00Z")
     private var nanos = 0L
     private var reads = 0

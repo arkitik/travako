@@ -33,7 +33,7 @@ Nothing was run by the author of these tasks (the checkboxes mean "written"); Tr
 ## Phase 3: Store and discovery (US2, US3)
 
 - [x] T007 [US3] `StoreDataSourcesTest.kt` then `StoreDataSources.kt`: the order of research R6 (dedicated pool, named bean, single or primary bean); several beans and none chosen fails naming `store.exposed.data-source-bean`; no bean fails with the three alternatives; the dedicated pool is closed with the store
-- [x] T008 [US3] `TravakoStoreAutoConfigurationTest.kt` then `TravakoStoreAutoConfiguration.kt`: the default `ExposedStore` carries prefix, schema mode and claim strategy of the settings; an application `TravakoStore` bean replaces it and no data source is needed (FR-003)
+- [x] T008 [US3] `TravakoStoreAutoConfigurationTest.kt` then `TravakoStoreAutoConfiguration.kt`: the default `ExposedStore` carries prefix and schema mode of the settings; an application `TravakoStore` bean replaces it and no data source is needed (FR-003)
 - [x] T009 [US2] `JobBeansTest.kt` then `JobBeans.kt`: a job bean is registered under bean name and `class:` name; proxies use the user class; two beans of one class fail naming both; a prototype bean is skipped with a WARN naming it (FR-004, FR-013)
 - [x] T010 [US2] `BeanJobFactoryTest.kt` then `BeanJobFactory.kt`: a unique singleton bean of the class is returned; a non-bean class in an allowed package is created; a class outside the list and a non-`Job` class give null (FR-007)
 

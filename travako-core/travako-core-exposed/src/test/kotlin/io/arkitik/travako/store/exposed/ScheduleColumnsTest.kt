@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-class ScheduleColumnsTest {
+internal class ScheduleColumnsTest {
     private fun roundTrip(schedule: Schedule) = ScheduleColumns.of(schedule).toSchedule()
 
     @Test

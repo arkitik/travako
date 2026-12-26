@@ -14,7 +14,6 @@ import java.time.Instant
 @Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class ContainerStoreContractTest(
     private val database: SharedDatabase,
-    private val strategy: ClaimStrategy = ClaimStrategy.PORTABLE,
 ) : TravakoStoreContract() {
     override fun newStore(clock: MutableClock): TravakoStore {
         database.require()
@@ -24,7 +23,7 @@ internal abstract class ContainerStoreContractTest(
 
     override fun callerStores(store: TravakoStore): List<TravakoStore> = List(CALLERS) { build(clock) }
 
-    private val config get() = ExposedStoreConfig(schemaMode = SchemaMode.CREATE, claimStrategy = strategy)
+    private val config get() = ExposedStoreConfig(schemaMode = SchemaMode.CREATE)
 
     private fun build(clock: MutableClock) = ExposedStore(
         StoreParts(database.dataSource, config, source(clock)),

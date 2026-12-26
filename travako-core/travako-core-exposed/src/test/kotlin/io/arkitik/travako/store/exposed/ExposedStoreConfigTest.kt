@@ -5,13 +5,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class ExposedStoreConfigTest {
+internal class ExposedStoreConfigTest {
     @Test
-    fun `the defaults change nothing and claim portably`() {
+    fun `the defaults change nothing`() {
         val config = ExposedStoreConfig()
         assertEquals("", config.tablePrefix)
         assertEquals(SchemaMode.NONE, config.schemaMode)
-        assertEquals(ClaimStrategy.PORTABLE, config.claimStrategy)
     }
 
     @Test

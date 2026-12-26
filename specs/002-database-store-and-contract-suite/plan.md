@@ -5,8 +5,7 @@
 ## Summary
 
 Ship `travako-core-exposed`, the default store: it keeps jobs and runners in two relational tables through Exposed and
-implements every store role of spec 001 with portable conditional writes (no vendor locking by default, an optional
-`skip-locked` claim strategy). The contract suite and its in-memory reference already exist from spec 001
+implements every store role of spec 001 with portable conditional writes (no vendor locking). The contract suite and its in-memory reference already exist from spec 001
 (`travako-core-tck`); this feature proves the database store against that same suite on H2, PostgreSQL, MySQL and Oracle
 (Testcontainers), adds the database-specific tests (clock skew, prefix, schema modes, damaged rows, size limits) and
 makes the suite easy to consume from another module. The technical source is `docs/design/v4-design.md`, sections 6.4,
@@ -79,14 +78,14 @@ travako-core/travako-core-exposed/            # io.arkitik.travako.store.exposed
     │   ├── ExposedStore.kt  ExposedStoreConfig.kt          # public: assembly (delegation) and configuration
     │   ├── ExposedJobStore.kt  ExposedClaimStore.kt  ExposedRunnerStore.kt  ExposedMaintenanceStore.kt
     │   ├── DbClock.kt  DatabaseTime.kt  Tables.kt  JobRowMapper.kt  ScheduleColumns.kt  ParamsJson.kt
-    │   ├── CompletionUpdate.kt  ClaimQuery.kt  ClaimWinner.kt  PortableWinner.kt  SkipLockedWinner.kt
+    │   ├── CompletionUpdate.kt  ClaimQuery.kt  Won.kt  PortableWinner.kt
     │   ├── JobUpserts.kt  JobRepairs.kt  JobPauses.kt  JobReleases.kt  DamagedRows.kt  SchemaCheck.kt  StoreParts.kt  Transactions.kt
     └── test/kotlin/io/arkitik/travako/store/exposed/
         ├── ExposedStoreContractTest.kt (H2) + one subclass per container database
         ├── DbClockTest.kt  JobRowMapperTest.kt  ScheduleColumnsTest.kt  ParamsJsonTest.kt  CompletionUpdateTest.kt
         ├── ClaimQueryTest.kt  SchemaCheckTest.kt  ExposedStoreConfigTest.kt  PackageRulesTest.kt
-        ├── SharedDatabase.kt  ContainerStoreContractTest.kt  Exposed{Postgres,Mysql,Oracle}[SkipLocked]ContractTest.kt
-        ├── TestTarget.kt  HookedDataSource.kt  ScenarioBase.kt  TimeZoneRoundTrip.kt  SkipLockedSupportTest.kt  DamagedRowsTest.kt
+        ├── SharedDatabase.kt  ContainerStoreContractTest.kt  Exposed{Postgres,Mysql,Oracle}ContractTest.kt
+        ├── TestTarget.kt  HookedDataSource.kt  ScenarioBase.kt  TimeZoneRoundTrip.kt  DamagedRowsTest.kt
         └── {Prefix,Schema,DamagedRow,Upsert,Clock,ThreeNode,RaceWindow,RunnerRegistration,ConnectionLoss}Scenarios.kt  DatabaseTimeTest  SchemaStateTest  MysqlDstClockTest  RepairStateScenarios  NoRetryScenarios  SameRunnerClaimScenarios   # one body, four databases
         └── ClockSkewTest.kt  PrefixTest.kt  ThreeNodeTest.kt   # database-specific scenarios (spec US1, US3)
 ```
@@ -104,7 +103,7 @@ third-party use (SC-006); its code needs no change unless a contract proves data
    contract on H2.
 4. **Schema modes and prefix**: `SchemaCheck` (none, validate, create), prefix validation.
 5. **Real databases**: PostgreSQL, MySQL, Oracle containers; fix dialect problems without database-specific branches
-   where possible; skip-locked strategy.
+   where possible.
 6. **Scenarios**: clock skew, three-node engine run, race repeats, damaged rows, size limits; docs, README, graph update.
 
 ## Complexity Tracking

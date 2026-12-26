@@ -14,9 +14,9 @@ import kotlin.concurrent.withLock
 private const val READ_ATTEMPTS = 10
 
 /**
- * The portable claim: read the candidates, then one conditional update per candidate in its own transaction. Only the
- * node whose update still sees the status, version, fire time and handler it read wins the job, on every database and
- * isolation level. If the database fails after some jobs were won, those are returned (the rest stay WAITING).
+ * The claim (design 6.4): read the candidates, then one conditional update per candidate in its own transaction. Only
+ * the node whose update still sees the status, version, fire time and handler it read wins the job, on every database
+ * and isolation level. If the database fails after some jobs were won, those are returned (the rest stay WAITING).
  * Calls of one store object take turns: a call that finds a job RUNNING for its runner at the next version after a
  * failed update can then be sure that its own update did commit, and not that a second call of the same runner won it.
  */
@@ -25,10 +25,10 @@ internal class PortableWinner(
     private val jobs: JobTable,
     private val mapper: JobRowMapper,
     private val query: ClaimQuery,
-) : ClaimWinner {
+) {
     private val turns = ReentrantLock()
 
-    override fun win(request: ClaimRequest, now: Instant): Won = turns.withLock { claimTurn(request, now) }
+    fun win(request: ClaimRequest, now: Instant): Won = turns.withLock { claimTurn(request, now) }
 
     private fun claimTurn(request: ClaimRequest, now: Instant): Won {
         val rows = candidates(request)

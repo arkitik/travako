@@ -1,7 +1,6 @@
 package io.arkitik.travako.spring
 
 import io.arkitik.travako.engine.SyncMode
-import io.arkitik.travako.store.exposed.ClaimStrategy
 import io.arkitik.travako.store.exposed.SchemaMode
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
@@ -17,7 +16,7 @@ import kotlin.test.assertTrue
 internal class BindOnly
 
 /** US3 scenario 1: only the cluster is set and everything else has the documented default (data-model.md). */
-class TravakoPropertiesTest {
+internal class TravakoPropertiesTest {
     private val binding = ApplicationContextRunner().withUserConfiguration(BindOnly::class.java)
 
     @Test
@@ -50,7 +49,6 @@ class TravakoPropertiesTest {
             assertEquals(Duration.ofDays(1), p.housekeeping.retainRunners)
             assertEquals("", p.store.exposed.tablePrefix)
             assertEquals(SchemaMode.NONE, p.store.exposed.schemaMode)
-            assertEquals(ClaimStrategy.PORTABLE, p.store.exposed.claimStrategy)
             assertNull(p.store.exposed.dataSourceBean)
             assertEquals(true, p.metrics.enabled)
         }
@@ -82,14 +80,12 @@ class TravakoPropertiesTest {
         binding.withPropertyValues(
             "arkitik.travako.cluster=billing",
             "arkitik.travako.class-handlers.instantiate-packages=com.a,com.b",
-            "arkitik.travako.store.exposed.claim-strategy=skip-locked",
             "arkitik.travako.store.exposed.schema-mode=validate",
             "arkitik.travako.store.exposed.data-source-bean=billingDb",
             "arkitik.travako.metrics.enabled=false",
         ).run { ctx ->
             val p = ctx.getBean(TravakoProperties::class.java)
             assertEquals(listOf("com.a", "com.b"), p.classHandlers.instantiatePackages)
-            assertEquals(ClaimStrategy.SKIP_LOCKED, p.store.exposed.claimStrategy)
             assertEquals(SchemaMode.VALIDATE, p.store.exposed.schemaMode)
             assertEquals("billingDb", p.store.exposed.dataSourceBean)
             assertEquals(false, p.metrics.enabled)

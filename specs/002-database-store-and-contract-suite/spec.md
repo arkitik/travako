@@ -83,23 +83,6 @@ check the outcome.
 
 ---
 
-### User Story 4 - Faster claiming where the database allows it (Priority: P3)
-
-An operator on a database that supports skipping locked rows can switch to an optional faster way of claiming jobs.
-The portable way remains the default and behaves identically.
-
-**Why this priority**: A performance option, useful under heavy contention only.
-
-**Independent Test**: Run the contract suite and the race test with the option on, on a database that supports it.
-
-**Acceptance Scenarios**:
-
-1. **Given** the option enabled on a supporting database, **When** the contract suite runs, **Then** all tests pass.
-2. **Given** the option enabled on a database that does not support it, **When** the scheduler starts, **Then** it
-   fails at startup with a clear message (or falls back, as documented).
-
----
-
 ### Edge Cases
 
 - The database connection drops in the middle of a claim: the job is either fully claimed or untouched, never half.
@@ -130,8 +113,7 @@ The portable way remains the default and behaves identically.
 - **FR-008**: The store MUST support an optional table-name prefix, applied consistently.
 - **FR-009**: The store MUST offer three schema modes: none (default, changes nothing), validate (fails early with a
   clear message when tables or columns are missing), and create (for tests and prototypes only).
-- **FR-010**: The store MUST offer an optional faster claim strategy on databases that support it, with identical
-  behaviour to the default.
+- **FR-010**: (withdrawn: the claim is the portable one only.)
 - **FR-011**: The system MUST provide a contract suite that checks every rule of the store contract, split by
   operation group, runnable against any store without copying code.
 - **FR-012**: The contract suite MUST include a multi-threaded test that tries to claim the same jobs from many

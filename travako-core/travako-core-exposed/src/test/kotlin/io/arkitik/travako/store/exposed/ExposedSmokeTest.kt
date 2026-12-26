@@ -5,7 +5,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ExposedSmokeTest {
+internal class ExposedSmokeTest {
     @Test
     fun `exposed talks to an in memory h2 database`() {
         val db = Database.connect("jdbc:h2:mem:smoke;DB_CLOSE_DELAY=-1", driver = "org.h2.Driver")

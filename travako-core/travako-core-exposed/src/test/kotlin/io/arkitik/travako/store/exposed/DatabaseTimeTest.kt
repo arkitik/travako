@@ -7,7 +7,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-class DatabaseTimeTest {
+internal class DatabaseTimeTest {
     @Test
     fun `every supported database has a time query, SQL Server included`() {
         listOf("h2", "postgresql", "mysql", "mariadb", "oracle", "sqlserver").forEach {

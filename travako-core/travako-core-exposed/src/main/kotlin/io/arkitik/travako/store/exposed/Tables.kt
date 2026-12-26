@@ -48,7 +48,9 @@ internal class JobTable(prefix: String) : Table("${prefix}travako_job") {
     val backoffMs = long("backoff_ms")
     val timeoutMs = long("timeout_ms").nullable()
     val misfirePolicy = varchar("misfire_policy", STATUS_LENGTH)
-    val params = text("params")
+    // Read while the transaction is open: with a CLOB column (H2, Oracle) the value is a locator that dies with the
+    // connection, and the rows of a claim are mapped after the transaction (an unpooled data source closes it).
+    val params = text("params", eagerLoading = true)
     val lastError = varchar("last_error", ERROR_LENGTH).nullable()
     val createdAt = utc("created_at")
     val updatedAt = utc("updated_at")

@@ -9,7 +9,7 @@ store passes the shared contract suite of `travako-core-tck`.
 
 ## Format: `[ID] [P?] [Story] Description`
 
-- **[P]**: can run in parallel; **[Story]**: US1 to US4 from spec.md; none for Setup, Foundational and Polish
+- **[P]**: can run in parallel; **[Story]**: US1 to US3 from spec.md; none for Setup, Foundational and Polish
 - Field constraints are cited as `data-model.md Entity.field` and are not restated.
 - Paths: `P` = `io/arkitik/travako/store/exposed`; module dir `travako-core/travako-core-exposed/`; sources in
   `src/main/kotlin/P`, tests in `src/test/kotlin/P`.
@@ -26,7 +26,7 @@ store passes the shared contract suite of `travako-core-tck`.
 
 **Purpose**: tables, mapping, clock, configuration and transaction helper that every role uses.
 
-- [x] T004 [P] `ExposedStoreConfigTest.kt` then `ExposedStoreConfig.kt` (config, `SchemaMode`, `ClaimStrategy`) with prefix validation (research R8; data-model.md rules)
+- [x] T004 [P] `ExposedStoreConfigTest.kt` then `ExposedStoreConfig.kt` (config, `SchemaMode`) with prefix validation (research R8; data-model.md rules)
 - [x] T005 [P] `ParamsJsonTest.kt` then `ParamsJson.kt`: flat string map to and from JSON text, escaping, 64 KB limit (data-model.md `JobRecord.params`)
 - [x] T006 [P] `ScheduleColumnsTest.kt` then `ScheduleColumns.kt`: `Schedule` to and from the four schedule columns for CRON, FIXED_RATE, FIXED_DELAY, ONCE (data-model.md `travako_job.schedule_*`)
 - [x] T007 `TablesTest.kt` then `Tables.kt`: `JobTable` and `RunnerTable` with prefix, column types and indexes (data-model.md `travako_job`, `travako_runner`)
@@ -56,14 +56,14 @@ store passes the shared contract suite of `travako-core-tck`.
 - [x] T021 [US3] `SchemaCheckTest.kt` then `SchemaCheck.kt`: `NONE` does nothing, `VALIDATE` lists each missing table or column by name (SC-005), `CREATE` creates tables and indexes
 - [x] T022 [US1] `PrefixTest.kt`: with prefix `app_` only `app_travako_job` and `app_travako_runner` exist and are used; an invalid prefix is rejected at startup with a clear message
 
-## Phase 5: User Stories 1, 2 and 4, real databases and skip-locked
+## Phase 5: User Stories 1 and 2, real databases
 
-**Goal**: SC-001 on PostgreSQL, MySQL and Oracle; opt-in `SKIP_LOCKED`.
+**Goal**: SC-001 on PostgreSQL, MySQL and Oracle.
 
 - [x] T023 [US1] Test base `ContainerDatabase` (Testcontainers, skipped with a message when Docker is unavailable) and `ExposedPostgresContractTest` (`postgres:16-alpine`); fix dialect issues in the store without database-specific branches where possible
 - [x] T024 [P] [US1] `ExposedMysqlContractTest` (`mysql:8.4`)
 - [x] T025 [P] [US1] `ExposedOracleContractTest` (`gvenzl/oracle-free:slim-faststart`, Oracle JDBC driver in test scope)
-- [x] T026 [US4] `SkipLockedClaimTest.kt` (contract suite and race with `SKIP_LOCKED` on PostgreSQL, MySQL, Oracle) then the `SKIP_LOCKED` path in `ClaimQuery`/`ExposedClaimStore`; startup failure with a clear message on H2 (contracts/exposed-store.md)
+- [x] T026 (withdrawn: the claim is the portable one only)
 
 ## Phase 6: Scenarios, limits, docs, polish
 
@@ -90,20 +90,20 @@ Phases 1 to 3: the database store on H2 passes the full contract suite.
 - [x] T035 Keep a pause request landing during `complete` (`ExposedClaimStore.kt`); audit of the other read-then-write paths in the QC report
 - [x] T036 Share prefix, schema, damaged-row, size-limit, three-node, race-window and connection-loss scenarios across H2, PostgreSQL, MySQL and Oracle (`*Scenarios.kt`, `TestTarget.kt`, `HookedDataSource.kt`)
 - [x] T037 Explicit no-Docker policy and `fast` and `nightly` profiles (`TestTarget.kt` `Containers`, module `pom.xml`)
-- [x] T038 Quarantine damaged rows (`DamagedRows.kt`), runner registration race (`ExposedRunnerStore.kt`), schema check messages (`SchemaCheck.kt`), skip-locked version probe (`SkipLockedWinner.kt`), race rounds at least 1 (`ClaimRaceContract.kt`)
+- [x] T038 Quarantine damaged rows (`DamagedRows.kt`), runner registration race (`ExposedRunnerStore.kt`), schema check messages (`SchemaCheck.kt`), race rounds at least 1 (`ClaimRaceContract.kt`)
 - [x] T039 Docs: quickstart, research R5, design 6.4, data-model notes, contracts versions
 
 ## Phase 8: QC round 2
 
 - [x] T040 Return won jobs when the read back fails (`ExposedClaimStore.kt` `fresh`); test in `ConnectionLossScenarios.kt`
-- [x] T041 Apply the quarantine to the next wake query, retry damaged reads up to 10 times, run RaceWindow, DamagedRow and ConnectionLoss scenarios also with `SKIP_LOCKED` (`ClaimQuery.kt`, `SkipLockedWinner.kt`, `ScenarioBase.kt`)
+- [x] T041 Apply the quarantine to the next wake query, retry damaged reads up to 10 times, run RaceWindow, DamagedRow and ConnectionLoss scenarios (`ClaimQuery.kt`, `ScenarioBase.kt`)
 - [x] T042 Deterministic runner registration test with a hook between read and write (`RunnerRegistrationScenarios.kt`)
 - [x] T043 Quickstart patterns exact; `-am` note
 
 ## Phase 9: code review fixes
 
 - [x] T044 Clock: SQL Server query, unknown database refused at start, MySQL zone-independent query, `DbClock` midpoint anchor and monotonic (`DatabaseTime.kt`, `DbClock.kt`, `StoreParts.kt`)
-- [x] T045 Lost commit reply: Exposed retry off, the store never retries, claim re-reads its own rows after a failed update (`Transactions.kt`, `PortableWinner.kt`, `SkipLockedWinner.kt`)
+- [x] T045 Lost commit reply: Exposed retry off, the store never retries, claim re-reads its own rows after a failed update (`Transactions.kt`, `PortableWinner.kt`)
 - [x] T046 Params limit in UTF-8 bytes (`ParamsJson.kt`); upsert repairs unreadable rows and returns milliseconds (`JobRepairs.kt`, `JobUpserts.kt`); shared quarantine in the claim store; schema check states (`SchemaCheck.kt`)
 - [x] T047 Tests: `UpsertScenarios`, `DatabaseTimeTest`, `SchemaStateTest`, `MysqlDstClockTest`, lost commit in `ConnectionLossScenarios`, multi-byte in `DamagedRowScenarios`, `DbClockTest`
 
@@ -111,9 +111,10 @@ Phases 1 to 3: the database store on H2 passes the full contract suite.
 
 - [x] T048 `JobRepairs.kt` guarded by status (RUNNING and PAUSED keep state, owner, lease, version); `RepairStateScenarios`
 - [x] T049 No retry anywhere: `Transactions.kt` runs once (class 40 replay removed), `defaultMaxAttempts = 1`; `NoRetryScenarios` (40001, 40003, 08006, MySQL 1205, Oracle 61000 and 72000 on every call)
-- [x] T050 Recovery adopts only this call's rows: `PortableWinner.kt` (turns, no re-read after an empty update), `SkipLockedWinner.kt` (selected keys and versions); `SameRunnerClaimScenarios`
+- [x] T050 Recovery adopts only this call's rows: `PortableWinner.kt` (turns, no re-read after an empty update); `SameRunnerClaimScenarios`
 - [x] T051 Discriminating tests: unknown database at `StoreParts` start (`DatabaseTimeTest`), missing grant (`SchemaScenarios`, PostgreSQL and MySQL)
 - [x] T052 MySQL clock text in design 6.4 and research R10 matches the code
 - [x] T054 Concurrent schema creation (spec 003 round 3, owner decision 5): `SchemaLock.kt`, `SchemaLockDialects.kt`, `SchemaCheck.kt` (create under the lock, then validate), KDoc of `SchemaMode.CREATE`; `ConcurrentCreateScenarios` on H2, PostgreSQL, MySQL, Oracle (four starts at once, a start waits for a held lock, a lock timeout)
 - [x] T055 Round 4: Oracle container init grants `DBMS_LOCK` (`ExposedOracleContractTest.kt`, `SharedDatabase.afterStart`) and creates user `nolock`; WARN in the Oracle fallback (`SchemaLockDialects.unlockedMessage`) with `OracleFallbackScenarios`; `withRelease` keeps the original failure (`SchemaLockTest`); Oracle lock by name (`ALLOCATE_UNIQUE`), PostgreSQL 64-bit key
 - [x] T053 `registerRunner` in separate transactions (update, check, insert), so that no retry is needed against a MySQL deadlock (`ExposedRunnerStore.kt`)
+- [x] T056 Spec 004 round 2 (QC): the `params` text column is read eagerly (`text("params", eagerLoading = true)` in `Tables.kt`), because a CLOB (H2, Oracle) is a locator that dies with an unpooled connection before the claimed rows are mapped; `UnpooledParamsTest` (own commit later)

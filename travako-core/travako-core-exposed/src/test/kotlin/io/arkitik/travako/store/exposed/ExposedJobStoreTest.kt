@@ -5,7 +5,7 @@ import io.arkitik.travako.JobStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ExposedJobStoreTest {
+internal class ExposedJobStoreTest {
     private val db = TestDatabase()
     private val store = db.store()
 

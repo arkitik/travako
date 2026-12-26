@@ -3,7 +3,7 @@ package io.arkitik.travako.store.exposed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class SchemaStateTest {
+internal class SchemaStateTest {
     @Test
     fun `only the states of a missing table or column mean missing`() {
         val missing = listOf(

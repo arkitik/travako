@@ -5,7 +5,7 @@ import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import kotlin.test.Test
 
-class PackageRulesTest {
+internal class PackageRulesTest {
     private val classes = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
         .importPackages("io.arkitik.travako.store.exposed")

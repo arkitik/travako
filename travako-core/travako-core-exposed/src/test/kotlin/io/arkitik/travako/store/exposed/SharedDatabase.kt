@@ -10,29 +10,51 @@ import javax.sql.DataSource
 
 private const val POOL_SIZE = 12
 
+/** Where a database is and who connects: from a container, or from the environment (see [ExternalDatabase]). */
+internal class Endpoint(val url: String, val user: String, val password: String, val adminPassword: String?)
+
+/** A database product the tests know: its name in messages and the middle part of its `TRAVAKO_TEST_..._URL`. */
+internal enum class Product(val label: String, val env: String) {
+    POSTGRESQL("PostgreSQL", "POSTGRES"),
+    MYSQL("MySQL", "MYSQL"),
+    ORACLE("Oracle", "ORACLE"),
+}
+
 /**
- * One container database shared by all tests of a JVM (started on first use, removed by Testcontainers at exit) with a
- * connection pool, so that the race test's callers do not open a connection per statement. A [slow] database is not
- * run with `-Dtravako.containers=fast`.
+ * One database shared by all tests of a JVM, with a connection pool, so that the race test's callers do not open a
+ * connection per statement. It is the database that `TRAVAKO_TEST_<env>_URL` names when that is set (already running:
+ * never started, stopped or removed here), else a container (started on first use, removed by Testcontainers at
+ * exit). A [slow] container is not run with `-Dtravako.containers=fast`. [afterStart] prepares the database once per
+ * JVM, idempotently, since an external database keeps what an earlier or interrupted run left.
  */
 internal class SharedDatabase(
-    override val name: String,
+    product: Product,
     private val slow: Boolean = false,
-    private val afterStart: (JdbcDatabaseContainer<*>) -> Unit = {},
+    private val afterStart: (Endpoint) -> Unit = {},
     private val container: () -> JdbcDatabaseContainer<*>,
 ) : TestTarget {
-    private val started by lazy { container().also { it.start() }.also(afterStart) }
+    override val name: String = product.label
+    private val external = ExternalDatabase.of(product.env)
+    private val started by lazy {
+        val endpoint = external?.let { Endpoint(it.url, it.user, it.password, it.adminPassword) }
+            ?: container().also { it.start() }.let { Endpoint(it.jdbcUrl, it.username, it.password, it.password) }
+        endpoint.also(afterStart)
+    }
 
     override val dataSource: DataSource by lazy {
         HikariDataSource(
             HikariConfig().apply {
-                jdbcUrl = started.jdbcUrl
-                username = started.username
+                jdbcUrl = started.url
+                username = started.user
                 password = started.password
                 maximumPoolSize = POOL_SIZE
             },
         )
     }
+
+    // The test user of MySQL may not create users: its root does (a container's root has the same password).
+    private fun adminLogin(): Pair<String, String> =
+        if (name == "MySQL") "root" to (started.adminPassword ?: started.password) else started.user to started.password
 
     override fun withoutGrants(): DataSource? {
         val (drop, create) = when (name) {
@@ -40,24 +62,29 @@ internal class SharedDatabase(
             "MySQL" -> "DROP USER IF EXISTS 'limited'@'%'" to "CREATE USER 'limited'@'%' IDENTIFIED BY 'limited'"
             else -> return null
         }
-        // The test user of the MySQL container may not create users; its root has the same password.
-        val admin = if (name == "MySQL") "root" else started.username
-        DriverManager.getConnection(started.jdbcUrl, admin, started.password).use { c ->
+        val (admin, secret) = adminLogin()
+        DriverManager.getConnection(started.url, admin, secret).use { c ->
             c.createStatement().use { st -> listOf(drop, create).forEach { st.execute(it) } }
         }
         return object : DataSource by dataSource {
             override fun getConnection(): Connection =
-                DriverManager.getConnection(started.jdbcUrl, "limited", "limited")
+                DriverManager.getConnection(started.url, "limited", "limited")
         }
     }
 
     /** A pool-free data source for another database user of the same container (see [OracleUsers]). */
     fun dataSourceFor(user: String, secret: String): DataSource = object : DataSource by dataSource {
-        override fun getConnection(): Connection = DriverManager.getConnection(started.jdbcUrl, user, secret)
+        override fun getConnection(): Connection = DriverManager.getConnection(started.url, user, secret)
     }
 
     /** Skips, or fails when Docker is missing, as `-Dtravako.containers` says (see [Containers]). */
-    fun require() = Containers.gate(name, slow) { DockerClientFactory.instance().isDockerAvailable }
+    fun require() {
+        if (external == null) {
+            Containers.gate(name, slow) { DockerClientFactory.instance().isDockerAvailable }
+        } else {
+            Containers.gate(name, slow = false) { true }
+        }
+    }
 
     override fun reset() {
         require()

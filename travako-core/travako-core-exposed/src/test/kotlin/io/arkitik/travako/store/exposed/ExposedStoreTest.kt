@@ -5,7 +5,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-class ExposedStoreTest {
+internal class ExposedStoreTest {
     private val db = TestDatabase()
 
     @Test

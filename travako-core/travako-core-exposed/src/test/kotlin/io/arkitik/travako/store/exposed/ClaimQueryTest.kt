@@ -3,7 +3,7 @@ package io.arkitik.travako.store.exposed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ClaimQueryTest {
+internal class ClaimQueryTest {
     private val db = TestDatabase()
     private val store = db.store()
 

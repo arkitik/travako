@@ -45,10 +45,6 @@ that the spec left to the plan and the facts checked before coding.
   `limit`), then one conditional `UPDATE ... WHERE id AND status='WAITING' AND version=:v` per candidate (rows affected 1
   means won), then read the won rows. Each statement is its own short transaction; no lock is held between them.
   A retry claim reports `scheduledAt = lastFireAt` when `attempt > 0` (store-spi rule 13).
-- **skip-locked** (opt-in): on PostgreSQL, MySQL 8+, MariaDB 10.6+ and Oracle the candidates are read
-  `FOR UPDATE SKIP LOCKED` inside one transaction that also performs the updates. Starting with it on another
-  database fails at startup with a clear message (spec US4 scenario 2; the fail option is chosen over silent
-  fall-back so a misconfiguration is seen).
 
 ## R5. Complete
 
@@ -109,7 +105,7 @@ that the spec left to the plan and the facts checked before coding.
   surfaces once as a `StoreFailure`; the engine loops (poll, heartbeat, housekeeping, completion) try again on their
   next beat and report `onStoreError`. The claim re-reads the row of its own candidate after a failed update (a read,
   not a retry): RUNNING for this runner at the version after the one it read means the update did commit. Calls of one
-  portable winner take turns, and the skip-locked claim recovers only the keys and versions it selected, never
+  winner take turns, and the claim recovers only the keys and versions it selected, never
   by time, so two claims of one runner in one millisecond cannot return one job twice.
 - **No call relied on the replay except `registerRunner`**: its update (no row) and insert in one transaction made two
   nodes deadlock on MySQL (the replay hid it). They are now separate transactions (update and release; check; insert),

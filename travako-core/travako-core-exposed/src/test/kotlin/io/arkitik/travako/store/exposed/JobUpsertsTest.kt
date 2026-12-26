@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class JobUpsertsTest {
+internal class JobUpsertsTest {
     private val db = TestDatabase()
     private val store = db.store()
 

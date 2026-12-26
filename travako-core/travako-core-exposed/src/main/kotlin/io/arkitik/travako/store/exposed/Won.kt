@@ -12,11 +12,6 @@ import java.time.Instant
 /** The jobs a claim took, as they were read, and the earliest fire time of a job it left (null if there is none). */
 internal data class Won(val rows: List<JobRecord>, val nextWake: Instant?)
 
-/** Step 1 to 3 of the claim (design 6.4): the way the jobs are chosen and taken is the [ClaimStrategy]. */
-internal interface ClaimWinner {
-    fun win(request: ClaimRequest, now: Instant): Won
-}
-
 /** Makes the job RUNNING for the runner of [request], for the rows [where] matches; the number of rows changed. */
 internal fun JdbcTransaction.markRunning(
     jobs: JobTable,

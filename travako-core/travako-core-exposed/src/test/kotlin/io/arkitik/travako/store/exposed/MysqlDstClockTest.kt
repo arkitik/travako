@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
  * pinned (`SET timestamp`) to each of the two instants that share one local time, so that the hour can be tested at
  * any date.
  */
-class MysqlDstClockTest {
+internal class MysqlDstClockTest {
     @BeforeEach
     fun docker() = MYSQL.require()
 

@@ -1,6 +1,5 @@
 package io.arkitik.travako.spring
 
-import io.arkitik.travako.store.exposed.ClaimStrategy
 import io.arkitik.travako.store.exposed.SchemaMode
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException
 import java.time.Duration
@@ -11,7 +10,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** SC-002, FR-002, FR-009: every rule fails at startup with a message that names the key. */
-class PropertyRulesTest {
+internal class PropertyRulesTest {
     private val ok = TravakoProperties(cluster = "billing")
 
     private fun rejected(properties: TravakoProperties): InvalidConfigurationPropertyValueException =
@@ -83,10 +82,9 @@ class PropertyRulesTest {
         val failure = assertFailsWith<InvalidConfigurationPropertyValueException> { PropertyRules.storeConfig(bad) }
         assertEquals("arkitik.travako.store.exposed.table-prefix", failure.name)
         val good = PropertyRules.storeConfig(
-            TravakoProperties.Exposed("app_", SchemaMode.VALIDATE, ClaimStrategy.SKIP_LOCKED),
+            TravakoProperties.Exposed("app_", SchemaMode.VALIDATE),
         )
         assertEquals("app_", good.tablePrefix)
         assertEquals(SchemaMode.VALIDATE, good.schemaMode)
-        assertEquals(ClaimStrategy.SKIP_LOCKED, good.claimStrategy)
     }
 }

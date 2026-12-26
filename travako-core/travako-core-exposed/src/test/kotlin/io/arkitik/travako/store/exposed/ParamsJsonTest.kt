@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-class ParamsJsonTest {
+internal class ParamsJsonTest {
     private fun roundTrip(params: Map<String, String>) = ParamsJson.decode(ParamsJson.encode(params))
 
     @Test

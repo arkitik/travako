@@ -18,8 +18,7 @@ import kotlin.test.assertTrue
 @Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class DamagedRowScenarios(
     target: TestTarget,
-    strategy: ClaimStrategy = ClaimStrategy.PORTABLE,
-) : ScenarioBase(target, strategy) {
+) : ScenarioBase(target) {
     private val store by lazy { store() }
 
     private fun damage(key: String) =
@@ -108,6 +107,3 @@ internal class H2DamagedRowScenarios : DamagedRowScenarios(H2Target())
 internal class PostgresDamagedRowScenarios : DamagedRowScenarios(POSTGRES)
 internal class MysqlDamagedRowScenarios : DamagedRowScenarios(MYSQL)
 internal class OracleDamagedRowScenarios : DamagedRowScenarios(ORACLE)
-internal class PostgresSkipLockedDamagedRowScenarios : DamagedRowScenarios(POSTGRES, ClaimStrategy.SKIP_LOCKED)
-internal class MysqlSkipLockedDamagedRowScenarios : DamagedRowScenarios(MYSQL, ClaimStrategy.SKIP_LOCKED)
-internal class OracleSkipLockedDamagedRowScenarios : DamagedRowScenarios(ORACLE, ClaimStrategy.SKIP_LOCKED)

@@ -27,7 +27,7 @@ internal class StoreParts(
 
     val clock: StoreClock = clock ?: databaseClock()
     val jobs = ExposedJobStore(tx, tables.jobs, mapper, this.clock)
-    val claims = ExposedClaimStore(tx, mapper, this.clock, winner(config))
+    val claims = ExposedClaimStore(tx, mapper, this.clock, PortableWinner(tx, tables.jobs, mapper, query))
     val runners = ExposedRunnerStore(tx, tables, this.clock)
     val maintenance = ExposedMaintenanceStore(tx, tables, this.clock)
 
@@ -36,11 +36,6 @@ internal class StoreParts(
         val time = DatabaseTime(tx, timeQueries)
         time.requireSupported()
         return DbClock(read = time::read)
-    }
-
-    private fun winner(config: ExposedStoreConfig): ClaimWinner = when (config.claimStrategy) {
-        ClaimStrategy.PORTABLE -> PortableWinner(tx, tables.jobs, mapper, query)
-        ClaimStrategy.SKIP_LOCKED -> SkipLockedWinner(tx, tables.jobs, mapper, query).also { it.requireSupport() }
     }
 
     init {

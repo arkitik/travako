@@ -28,7 +28,6 @@ Defaults and meaning are design 10, repeated here as the source for tests (`Trav
 | `housekeeping.retain-runners`         | Duration                   | `1d`                            | not negative                                                   |
 | `store.exposed.table-prefix`          | String                     | empty                           | the store's own prefix rule (letter, then up to 30 of `[A-Za-z0-9_]`) |
 | `store.exposed.schema-mode`           | `none`, `validate`, `create` | `none`                        | one of the three                                               |
-| `store.exposed.claim-strategy`        | `portable`, `skip-locked`  | `portable`                      | one of the two                                                 |
 | `store.exposed.data-source-bean`      | String?                    | none                            | names an existing `DataSource` bean                            |
 | `store.exposed.datasource.*`          | Spring `DataSourceProperties` | none (reuse the application's) | a dedicated pool when `url` is set                          |
 | `metrics.enabled`                     | Boolean                    | `true`                          | only has an effect when Micrometer is on the classpath         |

@@ -6,7 +6,6 @@ import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.StoreClock
 import io.arkitik.travako.store.tck.MutableClock
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import java.time.Duration
 import java.time.Instant
@@ -25,15 +24,9 @@ internal fun MutableClock.asStoreClock() = object : StoreClock {
 @Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class ScenarioBase(
     protected val target: TestTarget,
-    protected val strategy: ClaimStrategy = ClaimStrategy.PORTABLE,
 ) {
     protected val clock = MutableClock()
-    protected val create = ExposedStoreConfig(schemaMode = SchemaMode.CREATE, claimStrategy = strategy)
-
-    /** The tests that place a write between a read and a write of the portable claim do not apply to skip-locked. */
-    protected fun onlyPortable() = assumeTrue(strategy == ClaimStrategy.PORTABLE, "the skip-locked claim holds locks")
-
-    protected fun onlySkipLocked() = assumeTrue(strategy == ClaimStrategy.SKIP_LOCKED, "the portable claim")
+    protected val create = ExposedStoreConfig(schemaMode = SchemaMode.CREATE)
 
     @BeforeEach
     fun emptyDatabase() = target.reset()

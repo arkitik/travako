@@ -4,7 +4,7 @@ import io.arkitik.travako.store.RunnerInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class ExposedRunnerStoreTest {
+internal class ExposedRunnerStoreTest {
     private val db = TestDatabase()
     private val store = db.store()
     private val info get() = RunnerInfo("c", "r1", "host", db.clock.instant(), "4.0")

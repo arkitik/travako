@@ -11,10 +11,8 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.isNotNull
 import org.jetbrains.exposed.v1.core.like
-import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
-import org.jetbrains.exposed.v1.core.vendors.ForUpdateOption
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.time.Instant
@@ -28,19 +26,6 @@ internal class ClaimQuery(private val jobs: JobTable, private val damaged: Damag
             jobs.selectAll().where { base(request) and handlers and excluded(request) and healthy(request) }
                 .orderBy(jobs.nextFireAt to SortOrder.ASC, jobs.jobKey to SortOrder.ASC)
                 .limit(maxOf(request.limit, 0) + 1)
-                .toList()
-        }
-    }
-
-    /** The waiting jobs that are due, earliest first, locked and without the ones another node has locked. */
-    fun dueLocked(tx: JdbcTransaction, request: ClaimRequest, now: Instant, lock: ForUpdateOption): List<ResultRow> {
-        val handlers = handlerFilter(request) ?: return emptyList()
-        return with(tx) {
-            jobs.selectAll().where { base(request) and handlers and excluded(request) and healthy(request) and
-                    (jobs.nextFireAt lessEq now) }
-                .orderBy(jobs.nextFireAt to SortOrder.ASC, jobs.jobKey to SortOrder.ASC)
-                .limit(maxOf(request.limit, 0))
-                .forUpdate(lock)
                 .toList()
         }
     }

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class ExposedClaimStoreTest {
+internal class ExposedClaimStoreTest {
     private val db = TestDatabase()
     private val store = db.store()
 

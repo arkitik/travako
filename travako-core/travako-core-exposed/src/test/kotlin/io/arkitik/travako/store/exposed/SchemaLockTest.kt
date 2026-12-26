@@ -7,7 +7,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 
 /** The parts of the schema lock that need no database: releasing without masking, and the wide lock key. */
-class SchemaLockTest {
+internal class SchemaLockTest {
     @Test
     fun `a failing release does not mask the failure of the block and is kept as suppressed`() {
         val first = IllegalStateException("the block failed")

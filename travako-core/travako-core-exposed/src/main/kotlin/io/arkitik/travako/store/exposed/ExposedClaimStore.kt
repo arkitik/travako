@@ -24,7 +24,7 @@ internal class ExposedClaimStore(
     private val tx: Transactions,
     private val mapper: JobRowMapper,
     private val clock: StoreClock,
-    private val winner: ClaimWinner,
+    private val winner: PortableWinner,
 ) : ClaimStore {
     private val jobs = mapper.jobs
     private val log = LoggerFactory.getLogger(ExposedClaimStore::class.java)

@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-class JobRowMapperTest {
+internal class JobRowMapperTest {
     private val db = Database.connect("jdbc:h2:mem:mapper${System.nanoTime()};DB_CLOSE_DELAY=-1", "org.h2.Driver")
     private val jobs = JobTable("")
     private val mapper = JobRowMapper(jobs)

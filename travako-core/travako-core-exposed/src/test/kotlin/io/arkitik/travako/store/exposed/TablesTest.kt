@@ -3,7 +3,7 @@ package io.arkitik.travako.store.exposed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class TablesTest {
+internal class TablesTest {
     @Test
     fun `the tables carry the prefix`() {
         val tables = Tables("app_")

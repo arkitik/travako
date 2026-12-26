@@ -19,7 +19,7 @@ private const val PLSQL_ERROR = 6550
 private const val GRANT_TEXT = "ORA-06550: line 1, column 7:\nPLS-00201: identifier 'DBMS_LOCK' must be declared"
 
 /** The Oracle fallback without a database: what counts as "no grant", what the WARN shows, and that it is logged. */
-class SchemaLockOracleTest {
+internal class SchemaLockOracleTest {
     @Test
     fun `PLS-00201 on DBMS_LOCK is a missing grant and gives no answer`() {
         assertNull(oracleAnswer { throw SQLException(GRANT_TEXT, "42000", PLSQL_ERROR) })

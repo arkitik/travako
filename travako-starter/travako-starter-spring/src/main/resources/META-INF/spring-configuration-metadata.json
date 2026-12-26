@@ -117,12 +117,6 @@
       "defaultValue": "none"
     },
     {
-      "name": "arkitik.travako.store.exposed.claim-strategy",
-      "type": "io.arkitik.travako.store.exposed.ClaimStrategy",
-      "description": "portable or skip-locked.",
-      "defaultValue": "portable"
-    },
-    {
       "name": "arkitik.travako.store.exposed.data-source-bean",
       "type": "java.lang.String",
       "description": "Name of the DataSource bean the default store uses when the application has several."

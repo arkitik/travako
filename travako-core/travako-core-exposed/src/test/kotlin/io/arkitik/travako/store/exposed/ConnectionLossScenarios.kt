@@ -13,8 +13,7 @@ import kotlin.test.assertTrue
 @Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class ConnectionLossScenarios(
     target: TestTarget,
-    strategy: ClaimStrategy = ClaimStrategy.PORTABLE,
-) : ScenarioBase(target, strategy) {
+) : ScenarioBase(target) {
     private val hooked by lazy { HookedDataSource(target.dataSource) }
     private val node by lazy { store(source = hooked) }
     private val other by lazy { store() }
@@ -42,7 +41,6 @@ internal abstract class ConnectionLossScenarios(
 
     @Test
     fun `a connection lost after some jobs were won returns those and leaves the rest waiting`() {
-        onlyPortable()
         warm()
         listOf("a", "b", "c").forEachIndexed { i, key ->
             node.upsertJob(job(key, at = clock.instant().minusSeconds(10L - i)))
@@ -52,16 +50,6 @@ internal abstract class ConnectionLossScenarios(
         val claims = node.claimDue(request()).claims
         assertEquals(listOf("a"), claims.map { it.job.spec.key })
         assertEquals(mapOf("a" to JobStatus.RUNNING, "b" to JobStatus.WAITING, "c" to JobStatus.WAITING), statuses())
-    }
-
-    @Test
-    fun `a connection lost during a skip-locked claim rolls it back and leaves every job waiting`() {
-        onlySkipLocked()
-        warm()
-        listOf("a", "b").forEach { node.upsertJob(job(it)) }
-        hooked.dropConnectionAt(matches = ::isClaimUpdate)
-        assertFailsWith<StoreFailure> { node.claimDue(request()) }
-        assertEquals(mapOf("a" to JobStatus.WAITING, "b" to JobStatus.WAITING), statuses())
     }
 
     @Test
@@ -113,6 +101,3 @@ internal class H2ConnectionLossScenarios : ConnectionLossScenarios(H2Target())
 internal class PostgresConnectionLossScenarios : ConnectionLossScenarios(POSTGRES)
 internal class MysqlConnectionLossScenarios : ConnectionLossScenarios(MYSQL)
 internal class OracleConnectionLossScenarios : ConnectionLossScenarios(ORACLE)
-internal class PostgresSkipLockedConnectionLossScenarios : ConnectionLossScenarios(POSTGRES, ClaimStrategy.SKIP_LOCKED)
-internal class MysqlSkipLockedConnectionLossScenarios : ConnectionLossScenarios(MYSQL, ClaimStrategy.SKIP_LOCKED)
-internal class OracleSkipLockedConnectionLossScenarios : ConnectionLossScenarios(ORACLE, ClaimStrategy.SKIP_LOCKED)

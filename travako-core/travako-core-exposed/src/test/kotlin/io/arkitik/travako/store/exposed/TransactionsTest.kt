@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-class TransactionsTest {
+internal class TransactionsTest {
     private val db = TestDatabase()
     private val tx = Transactions(Database.connect(db.dataSource))
 

@@ -14,8 +14,7 @@ import kotlin.test.assertFailsWith
 @Suppress("AbstractClassCanBeConcreteClass")
 internal abstract class SameRunnerClaimScenarios(
     target: TestTarget,
-    strategy: ClaimStrategy = ClaimStrategy.PORTABLE,
-) : ScenarioBase(target, strategy) {
+) : ScenarioBase(target) {
     private val hooked by lazy { HookedDataSource(target.dataSource) }
     private val node by lazy { store(source = hooked) }
     private val other by lazy { store() }
@@ -38,7 +37,6 @@ internal abstract class SameRunnerClaimScenarios(
 
     @Test
     fun `two overlapping claims of one runner never both return the same job`() {
-        onlyPortable()
         warm()
         node.upsertJob(job("a"))
         val inner = mutableListOf<String>()
@@ -57,7 +55,6 @@ internal abstract class SameRunnerClaimScenarios(
 
     @Test
     fun `a claim that loses its update to another claim of the same runner returns nothing`() {
-        onlyPortable()
         warm()
         node.upsertJob(job("a"))
         hooked.before(::isClaimUpdate) {
@@ -76,7 +73,3 @@ internal class H2SameRunnerClaimScenarios : SameRunnerClaimScenarios(H2Target())
 internal class PostgresSameRunnerClaimScenarios : SameRunnerClaimScenarios(POSTGRES)
 internal class MysqlSameRunnerClaimScenarios : SameRunnerClaimScenarios(MYSQL)
 internal class OracleSameRunnerClaimScenarios : SameRunnerClaimScenarios(ORACLE)
-internal class PostgresSkipLockedSameRunnerClaimScenarios :
-    SameRunnerClaimScenarios(POSTGRES, ClaimStrategy.SKIP_LOCKED)
-internal class MysqlSkipLockedSameRunnerClaimScenarios : SameRunnerClaimScenarios(MYSQL, ClaimStrategy.SKIP_LOCKED)
-internal class OracleSkipLockedSameRunnerClaimScenarios : SameRunnerClaimScenarios(ORACLE, ClaimStrategy.SKIP_LOCKED)

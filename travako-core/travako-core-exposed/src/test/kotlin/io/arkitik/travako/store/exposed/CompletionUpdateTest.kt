@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class CompletionUpdateTest {
+internal class CompletionUpdateTest {
     private val now = Instant.parse("2026-01-01T00:00:10Z")
     private val fire = Instant.parse("2026-01-01T00:00:00Z")
     private val later = NextFire(Instant.parse("2026-01-01T01:00:00Z"))

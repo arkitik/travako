@@ -14,13 +14,9 @@ mvn clean verify
 ```
 
 Expected: success, detekt, Enforcer and ArchUnit included. The 48 tests of `TravakoStoreContract` run on H2
-(`ExposedStoreContractTest`), PostgreSQL, MySQL and Oracle (`Exposed*ContractTest`, portable claim) and again with the
-skip-locked claim on those three (`Exposed*SkipLockedContractTest`): 48 tests in each of the 7 classes. The scenario
+(`ExposedStoreContractTest`), PostgreSQL, MySQL and Oracle (`Exposed*ContractTest`): 48 tests in each of the 4 classes. The scenario
 tests (`*Scenarios`: prefix, schema modes, damaged rows, size limits, real clock in several zones, three nodes with
-skewed clocks, writes between a read and a write, lost connection and lost commit reply, no retry on any failure, repair of an unreadable row by status, claims of one runner that overlap, a user without grants) run the same bodies on all four databases; `RaceWindow`, `DamagedRow` and `ConnectionLoss` also run with the skip-locked claim on
-PostgreSQL, MySQL and Oracle. A few tests apply to one strategy only (a write placed between the portable claim's read and
-update cannot happen when rows are locked; a failure after the first of several portable updates has no skip-locked
-equivalent) and are reported as skipped for the other, with the reason.
+skewed clocks, writes between a read and a write, lost connection and lost commit reply, no retry on any failure, repair of an unreadable row by status, claims of one runner that overlap, a user without grants) run the same bodies on all four databases.
 
 **Without Docker** the build does not pass silently: the container classes fail with "Docker is not available".
 Choose explicitly with `-Dtravako.containers=skip` (no container; each class is reported as skipped and a line
@@ -30,12 +26,10 @@ MySQL and Oracle are skipped, loudly). `-Pnightly` runs all four databases and r
 ## 2. Selected classes
 
 ```bash
-# the four databases, portable claim
+# the four databases
 mvn -pl travako-core/travako-core-exposed -am test \
   -Dtest='ExposedStoreContractTest,ExposedPostgresContractTest,ExposedMysqlContractTest,ExposedOracleContractTest'
-# one database, skip-locked claim
-mvn -pl travako-core/travako-core-exposed -am test -Dtest='ExposedPostgresSkipLockedContractTest'
-# one database, every scenario (portable and skip-locked)
+# one database, every scenario
 mvn -pl travako-core/travako-core-exposed -am test -Dtest='Postgres*Scenarios'
 ```
 

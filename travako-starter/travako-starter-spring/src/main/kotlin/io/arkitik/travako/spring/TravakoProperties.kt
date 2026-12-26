@@ -1,7 +1,6 @@
 package io.arkitik.travako.spring
 
 import io.arkitik.travako.engine.SyncMode
-import io.arkitik.travako.store.exposed.ClaimStrategy
 import io.arkitik.travako.store.exposed.SchemaMode
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
@@ -69,7 +68,6 @@ public data class TravakoProperties(
     public data class Exposed(
         val tablePrefix: String = "",
         val schemaMode: SchemaMode = SchemaMode.NONE,
-        val claimStrategy: ClaimStrategy = ClaimStrategy.PORTABLE,
         val dataSourceBean: String? = null,
     )
 
