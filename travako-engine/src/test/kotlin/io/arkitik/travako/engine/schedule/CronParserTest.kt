@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
-class CronParserTest {
+internal class CronParserTest {
     private val parser = CronParser()
     private val noon = LocalDateTime.of(2026, 1, 5, 12, 0, 0)
 

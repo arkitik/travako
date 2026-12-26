@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** User Story 7: a real node fires every event, and a failing listener changes nothing about scheduling. */
-class ListenerTest {
+internal class ListenerTest {
     private val recorder = Recorder()
     private val store = InMemoryStore()
     private var travako: Travako? = null

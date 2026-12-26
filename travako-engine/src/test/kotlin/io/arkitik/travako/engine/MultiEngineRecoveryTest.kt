@@ -45,7 +45,7 @@ private class NodeStore(val inner: TravakoStore, val host: String? = null) {
 }
 
 /** User Story 3 with several nodes: crash recovery, graceful hand-over, stale results, clock skew, duplicate ids. */
-class MultiEngineRecoveryTest {
+internal class MultiEngineRecoveryTest {
     private val shared = InMemoryStore()
     private val nodes = mutableListOf<Travako>()
     private val ranOn = CopyOnWriteArrayList<String>()

@@ -19,7 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class HousekeepingLoopTest {
+internal class HousekeepingLoopTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val settings = HousekeepingSettings(

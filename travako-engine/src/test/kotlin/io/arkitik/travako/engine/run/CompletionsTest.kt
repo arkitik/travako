@@ -26,7 +26,7 @@ private class PickyClaims(private val inner: ClaimStore) : ClaimStore by inner {
 }
 
 /** An outage never loses or rewrites an outcome; only a poison Failed text is shortened, and never blocks the rest. */
-class CompletionsTest {
+internal class CompletionsTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val claims = PickyClaims(kit.store)

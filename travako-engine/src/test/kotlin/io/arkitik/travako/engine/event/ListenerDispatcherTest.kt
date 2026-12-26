@@ -22,7 +22,7 @@ private class ThrowingListener : TravakoListener {
     override fun onStoreError(operation: String, error: Throwable) = error("storeError")
 }
 
-class ListenerDispatcherTest {
+internal class ListenerDispatcherTest {
     private val first = Recorder()
     private val second = Recorder()
     private val kit = StoreKit()

@@ -21,7 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Graceful shutdown and restart (design 7.5), on real threads with short timeouts. */
-class ShutdownTest {
+internal class ShutdownTest {
     private val store = InMemoryStore()
 
     private fun node(shutdown: Duration, job: Job, store: TravakoStore = this.store): Travako = TravakoEngine.builder()

@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * User Story 2 (SC-002): three nodes share one store and 100 jobs; every due moment runs exactly once and a job
  * never overlaps itself. Real time with short intervals; the store contract covers the claim race itself.
  */
-class MultiEngineTest {
+internal class MultiEngineTest {
     private val store = InMemoryStore()
     private val nodes = mutableListOf<Travako>()
     private val runs = CopyOnWriteArrayList<Triple<String, String, Instant>>()

@@ -10,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** What a restart does to jobs that are already in the store (design 8, code-declared jobs). */
-class DeclaredJobSyncTest {
+internal class DeclaredJobSyncTest {
     private val kit = StoreKit()
     private val writer = SpecWriter(CLUSTER, kit.store, kit.store, NextFireCalculator())
     private val admin = JobAdmin(CLUSTER, kit.store, writer)

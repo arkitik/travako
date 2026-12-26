@@ -35,7 +35,7 @@ private class HangingStore(private val inner: TravakoStore, private val release:
 }
 
 /** A hung poll and a hung housekeeping must not stop the heartbeat, or leases expire and jobs run twice. */
-class SlowStoreTest {
+internal class SlowStoreTest {
     private val release = CountDownLatch(1)
     private val store = HangingStore(InMemoryStore(), release)
 

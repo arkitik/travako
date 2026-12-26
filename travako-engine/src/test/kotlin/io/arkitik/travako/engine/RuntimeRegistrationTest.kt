@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** User Story 4 (SC-004): jobs and handlers are added, changed and removed on a running cluster. */
-class RuntimeRegistrationTest {
+internal class RuntimeRegistrationTest {
     private val store = InMemoryStore()
     private val nodes = mutableListOf<Travako>()
     private val runs = CopyOnWriteArrayList<JobContext>()

@@ -5,7 +5,7 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class PollWakeupTest {
+internal class PollWakeupTest {
     private val clock = MutableClock()
     private val manual = ManualScheduler(clock)
     private var ticks = 0

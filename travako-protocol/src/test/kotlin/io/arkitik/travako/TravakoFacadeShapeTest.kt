@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Pins the public surface of [Travako] listed in contracts/protocol-api.md. */
-class TravakoFacadeShapeTest {
+internal class TravakoFacadeShapeTest {
     @Test
     fun `facade declares the contract methods and is closeable`() {
         val names = Travako::class.java.declaredMethods.map { it.name }.toSet()

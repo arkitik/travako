@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class MisfireCheckTest {
+internal class MisfireCheckTest {
     private val kit = StoreKit()
     private val check = MisfireCheck(kit.store, Duration.ofSeconds(30))
 

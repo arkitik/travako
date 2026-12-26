@@ -51,7 +51,7 @@ private class CountingStore(private val inner: TravakoStore) : TravakoStore by i
 }
 
 /** SC-005: an idle node with default settings makes at most 25 store requests a minute (about 24). */
-class IdleLoadTest {
+internal class IdleLoadTest {
     private val clock = MutableClock()
     private val store = CountingStore(InMemoryStore(clock))
     private val manual = ManualScheduler(clock)

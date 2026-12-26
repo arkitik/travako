@@ -23,7 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Retry, final failure and misfire through the runner: data-model JobSpec.maxAttempts, backoff and misfire. */
-class RetryTest {
+internal class RetryTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val dispatcher = ListenerDispatcher(listOf(recorder))

@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class HandlerRegistryTest {
+internal class HandlerRegistryTest {
     private val registry = HandlerRegistry()
     private val job = Job { }
 

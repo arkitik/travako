@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class WorkerPoolTest {
+internal class WorkerPoolTest {
     @Test
     fun `a running task holds a slot and frees it afterwards`() {
         val freed = AtomicInteger()

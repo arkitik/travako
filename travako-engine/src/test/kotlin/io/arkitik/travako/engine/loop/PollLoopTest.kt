@@ -29,7 +29,7 @@ private class CountingClaims(private val inner: ClaimStore) : ClaimStore by inne
     }
 }
 
-class PollLoopTest {
+internal class PollLoopTest {
     private val kit = StoreKit()
     private val claims = CountingClaims(kit.store)
     private val recorder = Recorder()

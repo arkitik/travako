@@ -7,7 +7,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class JobSpecTest {
+internal class JobSpecTest {
     private val every = Schedule.every(Duration.ofMinutes(1))
 
     private val base = JobSpec("k", "h", every)

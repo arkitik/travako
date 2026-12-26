@@ -20,7 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class JobRunnerTest {
+internal class JobRunnerTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val dispatcher = ListenerDispatcher(listOf(recorder))

@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class MissingHandlerCacheTest {
+internal class MissingHandlerCacheTest {
     private val clock = MutableClock()
     private val cache = MissingHandlerCache(clock, Duration.ofSeconds(60))
 

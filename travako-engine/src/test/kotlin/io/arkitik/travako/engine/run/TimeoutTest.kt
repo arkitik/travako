@@ -22,7 +22,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** data-model JobSpec.timeout: the engine interrupts the worker, sets isCancelled and counts a failure. */
-class TimeoutTest {
+internal class TimeoutTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val dispatcher = ListenerDispatcher(listOf(recorder))

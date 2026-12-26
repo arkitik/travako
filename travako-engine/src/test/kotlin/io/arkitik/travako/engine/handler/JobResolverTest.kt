@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-class JobResolverTest {
+internal class JobResolverTest {
     private val clock = MutableClock()
     private val registry = HandlerRegistry()
     private val created = Job { }

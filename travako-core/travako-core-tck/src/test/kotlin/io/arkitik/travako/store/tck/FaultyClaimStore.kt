@@ -7,7 +7,7 @@ import io.arkitik.travako.store.TravakoStore
 import java.util.concurrent.ConcurrentHashMap
 
 /** A store with a deliberately broken claim: a job already won by one runner is handed to the next runner as well. */
-class FaultyClaimStore(private val real: TravakoStore) : TravakoStore by real {
+internal class FaultyClaimStore(private val real: TravakoStore) : TravakoStore by real {
     private val wonBy = ConcurrentHashMap<Claim, String>()
 
     override fun claimDue(request: ClaimRequest): ClaimResult {

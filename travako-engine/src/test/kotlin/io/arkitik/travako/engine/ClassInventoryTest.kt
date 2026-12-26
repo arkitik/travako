@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
  * Catches drift between the code and plan.md "Source Code": the source files of every package, and the public
  * types. A new file or a new public class must be added here and to plan.md (or the plan fixed) in the same change.
  */
-class ClassInventoryTest {
+internal class ClassInventoryTest {
     private val classes = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
         .importPackages("io.arkitik.travako.engine")

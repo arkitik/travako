@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class CronNextFireTest {
+internal class CronNextFireTest {
     private val fire = CronNextFire()
 
     private fun next(expr: String, after: String, zone: String = "UTC"): Instant? =

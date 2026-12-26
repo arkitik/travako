@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class OutcomeFactoryTest {
+internal class OutcomeFactoryTest {
     private val kit = StoreKit()
     private val factory = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
     private val retrying = JobSpec("k", "h", EVERY_MINUTE, maxAttempts = 3, backoff = Duration.ofSeconds(10))

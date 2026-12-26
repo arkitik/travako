@@ -23,7 +23,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** An Error outside the handler (a factory, a listener) must not leave the row RUNNING with a lease that never ends. */
-class JobRunnerErrorTest {
+internal class JobRunnerErrorTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val registry = HandlerRegistry()

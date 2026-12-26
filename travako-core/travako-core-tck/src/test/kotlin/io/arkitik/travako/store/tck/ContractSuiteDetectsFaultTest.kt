@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
 /** SC-006: the contract suite itself fails a store whose claim can be won twice. */
-class ContractSuiteDetectsFaultTest {
+internal class ContractSuiteDetectsFaultTest {
     private class RaceOnFaultyStore : ClaimRaceContract() {
         override fun newStore(clock: MutableClock): TravakoStore = FaultyClaimStore(InMemoryStore(clock))
     }

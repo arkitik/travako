@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class RunContextTest {
+internal class RunContextTest {
     private val kit = StoreKit()
     private val claim = kit.claim(JobSpec("k", "h", EVERY_MINUTE, mapOf("a" to "1")))
     private val ctx = RunContext(claim, "r1")

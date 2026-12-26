@@ -9,7 +9,7 @@ import kotlin.test.assertNull
 
 private val NOW = Instant.parse("2026-01-01T10:00:00Z")
 
-class FixedRateNextFireTest {
+internal class FixedRateNextFireTest {
     private val rate = Schedule.FixedRate(Duration.ofMinutes(10))
     private val fire = FixedRateNextFire()
 
@@ -26,7 +26,7 @@ class FixedRateNextFireTest {
     }
 }
 
-class FixedDelayNextFireTest {
+internal class FixedDelayNextFireTest {
     @Test
     fun `next is completion time plus delay`() {
         val delay = Schedule.FixedDelay(Duration.ofSeconds(30))
@@ -34,14 +34,14 @@ class FixedDelayNextFireTest {
     }
 }
 
-class OnceNextFireTest {
+internal class OnceNextFireTest {
     @Test
     fun `once has no next fire`() {
         assertNull(OnceNextFire().next())
     }
 }
 
-class FirstFireTest {
+internal class FirstFireTest {
     private val first = FirstFire(CronNextFire())
 
     @Test
@@ -59,7 +59,7 @@ class FirstFireTest {
     }
 }
 
-class NextFireCalculatorTest {
+internal class NextFireCalculatorTest {
     private val calculator = NextFireCalculator()
 
     @Test

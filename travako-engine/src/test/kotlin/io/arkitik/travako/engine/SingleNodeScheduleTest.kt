@@ -19,7 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** User Story 1 on one real node: quickstart step 3, with short intervals so that it runs in seconds. */
-class SingleNodeScheduleTest {
+internal class SingleNodeScheduleTest {
     private val runs = CopyOnWriteArrayList<JobContext>()
     private var travako: Travako? = null
 

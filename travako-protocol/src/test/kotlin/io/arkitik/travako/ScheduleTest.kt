@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
-class ScheduleTest {
+internal class ScheduleTest {
     @ParameterizedTest
     @ValueSource(
         strings = [

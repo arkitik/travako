@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class EngineBuilderTest {
+internal class EngineBuilderTest {
     private fun message(block: () -> Unit): String = assertFailsWith<IllegalArgumentException> { block() }.message!!
 
     @Test

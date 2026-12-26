@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class RunningJobsTest {
+internal class RunningJobsTest {
     private val jobs = RunningJobs()
     private val ctx = RunContext(StoreKit().claim(), "r1")
 

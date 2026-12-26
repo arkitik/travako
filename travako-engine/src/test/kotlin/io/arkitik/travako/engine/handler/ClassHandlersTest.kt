@@ -7,13 +7,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class SampleJob : Job {
+internal class SampleJob : Job {
     override fun run(ctx: JobContext) = Unit
 }
 
-class NotAJob
+internal class NotAJob
 
-class ClassHandlersTest {
+internal class ClassHandlersTest {
     private val factory = ClassHandlers.allow("io.arkitik.travako.engine.handler")
 
     @Test

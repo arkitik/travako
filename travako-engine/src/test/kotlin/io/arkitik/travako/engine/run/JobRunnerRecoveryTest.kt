@@ -38,7 +38,7 @@ private class FlakyClaims(private val inner: ClaimStore) : ClaimStore by inner {
 }
 
 /** A run must always end in a stored outcome: never a job left RUNNING because the engine dropped an exception. */
-class JobRunnerRecoveryTest {
+internal class JobRunnerRecoveryTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val dispatcher = ListenerDispatcher(listOf(recorder))

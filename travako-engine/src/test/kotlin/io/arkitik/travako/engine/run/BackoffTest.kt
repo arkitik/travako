@@ -7,7 +7,7 @@ import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class BackoffTest {
+internal class BackoffTest {
     private val now = Instant.parse("2026-01-01T00:00:00Z")
     private val spec = JobSpec("k", "h", EVERY_MINUTE, maxAttempts = 5, backoff = Duration.ofSeconds(10))
 

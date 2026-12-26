@@ -40,7 +40,7 @@ private class ComposedStore(
     ClaimStore by claims
 
 /** User Story 6, scenario 3: a store built from per-role classes runs the engine. */
-class CompositeStoreTest {
+internal class CompositeStoreTest {
     private val runs = CopyOnWriteArrayList<JobContext>()
 
     private fun composed(): TravakoStore {

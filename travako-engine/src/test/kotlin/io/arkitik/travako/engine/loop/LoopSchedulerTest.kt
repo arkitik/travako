@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-class LoopSchedulerTest {
+internal class LoopSchedulerTest {
     private val clock = MutableClock()
     private val manual = ManualScheduler(clock)
     private val scheduler = LoopScheduler(manual)

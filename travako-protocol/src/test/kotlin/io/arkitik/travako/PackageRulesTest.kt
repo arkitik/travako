@@ -6,7 +6,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices
 import kotlin.test.Test
 
-class PackageRulesTest {
+internal class PackageRulesTest {
     private val classes = ClassFileImporter()
         .withImportOption(ImportOption.DoNotIncludeTests())
         .importPackages("io.arkitik.travako")

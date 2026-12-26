@@ -12,7 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class JobAdminTest {
+internal class JobAdminTest {
     private val kit = StoreKit()
     private val admin = JobAdmin(CLUSTER, kit.store, SpecWriter(CLUSTER, kit.store, kit.store, NextFireCalculator()))
 

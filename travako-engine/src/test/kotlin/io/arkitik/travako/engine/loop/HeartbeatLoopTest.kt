@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class HeartbeatLoopTest {
+internal class HeartbeatLoopTest {
     private val kit = StoreKit()
     private val recorder = Recorder()
     private val interval = Duration.ofSeconds(10)
