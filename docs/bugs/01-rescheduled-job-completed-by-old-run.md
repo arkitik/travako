@@ -1,7 +1,7 @@
 # A re-created job is marked done by the old run
 
 - **Severity:** High
-- **Status:** Open. Reproduced by QC on the in-memory store; the Exposed store was read, not run.
+- **Status:** Ignored by the owner (2026-12-26) until seen in a real application. Reproduced by QC on the in-memory store; the Exposed store was read, not run.
 
 ## What happens
 
@@ -15,9 +15,11 @@ After `cancel` and `schedule` of the same key, the old run finishes and marks th
 4. Let the old run finish.
 5. `get("k")` reads `DONE`.
 
+A test for this is in `RecreatedJobContract` (store contract, runs against every store). It is `@Disabled`; remove that line to run it. Not yet run.
+
 ## Where
 
-A new row restarts its version at 1, so the old claim's fence still matches. `complete` checks cluster, key, owner and version only (`travako-core/travako-core-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/CompletionUpdate.kt` and the job store that applies it).
+A new row restarts its version at 1, so the old claim's fence still matches. `complete` checks cluster, key, owner and version only (`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/CompletionUpdate.kt` and the job store that applies it).
 
 ## Stack trace
 

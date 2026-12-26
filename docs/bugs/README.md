@@ -4,7 +4,7 @@ One file per finding. Only bug 02 has a captured stack trace.
 
 | # | Bug | Severity | State |
 |---|---|---|---|
-| [01](01-rescheduled-job-completed-by-old-run.md) | A re-created job is marked done by the old run | High | Open |
+| [01](01-rescheduled-job-completed-by-old-run.md) | A re-created job is marked done by the old run | High | Ignored by owner |
 | [02](02-mysql-skip-locked-deadlock.md) | MySQL: skip-locked claims deadlock | High for `skip-locked` users; the default `portable` is not affected | Resolved: option removed (build passed in QC 010) |
 | [03](03-mysql-skip-locked-blocks-other-nodes.md) | MySQL: one open claim leaves other callers with nothing | Medium (`skip-locked` only) | Resolved: option removed (build passed in QC 010) |
 | [04](04-weekday-cron-single-sunday.md) | Migration: a single Sunday with a step runs on the wrong days | High | Ignored by owner |

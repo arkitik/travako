@@ -70,4 +70,9 @@ abstract class TravakoStoreContract : StoreContract() {
     inner class Completion : CompleteContract() {
         override fun newStore(clock: MutableClock): TravakoStore = create(clock)
     }
+
+    @Nested
+    inner class RecreatedJobs : RecreatedJobContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
 }
