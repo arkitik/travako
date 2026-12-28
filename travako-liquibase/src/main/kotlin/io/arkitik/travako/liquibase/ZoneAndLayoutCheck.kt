@@ -72,13 +72,13 @@ public class ZoneAndLayoutCheck : CustomPrecondition {
         val servers = tables.v3Servers.takeIf { layout == V3Layout.SERVER_TABLE }
             ?.let { inspector.columnsMissing(it, SERVER_COLUMNS) }.orEmpty()
         val absent = inspector.columnsMissing(tables.v3Jobs, JOB_COLUMNS) +
-            inspector.columnsMissing(tables.v3Params, PARAM_COLUMNS) + servers
+                inspector.columnsMissing(tables.v3Params, PARAM_COLUMNS) + servers
         if (absent.isEmpty()) return null
         return "the v3 tables lack ${absent.joinToString()}; Travako cannot read them"
     }
 
     private companion object {
         const val NOT_V3 = "the v3 job table has neither a server_uuid nor a server_key column, so it is not a " +
-            "Travako v3 job table"
+                "Travako v3 job table"
     }
 }

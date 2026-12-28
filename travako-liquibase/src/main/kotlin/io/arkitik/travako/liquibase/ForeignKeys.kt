@@ -7,8 +7,8 @@ import java.sql.Connection
 import java.sql.ResultSet
 
 private const val ORACLE_REFERENCING = "SELECT c.owner, c.table_name FROM all_constraints c " +
-    "JOIN all_constraints p ON c.r_owner = p.owner AND c.r_constraint_name = p.constraint_name " +
-    "WHERE c.constraint_type = 'R' AND p.constraint_type IN ('P', 'U') AND p.owner = ? AND p.table_name = ?"
+        "JOIN all_constraints p ON c.r_owner = p.owner AND c.r_constraint_name = p.constraint_name " +
+        "WHERE c.constraint_type = 'R' AND p.constraint_type IN ('P', 'U') AND p.owner = ? AND p.table_name = ?"
 private const val ORACLE_GRANTS =
     "SELECT grantee FROM user_tab_privs_made WHERE table_name = ? AND privilege = 'REFERENCES'"
 
