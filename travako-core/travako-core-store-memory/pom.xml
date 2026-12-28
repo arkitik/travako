@@ -6,7 +6,7 @@
     <parent>
         <groupId>io.arkitik.travako</groupId>
         <artifactId>travako-core</artifactId>
-        <version>v3.0.3</version>
+        <version>${revision}</version>
     </parent>
 
     <artifactId>travako-core-store-memory</artifactId>

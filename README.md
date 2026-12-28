@@ -15,6 +15,7 @@ that dies hands its jobs to the others, and nothing needs a leader.
 | `travako-engine`                          | `io.arkitik.travako.engine`   | The framework-free scheduling engine: `TravakoEngine.builder()` (see its [README](travako-engine/README.md)) |
 | `travako-starter/travako-starter-spring`  | `io.arkitik.travako.spring`   | Spring Boot auto-configuration for the engine and the Exposed store (see its [README](travako-starter/travako-starter-spring/README.md)) |
 | `samples/travako-sample-spring`           | `io.arkitik.travako.sample`   | Runnable sample application; not a reactor module, never built by CI or published (see its [README](samples/travako-sample-spring/README.md)) |
+| `samples/travako-sample-plain`            | `io.arkitik.travako.sample.plain` | Runnable sample without Spring; not a reactor module (see its [README](samples/travako-sample-plain/README.md)) |
 | `travako-liquibase`                       | `io.arkitik.travako.liquibase`| Liquibase changelogs: the v4 tables and the v3 to v4 data migration (see the [upgrade guide](docs/upgrade-v3-to-v4.md)) |
 
 The build (`mvn verify`) enforces the code rules: detekt limits (`config/detekt/detekt.yml`), Maven Enforcer
@@ -24,6 +25,14 @@ dependency bans (no Spring, Exposed or radix in the core modules) and ArchUnit p
 ## Quick start (Spring Boot 4)
 
 Add the starter and a database driver; the application's own `DataSource` is used.
+
+The latest release (the release workflow fills this in):
+
+```xml
+<properties>
+    <arkitik.travako.version>0.0.0-SNAPSHOT</arkitik.travako.version>
+</properties>
+```
 
 ```xml
 <dependency>

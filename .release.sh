@@ -1,38 +1,33 @@
 #!/bin/bash
 
-# Script to update Maven project version across all modules
-# Usage: ./.release.sh <new-version>
+# Publishes the given version and writes it into the README
+# Usage: ./.release.sh <version>
 
 set -e
 
 # Check if version argument is provided
 if [ $# -eq 0 ]; then
     echo "Error: No version specified"
-    echo "Usage: $0 <new-version>"
-    echo "Example: $0 v2.5.0"
+    echo "Usage: $0 <version>"
+    echo "Example: $0 4.0.0"
     exit 1
 fi
 
-NEW_VERSION="v$1"
+VERSION="$1"
 
-echo "Updating Maven project version to: $NEW_VERSION"
+echo "Releasing version: $VERSION"
 
-# Update root pom.xml version
-echo "Updating root pom.xml..."
-mvn versions:set -DnewVersion="$NEW_VERSION" -DgenerateBackupPoms=false
-
-# Update travako-deploy pom.xml version
-echo "Updating travako-deploy pom.xml..."
-mvn -f travako-deploy/pom.xml versions:update-parent -DparentVersion="$NEW_VERSION" -DgenerateBackupPoms=false -DskipResolution=true
-
-echo "Version update completed successfully!"
-echo "New version: $NEW_VERSION"
-
+# The POMs keep ${revision}; the version is passed to the build, so nothing in them is edited or committed.
+# The release-sign-artifacts profile (performRelease) signs at verify, after the POMs are flattened.
 mvn -q -DperformRelease=true \
+          -Drevision="$VERSION" \
           -Dcentral.username="${CENTRAL_USERNAME}" \
           -Dcentral.password="${CENTRAL_TOKEN}" \
           -Dgpg.passphrase="${GPG_PASSPHRASE}" \
-          dokka:javadocJar gpg:sign deploy
+          dokka:javadocJar deploy
+
+# Show the released version in the README
+sed -i -E "s|(<arkitik.travako.version>)[^<]*|\1${VERSION}|" README.md
 
 # Create release artifacts directory and collect ZIP files
 echo "Collecting release artifacts..."
