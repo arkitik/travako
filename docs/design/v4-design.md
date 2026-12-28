@@ -1304,9 +1304,7 @@ v4 is a breaking release with an upgrade path for data, not for source code.
 
 The master changelog reads the v3 tables **as released** (v2.4.5 and v3.0.3, taken from the Exposed table classes of
 those tags): the cluster is in `travako_server` and each job points to it by `server_uuid`, and the reader joins the two.
-A job table that has a `server_key` column of its own (no released version has it) is read too; the migration detects
-which it finds. It never changes a v3 table. `v4.0.0/replace-server-with-server-key.xml` is left as it was and is not
-included by the master changelog. The first change set checks the zone, the prefix and the layout before anything is
+It never changes a v3 table. The first change set checks the zone, the prefix and the layout before anything is
 created, so a refusal changes nothing; with a zone or a prefix set, no v3 job table of the name is a refusal too (unless
 `travako.new-install=true`), and a v3 job table under another prefix than the one given is a refusal always, so that a
 wrong prefix cannot migrate nothing. The migrate change set has a checksum that does not depend on its parameters, so a
@@ -1315,7 +1313,7 @@ later run with other or no parameters passes Liquibase's validation.
 1. Create `travako_job` and `travako_runner` (section 9) with their indexes. The names differ from v3's, so both sets
    can exist side by side.
 2. Copy jobs. Mapping:
-    - `server_key` (from `travako_server`, or the job table's own column) to `cluster`, `job_key` to `job_key`, `job_class_name` to `handler` as `class:<job_class_name>`.
+    - `server_key` (from `travako_server`) to `cluster`, `job_key` to `job_key`, `job_class_name` to `handler` as `class:<job_class_name>`.
     - `job_trigger_type = CRON` becomes `schedule_type = CRON` with `schedule_expr = job_trigger` and
       `schedule_zone = ${travako.zone}`; `DURATION` (stored as `<millis>ms`) becomes `FIXED_DELAY`, with the period in
       ISO-8601 (owner decision D8: v3 built `PeriodicTrigger` without fixed rate, so it ran with a fixed delay).

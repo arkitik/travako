@@ -25,7 +25,7 @@ internal class ChangelogSchemaTest {
     @Test
     fun `every changelog of the module is valid against the Liquibase schema`() {
         val files = changelogs()
-        assertTrue(files.size >= 6, "the changelogs were not found: $files")
+        assertTrue(files.size >= 5, "the changelogs were not found: $files")
         val invalid = files.mapNotNull { file ->
             try {
                 schema.newValidator().validate(StreamSource(file))

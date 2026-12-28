@@ -7,8 +7,8 @@
 
     <!--
         Travako v4: creates the v4 tables and copies the jobs of a released v3 database (v2.4.5, v3.0.3: the cluster
-        is in travako_server, referenced by server_uuid) into them; the server_key layout is read as well. The v3
-        tables are never altered by this changelog.
+        is in travako_server, referenced by server_uuid) into them. The v3 tables
+        are never altered by this changelog.
         Parameters (set them on the Liquibase run; the values below are the defaults):
           travako.table-prefix  prefix of the v3 table names (read) and the v4 table names (written), used as it is.
                                 v3 adds an underscore itself: the v3 prefix "app" (tables app_travako_job_instance)

@@ -23,39 +23,34 @@ private const val UUID_DIGITS = 6
 internal object V3Schema {
     private val CREATED = LocalDateTime.of(2026, 1, 1, 0, 0)
 
-    /** Creates the seven released v3 tables, or with [serverKey] the shape that has `server_key` on the job table. */
-    fun create(c: Connection, dialect: String, prefix: String = "", serverKey: Boolean = false) {
-        val ddl = V3Ddl(dialect, prefix)
-        val tables = if (serverKey) ddl.serverKey() else ddl.released()
-        tables.forEach { sql -> c.createStatement().use { it.execute(sql) } }
+    /** Creates the seven released v3 tables. */
+    fun create(c: Connection, dialect: String, prefix: String = "") {
+        V3Ddl(dialect, prefix).released().forEach { sql -> c.createStatement().use { it.execute(sql) } }
         c.commit()
     }
 
-    private class Shape(val layout: V3Layout, val oracle: Boolean)
-
     /** Inserts [rows]; the uuid of row i is `first + i` padded with zeros to six digits. Returns how many. */
     fun insert(c: Connection, rows: List<V3Row>, prefix: String = "", first: Int = 0): Int {
-        val layout = checkNotNull(V3Layout.detect(c, "${prefix}travako_job_instance")) { "not a v3 job table" }
-        if (layout == V3Layout.SERVER_TABLE) ensureServers(c, prefix, rows.map { it.cluster }.toSet())
-        val shape = Shape(layout, c.metaData.databaseProductName.contains("Oracle"))
-        insertJobs(c, prefix, rows.mapIndexed { i, r -> (first + i).toString().padStart(UUID_DIGITS, '0') to r }, shape)
+        ensureServers(c, prefix, rows.map { it.cluster }.toSet())
+        val oracle = c.metaData.databaseProductName.contains("Oracle")
+        val jobs = rows.mapIndexed { i, r -> (first + i).toString().padStart(UUID_DIGITS, '0') to r }
+        insertJobs(c, prefix, jobs, oracle)
         c.commit()
         return rows.size
     }
 
-    private fun insertJobs(c: Connection, prefix: String, rows: List<Pair<String, V3Row>>, shape: Shape) {
-        val column = if (shape.layout == V3Layout.SERVER_TABLE) "server_uuid" else "server_key"
+    private fun insertJobs(c: Connection, prefix: String, jobs: List<Pair<String, V3Row>>, oracle: Boolean) {
         val job = "INSERT INTO ${prefix}travako_job_instance (uuid, creation_date, job_key, job_class_name, " +
-            "job_status, $column, job_trigger, job_trigger_type, last_running_time, next_execution_time, " +
+            "job_status, server_uuid, job_trigger, job_trigger_type, last_running_time, next_execution_time, " +
             "single_run) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         val param = "INSERT INTO ${prefix}travako_job_instance_param (uuid, creation_date, job_uuid, field_key, " +
             "field_value) VALUES (?, ?, ?, ?, ?)"
         c.prepareStatement(job).use { ps ->
-            rows.forEach { (uuid, r) -> bindJob(ps, uuid, r, shape) }
+            jobs.forEach { (uuid, r) -> bindJob(ps, uuid, r, oracle) }
             ps.executeBatch()
         }
         c.prepareStatement(param).use { ps ->
-            rows.forEach { (uuid, r) -> r.params.forEach { (k, v) -> bindParam(ps, uuid, k, v) } }
+            jobs.forEach { (uuid, r) -> r.params.forEach { (k, v) -> bindParam(ps, uuid, k, v) } }
             ps.executeBatch()
         }
     }
@@ -79,18 +74,18 @@ internal object V3Schema {
             }
     }
 
-    private fun bindJob(ps: java.sql.PreparedStatement, uuid: String, r: V3Row, shape: Shape) {
+    private fun bindJob(ps: java.sql.PreparedStatement, uuid: String, r: V3Row, oracle: Boolean) {
         ps.setString(1, uuid)
         ps.setObject(2, CREATED)
         ps.setString(3, r.key)
         ps.setString(4, r.className)
         ps.setString(5, r.status)
-        ps.setString(6, if (shape.layout == V3Layout.SERVER_TABLE) "srv-${r.cluster}" else r.cluster)
+        ps.setString(6, "srv-${r.cluster}")
         ps.setString(7, r.trigger)
         ps.setString(8, r.type)
         ps.setObject(9, r.last)
         ps.setObject(10, r.next)
-        if (shape.oracle) ps.setString(11, if (r.single) "1" else "0") else ps.setBoolean(11, r.single)
+        if (oracle) ps.setString(11, if (r.single) "1" else "0") else ps.setBoolean(11, r.single)
         ps.addBatch()
     }
 

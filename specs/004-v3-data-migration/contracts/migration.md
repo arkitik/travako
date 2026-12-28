@@ -22,8 +22,8 @@ The changelog `db/changelog/travako/travako-changelog-master.xml` in the `travak
 | `travako.report-file` | empty | when set, the report is also written there |
 | `travako.drop-v3` | not defined | `true` removes the seven v3 tables after a successful migration, referencing tables first, after a foreign-key guard (research R6) |
 
-The layout read is the released v3 (v2.4.5, v3.0.3: `server_uuid` + `travako_server`, joined) or a job table with a `server_key`
-column; no v3 table is ever altered, and `replace-server-with-server-key.xml` is not referenced (research R2, R5).
+The layout read is the released v3 (v2.4.5, v3.0.3: `server_uuid` + `travako_server`, joined); no v3 table is ever
+altered (research R2, R5).
 
 ## Behaviour
 
@@ -32,7 +32,7 @@ column; no v3 table is ever altered, and `replace-server-with-server-key.xml` is
 | Empty database, or v4 schema only | v4 tables created (or left as they are); migration step finds no v3 table; nothing else |
 | v3 rows, zone valid | all migratable rows copied; report printed |
 | v3 rows, zone empty or invalid | halt before step 3 with a message naming `travako.zone`; **no change** |
-| job table with neither `server_uuid` nor `server_key` | halt: not a v3 job table |
+| job table with no `server_uuid` column | halt: not a v3 job table |
 | v3 job table exists under another prefix, none matches | halt naming what was found and the prefix to set; also with `travako.new-install=true`; nothing is recorded |
 | zone or prefix set, no v3 job table in the schema | halt naming the tables looked for (and the `app_` hint); `travako.new-install=true` lets it pass |
 | later run with other or no `zone`, `batch-size`, `report-file`, `drop-v3` | passes validation (the migrate change set has a parameter-independent checksum) |

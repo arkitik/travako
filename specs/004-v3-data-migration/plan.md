@@ -65,9 +65,7 @@ docs/upgrade-v3-to-v4.md       the guide (US4); linked from README.md
 travako-liquibase/
   pom.xml                      liquibase-core (provided), test dependencies, Enforcer bans
   src/main/resources/db/changelog/travako/
-    travako-changelog-master.xml            properties and the four includes below (no server-key step)
-    v4.0.0/replace-server-with-server-key.xml   unchanged and not referenced (owner decision D5, changed in round 2:
-                                            the migration reads the released v3 layout and alters no v3 table)
+    travako-changelog-master.xml            properties and the four includes below
     v4.0.0/00-preconditions.xml             zone + layout check (HALT before any change)
     v4.0.0/10-create-v4-tables.xml          travako_job, travako_runner, indexes (prefix aware)
     v4.0.0/20-migrate-v3-jobs.xml           one customChange, runInTransaction=false

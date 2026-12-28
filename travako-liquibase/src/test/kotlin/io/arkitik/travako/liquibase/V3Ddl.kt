@@ -70,16 +70,4 @@ internal class V3Ddl(dialect: String, private val prefix: String) {
     /** The seven v3 tables, each after the tables it points to. */
     fun released(): List<String> = listOf(server(), runner(), job(), param(), leader(), event(), state())
 
-    /** The shape with `server_key` on the job table (no released version has it), with the params table only. */
-    fun serverKey(): List<String> = listOf(
-        table(
-            "travako_job_instance",
-            "job_key VARCHAR(255) NOT NULL, job_class_name VARCHAR(255) NOT NULL, job_status VARCHAR(50) NOT NULL, " +
-                "server_key VARCHAR(255) NOT NULL, job_trigger VARCHAR(255) NOT NULL, " +
-                "job_trigger_type VARCHAR(255) NOT NULL, runner_uuid VARCHAR(255), last_running_time $time, " +
-                "next_execution_time $time, single_run $flag NOT NULL, " +
-                "CONSTRAINT ${prefix}tji_key_server UNIQUE (job_key, server_key)",
-        ),
-        param(),
-    )
 }

@@ -101,13 +101,4 @@ internal abstract class RepresentativeContract(target: MigrationTarget) : Migrat
         assertTrue("STATE cluster=main key=down from=DOWN to=WAITING" in lines)
         assertTrue("STATE cluster=main key=running from=RUNNING to=WAITING" in lines)
     }
-
-    @Test
-    fun `a job table that has its own server_key column is migrated as well`() {
-        val db = v3Database(serverKey = true)
-        V3Schema.insert(db.connection(), listOf(V3Row("a"), V3Row("b", cluster = "billing")))
-        db.update(ZONE_PARAMS)
-        val migrated = Probe.jobs(db.connection()).map { "${it["cluster_name"]}/${it["job_key"]}" }
-        assertEquals(listOf("billing/b", "main/a"), migrated.sorted())
-    }
 }

@@ -21,10 +21,7 @@ internal class MigrationRun(
     val report = MigrationReport()
 
     fun run(): MigrationReport {
-        val layout = checkNotNull(V3Layout.detect(connection, tables.v3Jobs)) {
-            "${tables.v3Jobs} has neither a server_key nor a server_uuid column: it is not a Travako v3 job table"
-        }
-        val reader = V3JobReader(connection, tables, layout, settings.batchSize)
+        val reader = V3JobReader(connection, tables, settings.batchSize)
         if (!reader.hasRows()) return report
         val zone = checkNotNull(settings.zone) { ZONE_REQUIRED }
         val previous = connection.autoCommit

@@ -126,7 +126,7 @@ can check the result.
 
 ### Edge Cases
 
-- A v3 job table that has neither a `server_uuid` nor a `server_key` column: the migration says it is not a v3 job table and stops.
+- A v3 job table that has no `server_uuid` column: the migration says it is not a v3 job table and stops.
 - A table prefix: v3 itself puts an underscore after its prefix (`app` gives `app_travako_job_instance`), so the operator gives `app_`; a v3 job table under another prefix always stops the run (also with `travako.new-install=true`), and a zone or prefix with no v3 job table at all stops it too; both name what was looked for and record nothing (it never migrates nothing silently).
 - Two v3 clusters (server keys) in one database: each becomes its own cluster; keys are unique per cluster.
 - Table-name prefix used in v3: honoured when reading v3 tables and when writing v4 tables.
@@ -185,7 +185,7 @@ can check the result.
 ## Assumptions
 
 - Operators accept a short outage: all v3 nodes are stopped during the migration.
-- The starting point is the v3 schema as released (v2.4.5 and v3.0.3): the cluster is in `travako_server` and jobs reference it by `server_uuid`. A job table with a `server_key` column of its own is read as well. The migration never alters a v3 table.
+- The starting point is the v3 schema as released (v2.4.5 and v3.0.3): the cluster is in `travako_server` and jobs reference it by `server_uuid`. The migration never alters a v3 table.
 - The v3 job class names are kept when the developer ports the code, so class-handler names resolve.
 - The v4 table definitions here are the schema that the database store (spec 002) expects.
 - Which databases are supported is the list in spec 002.

@@ -40,11 +40,11 @@ internal abstract class RefusalContract(target: MigrationTarget) : MigrationBase
     }
 
     @Test
-    fun `a job table with neither server_uuid nor server_key halts with a message that says so`() {
+    fun `a job table with no server_uuid halts with a message that says so`() {
         val db = database()
         Probe.execute(db.connection(), "CREATE TABLE travako_job_instance (uuid VARCHAR(255))")
         val failure = assertFailsWith<LiquibaseException> { db.update(ZONE_PARAMS) }
-        assertTrue("neither a server_uuid nor a server_key" in messages(failure), messages(failure))
+        assertTrue("no server_uuid column" in messages(failure), messages(failure))
         assertFalse(Probe.exists(db.connection(), "travako_job"))
     }
 

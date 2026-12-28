@@ -12,9 +12,9 @@ internal abstract class MigrationBase(private val target: MigrationTarget) {
 
     protected fun database(): TestDatabase = target.fresh().also { opened += it }
 
-    /** An empty database with the v3.0.3 tables created (with [serverKey]: only the job tables, with `server_key`). */
-    protected fun v3Database(prefix: String = "", serverKey: Boolean = false): TestDatabase = database().also {
-        V3Schema.create(it.connection(), target.dialect, prefix, serverKey)
+    /** An empty database with the v3.0.3 tables created. */
+    protected fun v3Database(prefix: String = ""): TestDatabase = database().also {
+        V3Schema.create(it.connection(), target.dialect, prefix)
     }
 
     @AfterEach

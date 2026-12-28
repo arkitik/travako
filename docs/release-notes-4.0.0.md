@@ -30,9 +30,8 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 ## Migration (Liquibase)
 
 - The v3 data is migrated by `travako-liquibase`. It reads the v3 tables **as released** (v2.4.5 and v3.0.3: the
-  cluster is in `travako_server`, jobs point to it by `server_uuid`) and also a job table with a `server_key` column,
-  and detects which. It **never alters a v3 table**; no preparation step is needed. `replace-server-with-server-key.xml`
-  is no longer included by the master changelog (it is left as it was and is not referenced).
+  cluster is in `travako_server`, jobs point to it by `server_uuid`). It **never alters a v3 table**; no preparation
+  step is needed.
 - The migration needs the parameter `travako.zone` when v3 job rows exist.
 - **Weekday fields** that Spring and v4 read differently are written as the exact days Spring runs on, with Sunday as
   `7`: ranges ending in or starting at Sunday (`SAT-SUN` becomes `6,7`, `7-TUE` becomes `1,2,7`), and steps (`*/2` is

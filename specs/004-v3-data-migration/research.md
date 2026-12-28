@@ -26,12 +26,11 @@ confirmation and can change without changing the rest. Nothing was built or run.
   Oracle, read as text or number or boolean). `travako_server`: `uuid`, `server_key` (unique), `creation_date`.
   `travako_job_instance_param`: `job_uuid`, `field_key` (255), `field_value` (255, **nullable**), unique `(job_uuid,
   field_key)`. The other v3 tables (`travako_scheduler_runner`, `travako_leader`, `travako_job_event`,
-  `travako_runner_job_event_state`) are only dropped by the opt-in clean-up. The reader **detects the layout** from the
-  job table's columns: `server_uuid` means the released layout (join with `travako_server`), `server_key` means the job table has
-  the cluster itself (the read is the same without the join); neither is "not a v3 job table". Test fixtures create the v3
+  `travako_runner_job_event_state`) are only dropped by the opt-in clean-up. The reader joins the job table with
+  `travako_server` on `server_uuid`; a job table without that column is "not a v3 job table". Test fixtures create the v3
   DDL from one Kotlin class (`V3Ddl`, used by `V3Schema`) with the type of each database.
 - **Rationale**: the released shape is what real databases have; the first implementation refused every one of them.
-- **Alternatives**: a second changelog that converts to `server_key` (it altered v3 tables and failed on H2: rejected, R5).
+- **Alternatives**: a changelog that converts the v3 tables first (it alters v3 tables: rejected, R5).
 
 ## R3. Zone (FR-003, SC-006)
 
@@ -57,20 +56,15 @@ confirmation and can change without changing the rest. Nothing was built or run.
 - **Alternatives**: one big transaction (rolls back everything on failure but holds locks and memory; fails SC-003 on
   Oracle undo space); upsert (could overwrite a v4 job already edited by hand).
 
-## R5. Layout check and the existing server-key changelog (owner decision D5, changed in round 2)
+## R5. Layout check (owner decision D5)
 
-- **Decision**: the migration reads the released v3 layout by joining `travako_job_instance` with `travako_server`, also
-  accepts a job table with a `server_key` column, and **never alters a v3 table** (FR-008). `v4.0.0/replace-server-with-server-key.xml`
-  is left untouched and is not referenced by any changelog (the new `travako-changelog-server-key.xml` of round 1 is deleted).
-  The precondition (`ZoneAndLayoutCheck`) halts, before anything is created, when the job table has neither column, when a
-  column or table the reader needs is missing (naming it), when the zone is missing for rows, and when a zone or a prefix is
-  set and no v3 job table of that prefix exists (naming the tables looked for, and, for a prefix without the underscore
-  that v3 adds, the hint `app_`).
-- **Rationale**: round 1 assumed a `server_key` column that no released version has, so it refused every real v3 database,
-  and the step that was meant to convert alters v3 tables and failed part-way on H2 (a constraint that already existed).
-- **Consequence**: no preparation step for any v3 database; existing users of the master changelog who relied on it
-  converting 3.x schemas lose that (release note).
-- **Alternatives**: keep a converting step (alters v3 tables; rejected).
+- **Decision**: the migration reads the released v3 layout by joining `travako_job_instance` with `travako_server`, and
+  **never alters a v3 table** (FR-008). The precondition (`ZoneAndLayoutCheck`) halts, before anything is created, when
+  the job table has no `server_uuid` column, when a column or table the reader needs is missing (naming it), when the zone
+  is missing for rows, and when a zone or a prefix is set and no v3 job table of that prefix exists (naming the tables
+  looked for, and, for a prefix without the underscore that v3 adds, the hint `app_`).
+- **Consequence**: no preparation step for any v3 database.
+- **Alternatives**: a step that converts the v3 tables first (alters v3 tables; rejected).
 
 ## R6. Clean-up (owner, low)
 

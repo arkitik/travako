@@ -13,7 +13,7 @@ private val SERVER_COLUMNS = listOf("uuid", "server_key")
 
 /**
  * Liquibase precondition run before any v4 table is created (so a refusal changes nothing): a v3 job table must be in
- * a layout the migration reads (the released server table, or the server-key column) with the columns it needs, and,
+ * the released v3 layout (the server table, referenced by `server_uuid`) with the columns it needs, and,
  * when it has jobs, `travako.zone` must be a valid zone id (spec 004 FR-003, research R3, R5). When no v3 job table
  * matches the prefix, the run is refused if a zone or a prefix is set (the operator expects jobs to be found), unless
  * `travako.new-install` is `true`. Public only because Liquibase loads it by class name.
@@ -68,9 +68,8 @@ public class ZoneAndLayoutCheck : CustomPrecondition {
 
     /** The refusal for a v3 layout that cannot be read, or null when it can. */
     private fun missing(inspector: V3Inspector, tables: TableNames): String? {
-        val layout = V3Layout.of { inspector.columnExists(tables.v3Jobs, it) } ?: return NOT_V3
-        val servers = tables.v3Servers.takeIf { layout == V3Layout.SERVER_TABLE }
-            ?.let { inspector.columnsMissing(it, SERVER_COLUMNS) }.orEmpty()
+        if (!inspector.columnExists(tables.v3Jobs, "server_uuid")) return NOT_V3
+        val servers = inspector.columnsMissing(tables.v3Servers, SERVER_COLUMNS)
         val absent = inspector.columnsMissing(tables.v3Jobs, JOB_COLUMNS) +
                 inspector.columnsMissing(tables.v3Params, PARAM_COLUMNS) + servers
         if (absent.isEmpty()) return null
@@ -78,7 +77,6 @@ public class ZoneAndLayoutCheck : CustomPrecondition {
     }
 
     private companion object {
-        const val NOT_V3 = "the v3 job table has neither a server_uuid nor a server_key column, so it is not a " +
-                "Travako v3 job table"
+        const val NOT_V3 = "the v3 job table has no server_uuid column, so it is not a Travako v3 job table"
     }
 }

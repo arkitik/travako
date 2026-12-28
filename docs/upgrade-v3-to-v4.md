@@ -12,8 +12,8 @@ v4 is a breaking release with an upgrade path for **data**, not for source code:
 - Know the **zone** the v3 JVMs ran in (their default time zone, for example `Asia/Amman`). v3 stored local times
   without a zone; the migration needs it to convert them. It refuses to run without it (see "Troubleshooting").
 - The migration reads the v3 tables **as released** (v2.4.5 and v3.0.3): the cluster is in `travako_server`, and each
-  job points to it by `server_uuid`; the migration joins the two. It also reads a job table that has a `server_key`
-  column, and it detects which of the two it finds. It does not alter any v3 table, so no preparation step is needed.
+  job points to it by `server_uuid`; the migration joins the two. It does not alter any v3 table, so no preparation
+  step is needed.
 
 ## 2. Steps
 
@@ -255,7 +255,7 @@ These are one machine and one run each; expect other times on other hardware or 
 
 - **"travako.zone is required"**: the v3 job table has jobs and no zone was given. Set `travako.zone` to the zone id of
   the v3 JVMs and run again; nothing was changed.
-- **"has neither a server_uuid nor a server_key column"**: the table named `travako_job_instance` is not a Travako v3
+- **"has no server_uuid column"**: the table named `travako_job_instance` is not a Travako v3
   job table; check the prefix.
 - **"no v3 job table named ... exists, but the schema has ..."**: the schema has v3 job tables, none with your prefix. Set
   `travako.table-prefix` to the text before `travako_job_instance` in the name it shows (for v3 `app` that is `app_`).

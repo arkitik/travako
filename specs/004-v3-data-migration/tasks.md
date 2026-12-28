@@ -42,7 +42,7 @@
 
 **Test**: no zone halts with no change; a partial failure then a re-run gives the full result without duplicates.
 
-- [x] T012 [US2] `ZoneAndLayoutCheckTest.kt` then `ZoneAndLayoutCheck.kt` and `v4.0.0/00-preconditions.xml`: empty/invalid zone with rows halts before any change; new install passes; table without `server_key` halts with the layout message (research R3, R5)
+- [x] T012 [US2] `ZoneAndLayoutCheckTest.kt` then `ZoneAndLayoutCheck.kt` and `v4.0.0/00-preconditions.xml`: empty/invalid zone with rows halts before any change; new install passes; table without `server_uuid` halts with the layout message (research R3, R5)
 - [x] T013 [US2] `NoZoneTest.kt` (SC-006): after the halt, v3 tables unchanged and no v4 table exists
 - [x] T014 [US2] `V3JobReaderTest.kt` then `V3JobReader.kt`: batches by `uuid`, one `IN` query for the params of a batch, prefix on read (research R10)
 - [x] T015 [US2] `V4JobWriterTest.kt` then `V4JobWriter.kt`: insert-if-absent by `(cluster_name, job_key)`, JDBC batch, prefix on write (research R4)
@@ -89,10 +89,9 @@ container runs, then the report and guide. Each class stays inside the constitut
 ## Implementation notes (as built; nothing was run)
 
 - Owner decision D5 (changed in round 2): the migration reads the released v3 layout (`server_uuid` + `travako_server`,
-  joined) and also a `server_key` column, never alters a v3 table; `travako-changelog-server-key.xml` is deleted and
-  `replace-server-with-server-key.xml` is untouched and unreferenced (T010, T025, T027).
+  joined) and never alters a v3 table (T010, T025, T027).
 - Round 2 (QC NOT PASS, `.handoffs/004-round2.brief.md`): test compile error and `<output>` element fixed and every
-  changelog checked against the XSD (`ChangelogSchemaTest`); `V3Layout`, `V3Inspector`, `DropGuard`; the prefix underscore
+  changelog checked against the XSD (`ChangelogSchemaTest`); `V3Inspector`, `DropGuard`; the prefix underscore
   and the stop when a zone or prefix finds no v3 table (`travako.new-install` skips it); drop order for MySQL; the report is
   published on a part-way failure (`PARTIAL`); fixture from the v3.0.3 table classes (`V3Ddl`); the Exposed params
   CLOB is read inside the transaction (`UnpooledParamsTest`); the guide gained `travako-engine-cleanup` and the

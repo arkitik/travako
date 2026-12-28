@@ -6,7 +6,7 @@ Source of truth for fields: v3 tables from the v3 Exposed definitions of the tag
 
 ## Entities
 
-- **V3Job** (read): a row of `P`travako_job_instance joined with `P`travako_server (the cluster: `server_key`; or the job table's own `server_key` column) and with its rows in `P`travako_job_instance_param.
+- **V3Job** (read): a row of `P`travako_job_instance joined with `P`travako_server (the cluster: `server_key`) and with its rows in `P`travako_job_instance_param.
 - **V4Job** (written): a row of `P`travako_job (design 9.1). `P`travako_runner is created empty (design 9.2).
 - **MigrationReport**: counts and per-job lines; not stored in the database (research R9).
 

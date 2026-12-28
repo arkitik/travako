@@ -15,7 +15,6 @@ private val TRUE_TEXT = setOf("1", "y", "t", "true", "yes")
 internal class V3JobReader(
     private val connection: Connection,
     private val tables: TableNames,
-    private val layout: V3Layout,
     private val batchSize: Int,
 ) {
     fun hasRows(): Boolean = connection.createStatement().use { st ->
@@ -31,7 +30,7 @@ internal class V3JobReader(
 
     private fun jobRows(after: String?): List<Pair<String, V3Job>> {
         val where = if (after == null) "" else " WHERE j.uuid > ?"
-        val sql = "SELECT $JOB_COLUMNS, $cluster AS cluster_key FROM $source$where ORDER BY j.uuid"
+        val sql = "SELECT $JOB_COLUMNS, s.server_key AS cluster_key FROM $source$where ORDER BY j.uuid"
         return connection.prepareStatement(sql).use { ps ->
             ps.maxRows = batchSize
             if (after != null) ps.setString(1, after)
@@ -39,15 +38,8 @@ internal class V3JobReader(
         }
     }
 
-    /** The cluster key: a column of the job table, or of the server table that the job points to. */
-    private val cluster: String get() = if (layout == V3Layout.SERVER_KEY) "j.server_key" else "s.server_key"
-
-    private val source: String
-        get() = if (layout == V3Layout.SERVER_KEY) {
-            "${tables.v3Jobs} j"
-        } else {
-            "${tables.v3Jobs} j JOIN ${tables.v3Servers} s ON s.uuid = j.server_uuid"
-        }
+    /** The job table joined with the server table, which holds the cluster key. */
+    private val source = "${tables.v3Jobs} j JOIN ${tables.v3Servers} s ON s.uuid = j.server_uuid"
 
     /** A flag column: BOOLEAN, a number, or the text of a CHAR(1) as Oracle stores it. */
     private fun flag(rs: ResultSet, column: String): Boolean = when (val raw = rs.getObject(column)) {

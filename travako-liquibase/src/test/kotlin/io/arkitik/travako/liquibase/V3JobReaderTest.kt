@@ -13,10 +13,9 @@ internal class V3JobReaderTest {
     @AfterTest
     fun cleanUp() = db.close()
 
-    private fun reader(prefix: String = "", batch: Int = 2, serverKey: Boolean = false): V3JobReader {
-        V3Schema.create(db.connection(), "h2", prefix, serverKey)
-        val layout = if (serverKey) V3Layout.SERVER_KEY else V3Layout.SERVER_TABLE
-        return V3JobReader(db.connection(), MigrationSettings(prefix = prefix).tables, layout, batch)
+    private fun reader(prefix: String = "", batch: Int = 2): V3JobReader {
+        V3Schema.create(db.connection(), "h2", prefix)
+        return V3JobReader(db.connection(), MigrationSettings(prefix = prefix).tables, batch)
     }
 
     @Test
@@ -60,14 +59,5 @@ internal class V3JobReaderTest {
         val reader = reader()
         V3Schema.insert(db.connection(), listOf(V3Row("a", cluster = "billing"), V3Row("a", cluster = "main")))
         assertEquals(listOf("billing/a", "main/a"), reader.batch(null).map { "${it.cluster}/${it.key}" }.sorted())
-    }
-
-    @Test
-    fun `a job table with its own server_key column is read without a join`() {
-        val reader = reader("k_", serverKey = true)
-        V3Schema.insert(db.connection(), listOf(V3Row("a", cluster = "billing", params = mapOf("p" to "1"))), "k_")
-        val job = reader.batch(null).single()
-        assertEquals("billing", job.cluster)
-        assertEquals(mapOf("p" to "1"), job.params)
     }
 }
