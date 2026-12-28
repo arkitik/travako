@@ -151,7 +151,7 @@ internal layer; nothing is needed in its place.
 | `travako-core-store-leader` | `LeaderCreator`, `LeaderStore`, `LeaderStoreQuery`, `LeaderUpdater` | `travako-core-store` (the store SPI, rewritten: five role interfaces and `TravakoStore`) |
 | `travako-core-store-runner` | `SchedulerRunnerCreator`, `SchedulerRunnerStore`, `SchedulerRunnerStoreQuery`, `SchedulerRunnerUpdater` | `travako-core-store` (the store SPI, rewritten: five role interfaces and `TravakoStore`) |
 | `travako-core-store-server` | `ServerCreator`, `ServerStore`, `ServerStoreQuery`, `ServerUpdater` | `travako-core-store` (the store SPI, rewritten: five role interfaces and `TravakoStore`) |
-| `travako-deploy` | `SampleApp`, `SampleJobRegistry` | `samples/travako-sample-spring` |
+| `travako-deploy` | `SampleApp`, `SampleJobRegistry` | `samples/travako-sample-spring`, `samples/travako-sample-plain` |
 | `travako-engine` | (aggregator POM, no types) | `travako-engine` (rewritten) |
 | `travako-engine-job-misfiring` | `TravakoJobMisfiringConfig`, `TravakoJobMisfiringPortContext` | `travako-engine`: misfire handling is built in (`misfire` per job, `misfire-threshold`) |
 | `travako-engine-job-recovery` | `TravakoJobRecoveryPortContext` | `travako-engine`: lease recovery is built in (`lease`, `heartbeat`) |

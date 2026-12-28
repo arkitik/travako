@@ -156,7 +156,7 @@ v3 already has aggregator POMs named `travako-core`, `travako-engine`, `travako-
 reuses those directories and artifact ids with new content, so the v3 child modules (`travako-core-*`,
 `travako-engine-*`, `travako-protocol-*`, `travako-plugin`, `travako-starter-*`) are removed first (see the roadmap).
 Also gone: radix, `TravakoTransactionalExecutor`, the naming-strategy plugin and `travako-deploy` as a module (it becomes
-a sample under `samples/`).
+the samples under `samples/`).
 
 ### 4.2 Components
 
