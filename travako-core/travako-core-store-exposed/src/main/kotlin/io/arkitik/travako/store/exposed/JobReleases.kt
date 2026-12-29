@@ -4,6 +4,7 @@ import io.arkitik.travako.JobStatus
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
@@ -13,7 +14,9 @@ import java.time.Instant
  * is first marked as started (see `Outcome.Interrupted`); both updates run in the caller's transaction.
  */
 internal fun JobTable.release(where: Op<Boolean>, now: Instant): Int {
-    update({ where and (attempt eq 0) }) { it[lastFireAt] = nextFireAt }
+    // A next fire after now was set by a reschedule during the run and has not started. A rescheduled time that is
+    // already due cannot be told apart from the claimed one, so it is marked too: the job then runs rather than skips.
+    update({ where and (attempt eq 0) and (nextFireAt lessEq now) }) { it[lastFireAt] = nextFireAt }
     return update({ where }) {
         it[status] = JobStatus.WAITING.name
         it[owner] = null

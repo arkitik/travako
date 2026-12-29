@@ -11,15 +11,22 @@ import java.time.Instant
 internal object CompletedJob {
     fun apply(job: JobRecord, claim: Claim, outcome: Outcome, now: Instant): JobRecord {
         val base = job.copy(owner = null, leaseUntil = null, updatedAt = now)
+        // A schedule change during the run left its first fire on the row; it wins over the old schedule's next fire.
+        val rescheduled = job.nextFireAt != claim.job.nextFireAt
         val next = when (outcome) {
             is Outcome.Succeeded -> finished(base, outcome.next, JobStatus.DONE).copy(lastFireAt = claim.scheduledAt)
             is Outcome.Failed -> failed(base, outcome, claim)
             is Outcome.Skipped -> finished(base, outcome.next, JobStatus.DONE)
             Outcome.Released -> base.copy(status = JobStatus.WAITING)
-            Outcome.Interrupted -> base.started().copy(status = JobStatus.WAITING)
+            Outcome.Interrupted -> (if (rescheduled) base else base.started(now)).copy(status = JobStatus.WAITING)
         }
-        return pauseIfRequested(next)
+        val kept = if (rescheduled) rescheduledRow(next, job, now) else next
+        return pauseIfRequested(kept)
     }
+
+    /** A new fire time that passed while the old run held the row is due now, so it is not a misfire. */
+    private fun rescheduledRow(next: JobRecord, job: JobRecord, now: Instant): JobRecord =
+        next.copy(status = JobStatus.WAITING, nextFireAt = job.nextFireAt?.let { maxOf(it, now) }, attempt = 0)
 
     private fun finished(job: JobRecord, next: NextFire?, whenNone: JobStatus): JobRecord =
         if (next == null) {

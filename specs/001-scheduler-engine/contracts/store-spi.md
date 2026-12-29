@@ -28,11 +28,12 @@ Rule numbers are those of design section 6.2.
 | 7    | `heartbeat` extends running leases, reports unknown runner  | `RunnerStoreContract`                                   | FR-008      |
 | 8    | `reclaimExpired` idempotent, safe concurrently              | `MaintenanceStoreContract`                              | FR-008      |
 | 9    | `now()` is the single clock                                 | `TravakoStoreContract` (clock advance hook)             | FR-007      |
-| 10   | `upsertJob` never alters a running job's state; `KEEP` mode | `JobStoreContract`                                      | FR-012      |
+| 10   | `upsertJob` never alters a running job's state (but see 15); `KEEP` mode | `JobStoreContract`                                      | FR-012      |
 | 11   | Each method atomic on its own                               | `ClaimRaceContract`, `JobStoreContract`                 | FR-018      |
 | 12   | `UPDATE_SPEC` replaces only the spec; unknown key is a no-op | `JobSpecUpdateContract`                  | FR-012      |
 | 13   | A retry claim carries the fire time of its first try as `scheduledAt` | `CompleteContract`                       | FR-005      |
-| 14   | A first try that is interrupted, reclaimed or released with its runner records `last_fire_at = next_fire_at`; a job moved onto its last fire time does not | `InterruptedContract` | FR-008 |
+| 14   | A first try that is interrupted, reclaimed or released with its runner records `last_fire_at = next_fire_at`; a job moved onto its last fire time does not. A rescheduled time that is already due is recorded too | `InterruptedContract` | FR-008 |
+| 15   | A schedule changed during a run sets `next_fire_at` (attempt 0); `complete` keeps it (or `now` if passed); `Claim.job.nextFireAt` is the claimed due time | `RescheduleContract` | FR-012 |
 
 ## Contract suite usage (FR-019, spec 002 SC-006)
 

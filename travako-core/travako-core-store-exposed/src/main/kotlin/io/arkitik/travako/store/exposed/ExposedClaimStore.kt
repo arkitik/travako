@@ -58,7 +58,9 @@ internal class ExposedClaimStore(
 
     private fun claim(read: JobRecord, current: JobRecord?, request: ClaimRequest): Claim {
         val fence = read.version + 1
+        // The claimed due time stays: `complete` compares the row with it to see a reschedule made since.
         val row = current?.takeIf { it.version == fence && it.owner == request.runnerId }
+            ?.copy(nextFireAt = read.nextFireAt)
             ?: read.copy(status = JobStatus.RUNNING, owner = request.runnerId, version = fence)
         return Claim(row, fireTime(read), fence)
     }
@@ -93,7 +95,8 @@ internal class ExposedClaimStore(
     private fun write(read: JobRecord, next: JobRecord, claim: Claim): Boolean = tx.run {
         val unchanged = at(claim.job) and (jobs.owner eq claim.job.owner) and (jobs.version eq claim.fence) and
             (jobs.pauseRequested eq flag(read.pauseRequested)) and (jobs.updatedAt eq read.updatedAt) and
-            (jobs.createdAt eq read.createdAt)
+            (jobs.createdAt eq read.createdAt) and
+            (jobs.nextFireAt eq read.nextFireAt)
         jobs.update({ unchanged }) {
             it[status] = next.status.name
             it[owner] = null

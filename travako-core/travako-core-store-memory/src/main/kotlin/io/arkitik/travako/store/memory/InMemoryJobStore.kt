@@ -63,12 +63,17 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
     )
 
     /**
-     * A RUNNING row keeps its state (rule 10), and so does any row for `UPDATE_SPEC`; other rows take the new fire
-     * time and become schedulable again.
+     * A RUNNING row keeps its state (rule 10) except that a changed schedule sets its next fire (rule 15); any row
+     * keeps it for `UPDATE_SPEC`; other rows take the new fire time and become schedulable again.
      */
     private fun updated(existing: JobRecord, job: NewJob): JobRecord {
         val withSpec = existing.copy(spec = job.spec, updatedAt = state.now())
-        if (existing.status == JobStatus.RUNNING || job.onConflict == OnConflict.UPDATE_SPEC) return withSpec
+        if (job.onConflict == OnConflict.UPDATE_SPEC) return withSpec
+        if (existing.status == JobStatus.RUNNING) {
+            // A changed schedule leaves its first fire on the running row, which `complete` then keeps.
+            val rescheduled = existing.spec.schedule != job.spec.schedule
+            return if (rescheduled) withSpec.copy(nextFireAt = job.nextFireAt, attempt = 0) else withSpec
+        }
         val status = if (existing.status == JobStatus.PAUSED) JobStatus.PAUSED else JobStatus.WAITING
         // Moving a job onto the time of its last fire is a new fire, not an interrupted one.
         val moved = existing.nextFireAt != job.nextFireAt

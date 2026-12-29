@@ -28,7 +28,7 @@ class MyStoreTest : TravakoStoreContract() {
 - The store must read time from the given `MutableClock` (its `now()` is the single clock, rule 9). The in-memory store
   takes a `java.time.Clock`; a database store maps "advance" to a time offset that its `now()` applies.
 - `TravakoStoreContract` runs every per-role contract. A store that implements only some roles may extend only those
-  contracts: `StoreContract` is the base, and `ClaimStoreContract`, `ClaimFilterContract`, `CompleteContract`, `InterruptedContract`,
+  contracts: `StoreContract` is the base, and `ClaimStoreContract`, `ClaimFilterContract`, `CompleteContract`, `InterruptedContract`, `RescheduleContract`,
   `ClaimRaceContract`, `JobStoreContract`, `JobSpecUpdateContract`, `JobStateContract`, `RecreatedJobContract`, `RunnerStoreContract` and
   `MaintenanceStoreContract` each
   cover one role.
@@ -57,7 +57,9 @@ The race repeats with `-Dtravako.race.rounds=100` (the default is 3 rounds).
 
 ## Release notes
 
-- `MaintenanceStore.purge` takes the job keys it must not delete. Third-party stores must handle it.
+- A schedule changed while the job runs now sets the row's `next_fire_at`, which `complete` keeps
+  (`RescheduleContract`), and `MaintenanceStore.purge` takes the job keys it must not delete. Third-party stores must
+  handle both.
 - `Outcome` has a new value, `Interrupted`, for a run that was cut short and must run again, and `lastFireAt` now also
   records a started fire that was interrupted, reclaimed or released with its runner, so the misfire policy does not
   skip it (`InterruptedContract`). Third-party stores must handle both.

@@ -3,7 +3,10 @@ package io.arkitik.travako.engine.run
 import io.arkitik.travako.Job
 import io.arkitik.travako.JobContext
 import io.arkitik.travako.JobSpec
+import io.arkitik.travako.engine.JobAdmin
+import io.arkitik.travako.engine.SpecWriter
 import io.arkitik.travako.JobStatus
+import io.arkitik.travako.Schedule
 import io.arkitik.travako.engine.EVERY_MINUTE
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
@@ -116,5 +119,16 @@ internal class JobRunnerTest {
         registry.register("h", Job { kit.store.deleteJob("c", "job") })
         run(kit.claim())
         assertTrue(recorder.events.contains("leaseLost:job"))
+    }
+
+    @Test
+    fun `a once job rescheduled during its run fires again at the new time`() {
+        val at = kit.clock.instant().plus(Duration.ofDays(1))
+        val admin = JobAdmin("c", kit.store, SpecWriter("c", kit.store, kit.store, NextFireCalculator()))
+        registry.register("h", Job { admin.reschedule("job", Schedule.once(at)) })
+        run(kit.claim(JobSpec("job", "h", Schedule.once(kit.clock.instant()))))
+        val row = kit.store.find("c", "job")!!
+        assertEquals(JobStatus.WAITING, row.status)
+        assertEquals(at, row.nextFireAt)
     }
 }

@@ -509,6 +509,11 @@ The protocol module has no dependencies, so it contains only this interface. The
 `TravakoEngine.builder()` in `travako-engine` (section 5.5).
 
 `schedule`, `reschedule` and `updateParams` take effect for the next fire; a run already in progress is not interrupted.
+A schedule changed during a run decides the next fire however the run ends: a pending retry of the old fire is dropped
+(`attempt` starts at 0 again), and a `Once` job does not finish until it has run at its new time (rule 15). A new time
+that passed while the old run held the job is due at once and is not a misfire. A changed `FixedRate` or `FixedDelay`
+schedule first fires `initialDelay` after the change, so it can run again right after the current run, as an idle job
+would.
 Changes made on one node are seen by the others within one poll interval, because nodes read the row, not a cache.
 
 ### 5.5 Standalone use (no Spring)
@@ -742,11 +747,17 @@ A store must guarantee, and the TCK verifies:
 8. **`reclaimExpired`** is idempotent and safe to run on every node at once.
 9. **`now()`** is monotonic enough for lease math. A store should prefer a single clock for the whole cluster (the DB
    clock).
-10. **`upsertJob`** never changes the state of a RUNNING job (status, owner, lease, version). It may change schedule,
-    handler, params and policies, which apply to the next fire. With `onConflict=KEEP` an existing row is returned
+10. **`upsertJob`** never changes the state of a RUNNING job (status, owner, lease, version; see rule 15 below for its
+    fire time). It may change schedule, handler, params and policies, which apply to the next fire. With `onConflict=KEEP` an existing row is returned
     untouched and `created=false`. With `onConflict=UPDATE_SPEC` only the spec changes (status, fire time and attempt
     stay), and an unknown key is left alone: nothing is created, `created=false`.
 11. Every method is individually atomic. The engine never needs a transaction across calls.
+
+**Rule 15, a schedule changed during a run wins** (rules 12 to 14 are in the store contract of spec 001). `upsertJob`
+with `UPDATE` and a schedule that differs from the running row's sets `next_fire_at` to the new first fire and `attempt`
+to 0. `complete` sees that the row's `next_fire_at` is no longer the claim's and keeps it, whatever the outcome: the job
+goes to WAITING at that time, or at `now` if it has passed. `Claim.job.nextFireAt` is the due time that was claimed, even
+if the store reads the row again after the claim.
 
 ### 6.3 Writing a custom store
 

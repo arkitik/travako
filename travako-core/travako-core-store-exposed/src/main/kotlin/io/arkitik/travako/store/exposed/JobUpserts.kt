@@ -81,9 +81,18 @@ internal class JobUpserts(
     private fun replaceSpec(existing: JobRecord, job: NewJob): Boolean = tx.run {
         jobs.update({ unchanged(existing) }) {
             mapper.fill(it, job.spec)
+            if (reschedulesRun(existing, job)) {
+                it[nextFireAt] = job.nextFireAt
+                it[attempt] = 0
+            }
             it[updatedAt] = clock.now()
         } > 0
     }
+
+    /** A changed schedule leaves its first fire on the running row, which `complete` then keeps (rule 15). */
+    private fun reschedulesRun(existing: JobRecord, job: NewJob): Boolean = job.onConflict == OnConflict.UPDATE &&
+        existing.status == JobStatus.RUNNING &&
+        ScheduleColumns.of(existing.spec.schedule) != ScheduleColumns.of(job.spec.schedule)
 
     private fun replaceAll(existing: JobRecord, job: NewJob): Boolean = tx.run {
         val status = if (existing.status == JobStatus.PAUSED) JobStatus.PAUSED else JobStatus.WAITING
