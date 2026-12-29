@@ -9,6 +9,7 @@ import io.arkitik.travako.engine.EVERY_MINUTE
 import io.arkitik.travako.engine.REQUEST
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
+import io.arkitik.travako.engine.captureLogs
 import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobFactory
@@ -122,18 +123,6 @@ internal class JobRunnerRecoveryTest {
     private fun once(misfire: JobSpec.Misfire = JobSpec.Misfire.FireNow) =
         JobSpec("job", "h", Schedule.once(kit.clock.instant()), misfire = misfire)
 
-    @Test
-    fun `a skip job reclaimed from a dead node runs when it is claimed again`() {
-        var ran = false
-        registry.register("h", Job { ran = true })
-        kit.claim(once(JobSpec.Misfire.Skip))
-        kit.clock.advance(Duration.ofMinutes(5))
-        kit.store.reclaimExpired("c")
-        runner().run(kit.store.claimDue(REQUEST).claims.single())
-        assertTrue(ran)
-        assertFalse(recorder.events.contains("skipped:job"))
-    }
-
     /** Runs a claim on its own thread, shuts the runs down once the job has started, and waits for the end. */
     private fun shutDownWhileRunning(spec: JobSpec, job: (JobContext) -> Unit) {
         val started = CountDownLatch(1)
@@ -183,5 +172,40 @@ internal class JobRunnerRecoveryTest {
         runner().run(claim)
         assertTrue(ran)
         assertEquals(JobStatus.DONE, row().status)
+    }
+
+    @Test
+    fun `a skip job reclaimed from a dead node runs when it is claimed again`() {
+        var ran = false
+        registry.register("h", Job { ran = true })
+        kit.claim(once(JobSpec.Misfire.Skip))
+        kit.clock.advance(Duration.ofMinutes(5))
+        kit.store.reclaimExpired("c")
+        runner().run(kit.store.claimDue(REQUEST).claims.single())
+        assertTrue(ran)
+        assertFalse(recorder.events.contains("skipped:job"))
+    }
+
+    @Test
+    fun `a lost run that is handed back tells the listeners once and says nothing was lost from the row`() {
+        registry.register("h", Job {
+            running.current().single().loseLease()
+            assertTrue(it.isCancelled)
+        })
+        val logs = captureLogs { runner().run(kit.claim(once())) }
+        assertEquals(JobStatus.WAITING, row().status)
+        assertEquals(listOf("claimed:job", "started:job", "leaseLost:job"), recorder.events.toList())
+        assertFalse(logs.any { "result not recorded" in it.formattedMessage })
+    }
+
+    @Test
+    fun `a lost run that throws without seeing the cancel is a counted failure`() {
+        registry.register("h", Job {
+            running.current().single().loseLease()
+            error("boom")
+        })
+        runner().run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, maxAttempts = 2)))
+        assertEquals(1, row().attempt)
+        assertTrue(row().lastError!!.contains("boom"))
     }
 }

@@ -47,4 +47,11 @@ internal class RunContextTest {
         assertFalse(fresh().apply { timedOut(); shutDown() }.wasCutShort())
         assertFalse(fresh().apply { isCancelled }.wasCutShort())
     }
+
+    @Test
+    fun `the lease is lost once`() {
+        assertTrue(ctx.loseLease())
+        assertFalse(ctx.loseLease())
+        assertTrue(ctx.isLeaseLost)
+    }
 }

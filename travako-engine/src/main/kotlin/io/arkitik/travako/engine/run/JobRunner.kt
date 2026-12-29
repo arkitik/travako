@@ -15,9 +15,9 @@ internal class JobRunner(
     // an Error from a listener) must still end in a stored outcome, or the row would stay RUNNING and keep its lease
     // for good. A virtual machine error is rethrown once the outcome is stored.
     @Suppress("TooGenericExceptionCaught")
-    fun run(claim: Claim) {
+    fun run(claim: Claim, leasedAt: Long = System.nanoTime()) {
         try {
-            runClaim(claim)
+            runClaim(claim, leasedAt)
         } catch (e: VirtualMachineError) {
             fail(claim, e)
             throw e
@@ -39,7 +39,7 @@ internal class JobRunner(
         Outcome.Released
     }
 
-    private fun runClaim(claim: Claim) {
+    private fun runClaim(claim: Claim, leasedAt: Long) {
         val job = resolver.resolve(claim.job.spec.handler)
         if (job == null) {
             resolver.markMissing(claim.job.spec.handler)
@@ -53,7 +53,7 @@ internal class JobRunner(
             complete(claim, skipped)
             return
         }
-        finish(claim, executor.run(job, claim))
+        finish(claim, executor.run(job, claim, leasedAt))
     }
 
     private fun finish(claim: Claim, result: RunResult) {

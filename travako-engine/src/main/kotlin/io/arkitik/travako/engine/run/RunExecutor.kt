@@ -39,8 +39,9 @@ internal class RunExecutor(
 ) {
     private val log = LoggerFactory.getLogger(RunExecutor::class.java)
 
-    fun run(job: Job, claim: Claim): RunResult {
-        val ctx = RunContext(claim, runnerId)
+    /** [leasedAt] is the `System.nanoTime` taken before the claim was requested. */
+    fun run(job: Job, claim: Claim, leasedAt: Long): RunResult {
+        val ctx = RunContext(claim, runnerId, leasedAt)
         running.add(ctx)
         ctx.bind(Thread.currentThread())
         val started = System.nanoTime()
@@ -99,8 +100,10 @@ internal class RunExecutor(
         events.onLeaseLost(result.ctx)
     }
 
+    /** A lost lease is reported here too: listeners learn that the run is over. */
     fun handedBack(result: RunResult) {
         log.info("Job {} was cut short; handing it back to run again", result.ctx.jobKey)
+        if (result.ctx.isLeaseLost) events.onLeaseLost(result.ctx)
     }
 
     fun storeError(operation: String, error: Throwable) {

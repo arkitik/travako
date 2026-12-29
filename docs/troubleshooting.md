@@ -11,6 +11,7 @@ Start with the application log: search for the job key. Then read the two tables
 | Call your `Job` | `travako-engine/.../run/RunExecutor.kt` |
 | Store the outcome | `travako-engine/.../run/Completions.kt`, then the store's `complete` |
 | Keep leases alive and reclaim expired ones | `travako-engine/.../loop/HeartbeatLoop.kt` |
+| Cancel runs when heartbeats stop succeeding | `travako-engine/.../loop/LeaseWatch.kt` |
 | Purge old rows and report overdue jobs | `travako-engine/.../loop/HousekeepingLoop.kt` |
 
 ## What the log says
@@ -25,7 +26,8 @@ All loggers are under `io.arkitik.travako`. Set it to `DEBUG` to see every claim
 | WARN | `No handler X on this node` | The claim was handed back; this node cannot run that handler |
 | WARN | `Job X (handler Y) was due at` | Overdue and unclaimed: no node has the handler, or all workers are busy |
 | WARN | `Lease of job X was lost` | Another node may now run the job; this run was asked to cancel |
-| WARN | `Job X was removed or its lease lost` | The result of this run was dropped |
+| WARN | `No successful heartbeat within the lease` | The database is unreachable or hung; the run was asked to cancel |
+| WARN | `Job X was removed or its lease lost` | The result of this run was not recorded |
 | INFO | `Job X was cut short` | Shutdown or a lost lease stopped the run; it will run again |
 | WARN | `The store refused the outcome of job X` | The run ended but its result cannot be saved yet |
 | WARN | `N jobs still running after` | Shutdown timeout passed; the runs were cancelled |
@@ -67,9 +69,9 @@ SELECT runner_id, host, runner_state, started_at, last_heartbeat
 
 ## A job ran twice
 
-1. Look for `Lease of job X was lost` or `result dropped`, and for heartbeat failures just before. A node that
-   cannot reach the database for longer than the lease loses its jobs to other nodes while it may still be running
-   them. It learns this only when it reaches the database again.
+1. Look for `Lease of job X was lost`, `No successful heartbeat within the lease` or `result not recorded`, and for
+   heartbeat failures just before. A node that cannot reach the database loses its jobs to other nodes. It cancels its
+   runs shortly before the lease ends, but a job that does not check `isCancelled` keeps running.
 2. Compare `travako.runner` and `travako.fence` in the log lines of both runs.
 3. `Job X was cut short`: the first run was stopped by shutdown or a lost lease and handed back.
 4. Two processes on one host with the same `runner-id`: the second releases the jobs of the first.

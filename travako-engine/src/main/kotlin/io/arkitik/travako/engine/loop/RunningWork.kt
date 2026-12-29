@@ -6,6 +6,12 @@ import io.arkitik.travako.JobContext
 internal interface RunningWork : JobContext {
     /** Sets `isCancelled`; the job stops at its next safe point. */
     fun cancel()
+
+    /** `System.nanoTime` from before the claim was requested: the lease is not older than this. */
+    val leasedAt: Long
+
+    /** Cancels the run because its lease can no longer be trusted; true only the first time. */
+    fun loseLease(): Boolean
 }
 
 internal fun interface RunningSource {

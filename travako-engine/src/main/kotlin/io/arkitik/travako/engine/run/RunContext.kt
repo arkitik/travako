@@ -7,9 +7,14 @@ import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** What a job sees about its run. Cancelled on shutdown, timeout or a lost lease. */
-internal class RunContext(private val claim: Claim, override val runnerId: String) : RunningWork {
+internal class RunContext(
+    private val claim: Claim,
+    override val runnerId: String,
+    override val leasedAt: Long = System.nanoTime(),
+) : RunningWork {
     private val cancelled = AtomicBoolean(false)
     private val expired = AtomicBoolean(false)
+    private val leaseLost = AtomicBoolean(false)
 
     @Volatile
     private var sawCancel = false
@@ -38,7 +43,15 @@ internal class RunContext(private val claim: Claim, override val runnerId: Strin
     /** Reading true is remembered: the job may have stopped early because of it (see [wasCutShort]). */
     override val isCancelled: Boolean get() = cancelled.get().also { if (it) sawCancel = true }
 
+    /** True once the lease was given up as lost. */
+    val isLeaseLost: Boolean get() = leaseLost.get()
+
     override fun cancel() = cancelled.set(true)
+
+    override fun loseLease(): Boolean {
+        cancel()
+        return leaseLost.compareAndSet(false, true)
+    }
 
     /** Shutdown: the node is going away, so however the job returns, its work is not known to be complete. */
     fun shutDown() {

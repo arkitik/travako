@@ -20,7 +20,8 @@ internal fun interface Capacity {
 }
 
 internal fun interface ClaimSink {
-    fun accept(claims: List<Claim>)
+    /** [sentAt] is the `System.nanoTime` from before the claims were requested. */
+    fun accept(claims: List<Claim>, sentAt: Long)
 }
 
 internal data class PollSettings(
@@ -64,9 +65,10 @@ internal class PollLoop(
     private fun pollOnce(free: Int): Duration {
         val limit = minOf(free, settings.batchSize)
         return try {
+            val sentAt = System.nanoTime()
             val result = claims.claimDue(request(limit))
             failures = 0
-            ports.sink.accept(result.claims)
+            ports.sink.accept(result.claims, sentAt)
             nextDelay(result, limit)
         } catch (e: Exception) {
             failures++

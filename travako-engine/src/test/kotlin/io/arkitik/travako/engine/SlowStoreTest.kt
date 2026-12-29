@@ -1,15 +1,18 @@
 package io.arkitik.travako.engine
 
+import io.arkitik.travako.Job
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.jobSpec
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
+import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.PurgeResult
 import io.arkitik.travako.store.TravakoStore
 import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -32,6 +35,32 @@ private class HangingStore(private val inner: TravakoStore, private val release:
 
     override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant) =
         inner.heartbeat(cluster, runnerId, leaseUntil).also { heartbeats.incrementAndGet() }
+}
+
+/** Every loop's store call hangs once [hang] is set. */
+private class AllHangingStore(private val inner: TravakoStore, private val release: CountDownLatch) :
+    TravakoStore by inner {
+    @Volatile
+    var hang = false
+
+    private fun block() {
+        if (hang) release.await()
+    }
+
+    override fun claimDue(request: ClaimRequest): ClaimResult {
+        block()
+        return inner.claimDue(request)
+    }
+
+    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult {
+        block()
+        return inner.purge(cluster, doneBefore, runnersBefore)
+    }
+
+    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult {
+        block()
+        return inner.heartbeat(cluster, runnerId, leaseUntil)
+    }
 }
 
 /** A hung poll and a hung housekeeping must not stop the heartbeat, or leases expire and jobs run twice. */
@@ -79,6 +108,37 @@ internal class SlowStoreTest {
             Thread.sleep(200)
             repeat(6) { n -> it.schedule(jobSpec("j$n", "h") { schedule(Schedule.every(Duration.ofHours(1))) }) }
             checkBeats("after six wakes of a stuck poll") { Thread.sleep(1000) }
+        }
+    }
+
+    private fun waitingForCancel(hung: AllHangingStore, sawCancel: CountDownLatch) = Job { ctx ->
+        hung.hang = true
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (!ctx.isCancelled && System.nanoTime() < end) Thread.sleep(5)
+        if (ctx.isCancelled) sawCancel.countDown()
+    }
+
+    private fun shortLease(hung: TravakoStore, job: Job) =
+        TravakoEngine.builder().cluster("c").store(hung).runnerId("n1").workers(1).handler("h", job)
+            .config {
+                pollMinInterval = Duration.ofMillis(10)
+                pollMaxInterval = Duration.ofMillis(20)
+                heartbeatInterval = Duration.ofMillis(50)
+                housekeepingInterval = Duration.ofMillis(20)
+                lease = Duration.ofMillis(400)
+            }
+            .build()
+
+    @Test
+    fun `a running job is cancelled although every other loop hangs in the store`() {
+        val hung = AllHangingStore(InMemoryStore(), release)
+        val sawCancel = CountDownLatch(1)
+        shortLease(hung, waitingForCancel(hung, sawCancel)).use {
+            it.start()
+            it.schedule(jobSpec("j", "h") { schedule(Schedule.once(Instant.now())) })
+            val told = sawCancel.await(5, TimeUnit.SECONDS)
+            release.countDown()
+            assertTrue(told, "the job was never told to stop")
         }
     }
 }

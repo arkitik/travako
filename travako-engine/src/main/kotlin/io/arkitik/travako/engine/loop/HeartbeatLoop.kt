@@ -22,6 +22,8 @@ internal data class HeartbeatPorts(
     val running: RunningSource,
     val runner: () -> RunnerInfo,
     val events: ListenerDispatcher,
+    /** Called before a heartbeat is sent; the result is run once the store has extended the leases. */
+    val beatSent: () -> Runnable,
     /** Tries again the outcomes the store could not take earlier (run.Completions); called once the store answered. */
     val flush: Runnable = Runnable {},
 )
@@ -51,8 +53,11 @@ internal class HeartbeatLoop(
 
     private fun beat() {
         val before = ports.running.current()
+        val renewed = ports.beatSent()
         val result = stores.runners.heartbeat(settings.cluster, settings.runnerId, clock.now().plus(settings.lease))
-        if (!result.runnerKnown) {
+        if (result.runnerKnown) {
+            renewed.run()
+        } else {
             log.warn("Runner {} was unknown to the store; registering again", settings.runnerId)
             stores.runners.registerRunner(ports.runner())
         }
@@ -70,8 +75,7 @@ internal class HeartbeatLoop(
         val after = ports.running.current()
         val candidates = before.filter { work -> after.any { it === work } }
         if (candidates.isEmpty()) return
-        candidates.filter { lost(it) && stillRunning(it) }.forEach {
-            it.cancel()
+        candidates.filter { lost(it) && stillRunning(it) && it.loseLease() }.forEach {
             log.warn("Lease of job {} was lost; the run is cancelled", it.jobKey)
             ports.events.onLeaseLost(it)
         }

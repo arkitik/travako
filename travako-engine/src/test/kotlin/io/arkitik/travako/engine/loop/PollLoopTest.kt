@@ -41,7 +41,7 @@ internal class PollLoopTest {
     private val ports = PollPorts(
         handlers = { HandlerSet(setOf("h"), emptySet(), emptySet()) },
         capacity = { free },
-        sink = { received += it },
+        sink = { claims, _ -> received += claims },
         events = ListenerDispatcher(listOf(recorder)),
     )
     private val loop = PollLoop(claims, kit.store, settings, ports)

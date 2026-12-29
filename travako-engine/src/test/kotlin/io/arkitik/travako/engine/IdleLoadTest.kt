@@ -70,7 +70,7 @@ internal class IdleLoadTest {
     private fun heartbeat() = HeartbeatLoop(
         HeartbeatStores(store, store, store), store,
         HeartbeatSettings("c", "r1", config.heartbeatInterval, config.lease),
-        HeartbeatPorts({ emptyList() }, { info }, events),
+        HeartbeatPorts({ emptyList() }, { info }, events, { Runnable {} }),
     )
 
     private fun housekeeping() = HousekeepingLoop(
@@ -84,7 +84,7 @@ internal class IdleLoadTest {
     private fun poll() = PollLoop(
         store, store,
         PollSettings("c", "r1", config.lease, 4, config.pollMinInterval, config.pollMaxInterval),
-        PollPorts({ HandlerSet(setOf("h"), emptySet(), emptySet()) }, { 4 }, { }, events),
+        PollPorts({ HandlerSet(setOf("h"), emptySet(), emptySet()) }, { 4 }, { _, _ -> }, events),
     )
 
     @Test

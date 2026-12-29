@@ -30,7 +30,7 @@ internal class HeartbeatLoopTest {
 
     private fun loop(runners: RunnerStore = kit.store) = HeartbeatLoop(
         HeartbeatStores(runners, kit.store, kit.store), kit.store, settings,
-        HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder))),
+        HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { Runnable {} }),
     )
 
     @Test
@@ -118,6 +118,7 @@ internal class HeartbeatLoopTest {
             HeartbeatStores(kit.store, kit.store, kit.store), kit.store, settings,
             HeartbeatPorts(
                 { if (++calls <= 2) listOf(work) else emptyList() }, { info }, ListenerDispatcher(listOf(recorder)),
+                { Runnable {} },
             ),
         )
         ending.tick()
@@ -130,7 +131,9 @@ internal class HeartbeatLoopTest {
         var flushed = 0
         val flushing = HeartbeatLoop(
             HeartbeatStores(kit.store, kit.store, kit.store), kit.store, settings,
-            HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { flushed++ }),
+            HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { Runnable {} }) {
+                flushed++
+            },
         )
         flushing.tick()
         flushing.tick()
@@ -146,9 +149,34 @@ internal class HeartbeatLoopTest {
         }
         val flushing = HeartbeatLoop(
             HeartbeatStores(down, kit.store, kit.store), kit.store, settings,
-            HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { flushed++ }),
+            HeartbeatPorts({ running.toList() }, { info }, ListenerDispatcher(listOf(recorder)), { Runnable {} }) {
+                flushed++
+            },
         )
         flushing.tick()
         assertEquals(0, flushed)
+    }
+
+    @Test
+    fun `a lost run is reported once over several beats`() {
+        kit.store.registerRunner(info)
+        running += RunContext(kit.claim(), "r1")
+        kit.store.deleteJob(CLUSTER, "job")
+        val loop = loop()
+        repeat(3) { loop.tick() }
+        assertEquals(listOf("leaseLost:job"), recorder.events)
+    }
+
+    @Test
+    fun `only a heartbeat of a known runner renews`() {
+        var renewed = 0
+        val loop = HeartbeatLoop(
+            HeartbeatStores(kit.store, kit.store, kit.store), kit.store, settings,
+            HeartbeatPorts({ emptyList() }, { info }, ListenerDispatcher(listOf(recorder)), { Runnable { renewed++ } }),
+        )
+        loop.tick()
+        assertEquals(0, renewed, "the runner was unknown, so no lease was extended")
+        loop.tick()
+        assertEquals(1, renewed)
     }
 }

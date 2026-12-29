@@ -295,7 +295,7 @@ consumer depends only on the role it uses.
 | `loop.Loop`, `loop.LoopScheduler`                                    | A unit of periodic work (`tick(): Duration`), and what runs it again and again |
 | `loop.TaskScheduler`                                                 | Runs a task after a delay (`ExecutorTaskScheduler` in production; a manual one in tests moves virtual time) |
 | `loop.RunningWork`                                                   | A run in progress that a loop may cancel; `run.RunContext` implements it, so `loop` does not depend on `run` |
-| `loop.PollLoop`, `loop.HeartbeatLoop`, `loop.HousekeepingLoop`       | The three loops of section 7.1, one each                                  |
+| `loop.PollLoop`, `loop.HeartbeatLoop`, `loop.LeaseWatch`, `loop.HousekeepingLoop` | The four loops of section 7.1, one each                      |
 | `loop.PollWakeup`                                                    | The signal the facade uses to wake the poller                             |
 | `run.WorkerPool`                                                     | A bounded executor that reports its free slots                            |
 | `run.JobRunner`                                                      | Runs one claim from handler to completion                                 |
@@ -304,7 +304,7 @@ consumer depends only on the role it uses.
 | `run.TimeoutWatch`                                                   | Enforces `JobSpec.timeout`: interrupts the worker, sets `isCancelled`, the run counts as a failure |
 | `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
 | `run.OutcomeFactory`, `run.Backoff`                                  | Turn a run result into an `Outcome`; compute retry delays                 |
-| `run.RunningJobs`                                                    | Tracks running jobs and cancels them on shutdown (the heartbeat handles lease loss) |
+| `run.RunningJobs`                                                    | Tracks running jobs and cancels them on shutdown (lease loss: `HeartbeatLoop`, `LeaseWatch`) |
 | `run.RunContext`                                                     | Implements `JobContext`                                                   |
 | `event.ListenerDispatcher`                                           | Sends every event to all listeners; a listener that throws is logged and skipped |
 | `handler.HandlerRegistry`                                            | Thread-safe name → `Job` map                                              |
@@ -393,7 +393,7 @@ interface JobContext {
     val runnerId: String
     val fence: Long               // grows with every claim of this job; pass it to downstream writes
     val idempotencyKey: String    // "<cluster>/<jobKey>/<scheduledAt>", stable across retries and reclaims
-    val isCancelled: Boolean      // true after shutdown or timeout; stop at the next safe point
+    val isCancelled: Boolean      // true after shutdown, timeout or a lost lease; see 7.4
 }
 ```
 
@@ -526,7 +526,7 @@ val travako: Travako = TravakoEngine.builder()           // io.arkitik.travako.e
     .workers(10)
     .build()
 
-travako.start()                                          // registers the runner and starts the three loops
+travako.start()                                          // registers the runner and starts the four loops
 // ... jobs can be added, changed and removed at any time (section 5.8)
 travako.close()                                          // graceful shutdown (section 7.5)
 ```
@@ -711,8 +711,6 @@ sealed interface Outcome {
     data class Skipped(val next: NextFire?) : Outcome       // misfire policy SKIP
     data object Released : Outcome                          // handed back before the handler ran: WAITING, unchanged
     data object Interrupted : Outcome                       // cut short: WAITING, and the fire counts as started
-}
-data class NextFire(val at: Instant)
 }
 data class NextFire(val at: Instant)
 ```
@@ -901,13 +899,14 @@ reason: concurrent first starts are then unprotected); grant it, or create the s
 
 ### 7.1 Loops
 
-Each runner runs exactly three coordination loops, on a small scheduler (2 threads) that is separate from the worker
-pool:
+Each runner runs exactly four coordination loops, on a small scheduler (one thread per loop) that is separate from the
+worker pool:
 
 | Loop            | Interval                                                                                          | Work                               |
 |-----------------|---------------------------------------------------------------------------------------------------|------------------------------------|
 | **Poller**      | adaptive: sleeps until `min(nextWakeAt, poll.max-interval)`, at least `poll.min-interval` (100ms) | `claimDue`, hand claims to workers |
 | **Heartbeat**   | `heartbeat` (10s)                                                                                 | `heartbeat`, then `reclaimExpired` |
+| **Lease watch** | `heartbeat / 10`                                                                                  | cancel runs, no store call (7.4)   |
 | **Housekeeper** | `housekeeping.interval` (1h)                                                                      | `purge`                            |
 
 Poller rules:
@@ -968,9 +967,12 @@ removed during run".
 - **Never concurrent for the same store state.** Fencing makes the stale owner's `complete` a no-op. A stale owner's
   *side effects* cannot be undone by the store: if the work is not idempotent, use `ctx.idempotencyKey` (stable across
   retries and reclaims) or `ctx.fence` (ordered across claims) in downstream writes.
-- When a heartbeat reports that a lease could not be extended (`leasesExtended` lower than the running count), the
-  engine sets `isCancelled` on the affected contexts, fires `onLeaseLost`, and discards the result when `complete`
-  returns `false`.
+- **Lost lease.** After each heartbeat the engine reads the rows of its running jobs; one that has another owner or
+  version is cancelled and reported with `onLeaseLost`.
+- **Lease that cannot be renewed.** The lease watch cancels a run when no heartbeat has succeeded for
+  `lease - heartbeat / 2`, counted from the later of the last good heartbeat and the claim request, on the node's
+  monotonic clock. It makes no store call, so a hung database cannot stop it. A full outage, or a single node, cancels
+  runs that no other node could take; the node cannot tell the difference.
 - **Cut short.** A run stopped by shutdown, or one that read `isCancelled` as true (timeouts aside), completes with
   `Interrupted` and runs again. A run that never read the flag after a lost lease counts as succeeded or failed; the
   fence refuses the result if another node has taken the job.
@@ -1219,7 +1221,7 @@ caught and logged and the next listener is still called; it never affects schedu
 
 **Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `job`, `handler`, `outcome` =
 `success`/`retry`/`failure`), `travako.jobs.skipped` (counter), `travako.jobs.misfires` (counter, approximate: lateness
-is measured with the node clock), `travako.jobs.lease.lost` (counter), `travako.jobs.handler.missing` (counter),
+is measured with the node clock), `travako.jobs.lease.lost` (counter, includes runs cancelled during a full outage), `travako.jobs.handler.missing` (counter),
 `travako.workers.active` (gauge, derived from the listener events, so approximate), `travako.store.errors` (counter; tag
 `operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler, refreshed at most every 30 s).
 `travako.workers.queue` and `travako.poll.claimed` are not published: the listener SPI has no event for them (an engine
@@ -1237,7 +1239,7 @@ thread's name ends with the job key. The messages and how to read them: [trouble
 | Runner process crashes                            | Its jobs' leases expire (≤ `lease`), `reclaimExpired` returns them to WAITING within one more `heartbeat`, another runner claims them. Recovery ≤ 40s with defaults.                                                                                       |
 | Runner exits cleanly                              | `deregisterRunner` releases its jobs at once.                                                                                                                                                                                                              |
 | Database unavailable                              | Poller and heartbeat back off and retry; running jobs continue. If the outage outlasts the lease, jobs are reclaimed elsewhere on recovery and the original run's `complete` fails (fenced), so a job can run twice (at-least-once). `onStoreError` fires. |
-| Network partition (runner alive, cannot reach DB) | Same as above. The runner sets `isCancelled` on running jobs when a heartbeat fails for longer than `lease`.                                                                                                                                               |
+| Network partition (runner alive, cannot reach DB) | Same as above. The runner sets `isCancelled` on running jobs when no heartbeat has succeeded for `lease - heartbeat / 2` (7.4). After a host suspend this can be late by up to that long.                                                                |
 | Clock skew between nodes                          | Not a factor: all lease and due-time comparisons use `store.now()` (DB clock). The in-memory store uses an injected `Clock`.                                                                                                                               |
 | Job runs longer than `lease`                      | Fine while the runner is alive: heartbeats keep extending the lease. Use `timeout` to bound it.                                                                                                                                                            |
 | Job throws                                        | Retried per `maxAttempts`/`backoff`; otherwise next scheduled fire (recurring) or `FAILED` (`Once`).                                                                                                                                                       |

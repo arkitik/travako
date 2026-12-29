@@ -18,6 +18,11 @@ public interface TravakoListener {
 
     public fun onSkipped(jobKey: String, scheduledAt: Instant) {}
 
+    /**
+     * This node can no longer be sure it owns the job. May be called twice for one run: when that is detected, and
+     * when the run is over. Must not block: it can be called on the thread that watches the leases. Do not read
+     * `ctx.isCancelled` here: a read counts as the job having seen it, which changes how the run is stored.
+     */
     public fun onLeaseLost(ctx: JobContext) {}
 
     public fun onHandlerMissing(jobKey: String, handler: String) {}

@@ -130,9 +130,45 @@ internal class MultiEngineRecoveryTest {
         assertTrue(waitFor(10) { shared.find("c", "j")?.status == JobStatus.DONE })
         a.down = false
         release.countDown()
-        assertTrue(waitFor(10) { recorder.events.contains("leaseLost:j") })
+        // Once from the lease watch while cut off, and once more when the refused result shows the run is over.
+        assertTrue(waitFor(10) { recorder.events.count { it == "leaseLost:j" } == 2 })
         assertEquals(JobStatus.DONE, shared.find("c", "j")?.status)
         assertEquals(listOf("b:1"), ranOn.toList())
+    }
+
+    private fun polling(started: CountDownLatch, sawCancel: CountDownLatch) = Job { ctx: JobContext ->
+        started.countDown()
+        if (waitFor(10) { ctx.isCancelled }) sawCancel.countDown()
+    }
+
+    @Test
+    fun aNodeCutOffForLongerThanTheLeaseCancelsItsRunningJob() {
+        val started = CountDownLatch(1)
+        val sawCancel = CountDownLatch(1)
+        val a = NodeStore(shared)
+        val nodeA = node("a", a.store, polling(started, sawCancel)).also { it.start() }
+        nodeA.schedule(once())
+        assertTrue(started.await(10, TimeUnit.SECONDS))
+        a.down = true
+        assertTrue(sawCancel.await(5, TimeUnit.SECONDS), "the job was never told to stop")
+        assertTrue(recorder.events.contains("leaseLost:j"))
+        a.down = false
+    }
+
+    @Test
+    fun aHealthyNodeNeverCancelsAJobThatOutlivesItsLease() {
+        val cancelled = CountDownLatch(1)
+        val done = CountDownLatch(1)
+        val nodeA = node("a", shared, Job { ctx: JobContext ->
+            if (waitFor(2) { ctx.isCancelled }) cancelled.countDown()
+            done.countDown()
+        })
+        nodeA.start()
+        nodeA.schedule(once())
+        assertTrue(done.await(10, TimeUnit.SECONDS))
+        assertEquals(1, cancelled.count)
+        assertTrue(waitFor(5) { shared.find("c", "j")?.status == JobStatus.DONE })
+        assertEquals(0, recorder.events.count { it == "leaseLost:j" })
     }
 
     @Test

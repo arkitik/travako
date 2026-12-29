@@ -14,6 +14,7 @@ import io.arkitik.travako.engine.loop.HeartbeatStores
 import io.arkitik.travako.engine.loop.HousekeepingLoop
 import io.arkitik.travako.engine.loop.HousekeepingSettings
 import io.arkitik.travako.engine.loop.HousekeepingStores
+import io.arkitik.travako.engine.loop.LeaseWatch
 import io.arkitik.travako.engine.loop.LoopScheduler
 import io.arkitik.travako.engine.loop.PollLoop
 import io.arkitik.travako.engine.loop.PollPorts
@@ -33,9 +34,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
 
-// One thread per loop (poll, heartbeat, housekeeping). A loop runs one tick at a time, so a tick stuck in the store
-// blocks only its own thread and cannot starve the heartbeat.
-private const val LOOP_THREADS = 3
+// One thread per loop (poll, heartbeat, lease watch, housekeeping). A loop runs one tick at a time, so a tick stuck in
+// the store blocks only its own thread and cannot starve the heartbeat or the lease watch.
+private const val LOOP_THREADS = 4
 private const val OVERDUE_LEASES = 2L
 
 /** Builds the object graph of one node from the validated settings. */
@@ -56,6 +57,9 @@ internal class EngineWiring(private val settings: EngineSettings) {
     private val completions = Completions(store, events)
     private val specWriter = SpecWriter(settings.cluster, store, store, calculator)
     private val pool = WorkerPool(workerExecutor, settings.workers) { wakeup.wake() }
+    private val heartbeatSettings =
+        HeartbeatSettings(settings.cluster, settings.runnerId, config.heartbeatInterval, config.lease)
+    private val leaseWatch = LeaseWatch({ running.current() }, events, heartbeatSettings)
 
     fun assemble(): Travako {
         val admin = JobAdmin(settings.cluster, store, specWriter)
@@ -69,7 +73,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
         declared = DeclaredJobSync(specWriter, settings.jobs, config.sync),
         loops = LoopScheduler(ExecutorTaskScheduler(schedulerExecutor)),
         poll = pollLoop(),
-        background = listOf(heartbeatLoop(), housekeepingLoop()),
+        background = listOf(heartbeatLoop(), leaseWatch, housekeepingLoop()),
         wakeup = wakeup,
         pool = pool,
         running = running,
@@ -93,7 +97,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
         val ports = PollPorts(
             handlers = { HandlerSet(registry.names(), resolver.prefixes(), resolver.excluded()) },
             capacity = pool::freeSlots,
-            sink = { claims -> claims.forEach { claim -> pool.submit { runner.run(claim) } } },
+            sink = { claims, sentAt -> claims.forEach { claim -> pool.submit { runner.run(claim, sentAt) } } },
             events = events,
         )
         val poll = PollSettings(
@@ -104,9 +108,10 @@ internal class EngineWiring(private val settings: EngineSettings) {
     }
 
     private fun heartbeatLoop(): HeartbeatLoop = HeartbeatLoop(
-        HeartbeatStores(store, store, store), store,
-        HeartbeatSettings(settings.cluster, settings.runnerId, config.heartbeatInterval, config.lease),
-        HeartbeatPorts({ running.current() }, ::runnerInfo, events, { completions.flush(storeReachable = true) }),
+        HeartbeatStores(store, store, store), store, heartbeatSettings,
+        HeartbeatPorts({ running.current() }, ::runnerInfo, events, leaseWatch::beatSent) {
+            completions.flush(storeReachable = true)
+        },
     )
 
     private fun housekeepingLoop(): HousekeepingLoop = HousekeepingLoop(
