@@ -83,7 +83,7 @@ DONE/FAILED --purge-->                  deleted
 
 1. At most one owner per job at any instant; `owner` and `leaseUntil` are set only while `RUNNING`.
 2. `version` only grows; every claim and every reclaim adds 1.
-3. `complete` applies only when `owner` and `version` still match the claim.
+3. `complete` applies only when `owner`, `version` and `createdAt` still match the claim.
 4. `nextFireAt` of a `RUNNING` job keeps the claimed run's scheduled time.
 5. `upsertJob` never changes status, owner, lease or version of a `RUNNING` job.
 6. `(cluster, key)` is unique.

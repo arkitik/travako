@@ -85,12 +85,15 @@ internal class ExposedClaimStore(
         throw StoreFailure("job '${claim.job.spec.key}' kept changing while its outcome was stored")
     }
 
+    /** `createdAt` tells a job deleted and created again under the same key from the one that was claimed. */
     private fun owns(row: JobRecord, claim: Claim): Boolean =
-        row.status == JobStatus.RUNNING && row.owner == claim.job.owner && row.version == claim.fence
+        row.status == JobStatus.RUNNING && row.owner == claim.job.owner && row.version == claim.fence &&
+            row.createdAt == claim.job.createdAt
 
     private fun write(read: JobRecord, next: JobRecord, claim: Claim): Boolean = tx.run {
         val unchanged = at(claim.job) and (jobs.owner eq claim.job.owner) and (jobs.version eq claim.fence) and
-            (jobs.pauseRequested eq flag(read.pauseRequested)) and (jobs.updatedAt eq read.updatedAt)
+            (jobs.pauseRequested eq flag(read.pauseRequested)) and (jobs.updatedAt eq read.updatedAt) and
+            (jobs.createdAt eq read.createdAt)
         jobs.update({ unchanged }) {
             it[status] = next.status.name
             it[owner] = null

@@ -1,7 +1,9 @@
 # A re-created job is marked done by the old run
 
 - **Severity:** High
-- **Status:** Ignored by the owner (2026-12-26) until seen in a real application. Reproduced by QC on the in-memory store; the Exposed store was read, not run.
+- **Status:** Fixed (2026-12-29). `complete` also requires the row's `createdAt` to be the claim's, in both stores;
+  `RecreatedJobContract` covers it. Still open: the heartbeat compares only owner and version, so it does not cancel the
+  old run while the re-created job is claimed by the same runner at the same version; its result is refused.
 
 ## What happens
 

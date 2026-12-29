@@ -21,7 +21,7 @@ Rule numbers are those of design section 6.2.
 |------|-------------------------------------------------------------|---------------------------------------------------------|-------------|
 | 1    | Atomic claim, fence equals new version                      | `ClaimStoreContract`, `ClaimRaceContract` (8 threads, 1,000 jobs) | FR-004, FR-018 |
 | 2    | Claimable = waiting, due, handler filter, not excluded      | `ClaimStoreContract` (exact, prefix, exclude cases)     | FR-006      |
-| 3    | Fencing: stale `complete` changes nothing, returns `false`  | `ClaimStoreContract`                                    | FR-009      |
+| 3    | Fencing: stale `complete`, also of a deleted and re-created job, changes nothing, returns `false` | `ClaimStoreContract`, `RecreatedJobContract` | FR-009      |
 | 4    | Scheduled time preserved while running and across retries   | `ClaimStoreContract`, `CompleteContract`                | FR-008      |
 | 5    | No overlap                                                  | `ClaimStoreContract`                                    | FR-004      |
 | 6    | `nextWakeAt` never later than the true earliest             | `ClaimStoreContract`                                    | SC-005      |

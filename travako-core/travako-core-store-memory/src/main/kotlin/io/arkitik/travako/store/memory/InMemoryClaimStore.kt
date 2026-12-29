@@ -28,8 +28,10 @@ internal class InMemoryClaimStore(private val state: InMemoryState) : ClaimStore
         true
     }
 
+    /** `createdAt` tells a job deleted and created again under the same key from the one that was claimed. */
     private fun ownsClaim(job: JobRecord, claim: Claim): Boolean =
-        job.status == JobStatus.RUNNING && job.owner == claim.job.owner && job.version == claim.fence
+        job.status == JobStatus.RUNNING && job.owner == claim.job.owner && job.version == claim.fence &&
+            job.createdAt == claim.job.createdAt
 
     private fun claimable(job: JobRecord, request: ClaimRequest): Boolean =
         job.cluster == request.cluster && job.status == JobStatus.WAITING && job.nextFireAt != null &&

@@ -730,8 +730,8 @@ A store must guarantee, and the TCK verifies:
 2. **Claimable means:** `status=WAITING AND next_fire_at <= now AND (handler IN request.handlers OR handler starts with
    any of request.handlerPrefixes) AND handler NOT IN request.excludeHandlers`. Expired leases are not claimable until
    `reclaimExpired` returns them to WAITING.
-3. **Fencing.** `complete(claim, ...)` applies only if the row still has `owner=claim.runnerId` and
-   `version=claim.fence`. Otherwise it changes nothing and returns `false` (the lease was lost).
+3. **Fencing.** `complete(claim, ...)` applies only if the row still has `owner=claim.runnerId`,
+   `version=claim.fence` and the claim's `createdAt` (a job created again under the same key is another job). Otherwise it changes nothing and returns `false` (the lease was lost).
 4. **Scheduled time is preserved while RUNNING.** `next_fire_at` keeps the fire time of the claimed run, so a reclaimed
    job is immediately due again.
 5. **No overlap.** A RUNNING job is never returned by `claimDue`.
