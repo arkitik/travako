@@ -89,7 +89,7 @@
                         <manifest>
                             <addClasspath>true</addClasspath>
                             <classpathPrefix>lib/</classpathPrefix>
-                            <mainClass>io.arkitik.travako.sample.plain.ExposedMainKt</mainClass>
+                            <mainClass>io.arkitik.travako.sample.plain.exposed.ExposedMainKt</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
