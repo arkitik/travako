@@ -61,7 +61,9 @@ SELECT runner_id, host, runner_state, started_at, last_heartbeat
 
 1. Find the start line of a node: is it in the right cluster, and is the handler listed?
 2. No row: the job was never declared (check `sync`), was cancelled or purged, or you are looking at another cluster
-   or table prefix.
+   or table prefix. A finished one-time job is remembered only while a
+   node declares it, or for `retain-done`. If it ran again, check that every node declares it (`scheduleIfAbsent` at
+   startup is not a declaration).
 3. `PAUSED`: resume it. `DONE` or `FAILED`: read `last_error`.
 4. `WAITING` with `next_fire_at` in the future: not due yet; after a failure this is the retry delay.
 5. `WAITING` and overdue: look for store failures, `No handler`, or a damaged row. All workers may be busy.

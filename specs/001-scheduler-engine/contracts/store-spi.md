@@ -8,7 +8,7 @@ Package `io.arkitik.travako.store`. Depends on `travako-protocol` only. Signatur
 |--------------------|----------------------------------------------------------------------|---------------------------------|
 | `StoreClock`       | `now()`                                                              | every engine class that needs time |
 | `RunnerStore`      | `registerRunner`, `heartbeat`, `deregisterRunner`                    | `HeartbeatLoop`, runtime start and close |
-| `MaintenanceStore` | `reclaimExpired`, `purge`                                            | `HeartbeatLoop`, `HousekeepingLoop` |
+| `MaintenanceStore` | `reclaimExpired`, `purge` (keeps the job keys it is given)           | `HeartbeatLoop`, `HousekeepingLoop` |
 | `JobStore`         | `upsertJob`, `deleteJob`, `find`, `list`, `setPaused`, `triggerNow`  | `JobAdmin` (facade)             |
 | `ClaimStore`       | `claimDue`, `complete`                                               | `PollLoop`, `JobRunner`         |
 | `TravakoStore`     | composite of the five, no methods of its own                         | `EngineBuilder`                 |

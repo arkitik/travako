@@ -66,4 +66,18 @@ abstract class MaintenanceStoreContract : StoreContract() {
         assertNull(store.find(CLUSTER, "done"))
         assertEquals(JobStatus.WAITING, store.row("live").status)
     }
+
+    @Test
+    fun `purge keeps the finished jobs it is told to keep`() {
+        listOf("kept", "gone").forEach {
+            store.add(it, clock.instant())
+            store.complete(claimed().single(), Outcome.Succeeded(null))
+        }
+        clock.advance(Duration.ofHours(1))
+        val cutoff = clock.instant().minusSeconds(60)
+        val keep = (1..1500).map { "other-$it" }.toSet() + "kept"
+        assertEquals(1, store.purge(CLUSTER, cutoff, cutoff, keep).jobsPurged)
+        assertEquals(JobStatus.DONE, store.row("kept").status)
+        assertNull(store.find(CLUSTER, "gone"))
+    }
 }

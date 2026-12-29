@@ -15,9 +15,15 @@ internal class InMemoryMaintenanceStore(private val state: InMemoryState) : Main
         expired.size
     }
 
-    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult = state.atomically {
+    override fun purge(
+        cluster: String,
+        doneBefore: Instant,
+        runnersBefore: Instant,
+        keepJobs: Set<String>,
+    ): PurgeResult = state.atomically {
         val jobs = state.jobs.values.filter {
-            it.cluster == cluster && it.status in FINISHED && it.updatedAt.isBefore(doneBefore)
+            it.cluster == cluster && it.status in FINISHED && it.updatedAt.isBefore(doneBefore) &&
+                it.spec.key !in keepJobs
         }
         val runners = state.runners.values.filter {
             it.info.cluster == cluster && !it.up && it.lastHeartbeat.isBefore(runnersBefore)

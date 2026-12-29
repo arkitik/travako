@@ -52,8 +52,12 @@ internal class HousekeepingLoopTest {
         val failing = object : MaintenanceStore {
             override fun reclaimExpired(cluster: String): Int = error("down")
 
-            override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult =
-                error("down")
+            override fun purge(
+                cluster: String,
+                doneBefore: Instant,
+                runnersBefore: Instant,
+                keepJobs: Set<String>,
+            ): PurgeResult = error("down")
         }
         loop(failing).tick()
         assertEquals(listOf("storeError:purge"), recorder.events)

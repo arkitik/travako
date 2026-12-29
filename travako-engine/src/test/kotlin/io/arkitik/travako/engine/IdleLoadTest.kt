@@ -46,8 +46,8 @@ private class CountingStore(private val inner: TravakoStore) : TravakoStore by i
 
     override fun reclaimExpired(cluster: String): Int = inner.reclaimExpired(cluster).also { count("reclaim") }
 
-    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant) =
-        inner.purge(cluster, doneBefore, runnersBefore).also { count("purge") }
+    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant, keepJobs: Set<String>) =
+        inner.purge(cluster, doneBefore, runnersBefore, keepJobs).also { count("purge") }
 }
 
 /** SC-005: an idle node with default settings makes at most 25 store requests a minute (about 24). */

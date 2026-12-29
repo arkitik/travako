@@ -673,7 +673,7 @@ interface RunnerStore {
 
 interface MaintenanceStore {                 // recovery and cleanup
     fun reclaimExpired(cluster: String): Int // RUNNING jobs whose lease expired go back to WAITING
-    fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult
+    fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant, keepJobs: Set<String> = emptySet()): PurgeResult
 }
 
 interface JobStore {                         // job management, used by the facade
@@ -1193,6 +1193,13 @@ Prefix: `arkitik.travako`. Every key except `cluster` has a default.
 | `store.exposed.datasource.*`   | reuse the application's `DataSource`       | Optional dedicated pool, bound through Spring's own `DataSourceProperties`; the store owns and closes it |
 | `store.exposed.data-source-bean` | none                                     | Name of the `DataSource` bean to use when the application has several (spec 003) |
 | `metrics.enabled`              | `true` when Micrometer is on the classpath |                                                                            |
+
+A finished job is remembered only while the purging node declares it, or for `retain-done`: a purged row is created
+again by the next start that declares it, and runs again. So:
+
+- nodes of one cluster should declare the same jobs; a node without the declaration purges the row;
+- a declaration that is removed and restored later finds its old row purged, and the job runs again;
+- `scheduleIfAbsent` or `schedule` at startup is not a declaration. Declare a one-time job that must never run twice.
 
 Removed v3 keys: `runner.duplication-detection` (duplicate ids are now rejected at start with a clear error unless the
 same host restarts), `leader.*`, `runner.jobs-event`, `misfiring.*`, `cleanup.*` (replaced by per-job `Misfire` and

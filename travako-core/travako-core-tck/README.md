@@ -57,6 +57,7 @@ The race repeats with `-Dtravako.race.rounds=100` (the default is 3 rounds).
 
 ## Release notes
 
+- `MaintenanceStore.purge` takes the job keys it must not delete. Third-party stores must handle it.
 - `Outcome` has a new value, `Interrupted`, for a run that was cut short and must run again, and `lastFireAt` now also
   records a started fire that was interrupted, reclaimed or released with its runner, so the misfire policy does not
   skip it (`InterruptedContract`). Third-party stores must handle both.

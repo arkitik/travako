@@ -5,9 +5,12 @@ import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Outcome
+import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** What a restart does to jobs that are already in the store (design 8, code-declared jobs). */
 internal class DeclaredJobSyncTest {
@@ -78,5 +81,27 @@ internal class DeclaredJobSyncTest {
         sync(daily)
         sync(daily.copy(handler = "other"), mode = SyncMode.CREATE_ONLY)
         assertEquals("h", kit.store.find(CLUSTER, "daily")?.spec?.handler)
+    }
+
+    @Test
+    fun `a running node never purges its declared once jobs`() {
+        val store = InMemoryStore()
+        val declared = JobSpec("declared", "h", Schedule.once(Instant.now()))
+        val node = TravakoEngine.builder().cluster(CLUSTER).store(store).job(declared).handler("h") { }
+            .config {
+                pollMinInterval = Duration.ofMillis(10)
+                pollMaxInterval = Duration.ofMillis(20)
+                housekeepingInterval = Duration.ofMillis(20)
+                retainDone = Duration.ZERO
+            }
+            .build()
+        node.use {
+            it.start()
+            it.schedule(JobSpec("dynamic", "h", Schedule.once(Instant.now())))
+            val end = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+            while (it.get("dynamic") != null && System.nanoTime() < end) Thread.sleep(10)
+            assertNull(it.get("dynamic"), "the purge did not run")
+            assertEquals(JobStatus.DONE, it.get("declared")?.status)
+        }
     }
 }

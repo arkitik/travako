@@ -8,8 +8,12 @@ import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import java.time.Instant
+
+/** Oracle takes at most 1,000 values in one IN list. */
+private const val IN_LIST_LIMIT = 1000
 
 /** The [MaintenanceStore] role: reclaim expired leases, purge old rows. Each statement is idempotent. */
 internal class ExposedMaintenanceStore(
@@ -26,13 +30,19 @@ internal class ExposedMaintenanceStore(
         )
     }
 
-    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult = tx.run {
+    override fun purge(
+        cluster: String,
+        doneBefore: Instant,
+        runnersBefore: Instant,
+        keepJobs: Set<String>,
+    ): PurgeResult = tx.run {
         val jobs = tables.jobs
         val runners = tables.runners
         val finished = listOf(JobStatus.DONE.name, JobStatus.FAILED.name)
         PurgeResult(
             jobs.deleteWhere {
-                (this.cluster eq cluster) and (status inList finished) and (updatedAt less doneBefore)
+                val old = (this.cluster eq cluster) and (status inList finished) and (updatedAt less doneBefore)
+                keepJobs.chunked(IN_LIST_LIMIT).fold(old) { where, keys -> where and (jobKey notInList keys) }
             },
             runners.deleteWhere {
                 (this.cluster eq cluster) and (state eq DOWN) and (lastHeartbeat less runnersBefore)

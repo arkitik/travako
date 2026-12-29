@@ -28,9 +28,10 @@ private class HangingStore(private val inner: TravakoStore, private val release:
         return inner.claimDue(request)
     }
 
-    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult {
+    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant, keepJobs: Set<String>):
+        PurgeResult {
         release.await()
-        return inner.purge(cluster, doneBefore, runnersBefore)
+        return inner.purge(cluster, doneBefore, runnersBefore, keepJobs)
     }
 
     override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant) =
@@ -52,9 +53,10 @@ private class AllHangingStore(private val inner: TravakoStore, private val relea
         return inner.claimDue(request)
     }
 
-    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant): PurgeResult {
+    override fun purge(cluster: String, doneBefore: Instant, runnersBefore: Instant, keepJobs: Set<String>):
+        PurgeResult {
         block()
-        return inner.purge(cluster, doneBefore, runnersBefore)
+        return inner.purge(cluster, doneBefore, runnersBefore, keepJobs)
     }
 
     override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult {

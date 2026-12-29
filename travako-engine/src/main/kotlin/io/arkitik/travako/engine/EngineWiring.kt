@@ -119,6 +119,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
         HousekeepingSettings(
             settings.cluster, config.housekeepingInterval, config.retainDone, config.retainRunners,
             config.lease.multipliedBy(OVERDUE_LEASES),
+            settings.jobs.map { it.key }.toSet(),
         ),
         events,
     )

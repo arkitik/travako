@@ -20,6 +20,8 @@ internal data class HousekeepingSettings(
     val retainDone: Duration,
     val retainRunners: Duration,
     val overdueAfter: Duration,
+    /** Declared jobs: a purged row would be created again at the next start, and a finished job would run again. */
+    val keepJobs: Set<String> = emptySet(),
 )
 
 /**
@@ -40,7 +42,7 @@ internal class HousekeepingLoop(
         attempt("purge") {
             val now = clock.now()
             val purged = stores.maintenance.purge(
-                settings.cluster, now.minus(settings.retainDone), now.minus(settings.retainRunners),
+                settings.cluster, now.minus(settings.retainDone), now.minus(settings.retainRunners), settings.keepJobs,
             )
             if (purged.jobsPurged + purged.runnersPurged > 0) log.info("Purged {}", purged)
         }
