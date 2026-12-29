@@ -56,7 +56,7 @@ lifecycle stop. On start the engine runs before the web server accepts traffic.
 - A context that is stopped and started again (`stop()` then `start()`, CRaC) starts a new engine over the same store: jobs are kept, job beans are registered again; handlers you registered by hand on the facade are not. This is for the engine the starter creates. If you define your own `Travako` bean, its engine is closed for good when the context stops: the start after that does not fail the context but logs a WARN and runs no jobs, so restart the application instead.
 - Metrics published: `travako.jobs.executions`, `.skipped`, `.misfires`, `.lease.lost`, `.handler.missing`,
   `travako.store.errors`, `travako.workers.active`, `travako.jobs.orphaned`. Misfires and the active-workers gauge are
-  approximations derived from listener events.
+  approximations derived from listener events. Meters are tagged by handler and outcome, never by job key.
 - Accepted limits: `travako.poll.claimed` and `travako.workers.queue` are not published.
 - `store.exposed.schema-mode: create` is safe when several nodes start at once (the store serializes creation with a
   database lock; see design 6.4). On Oracle this needs `EXECUTE ON SYS.DBMS_LOCK` for the database user; without it the

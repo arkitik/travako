@@ -73,13 +73,16 @@ The application may add any number of `TravakoListener` beans; the engine receiv
 
 | Name                          | Type    | Tags                        | Source                                                      |
 |-------------------------------|---------|-----------------------------|-------------------------------------------------------------|
-| `travako.jobs.executions`     | timer   | `job`, `handler`, `outcome` | `onSucceeded` (`success`), `onFailed` (`retry` or `failure`) |
-| `travako.jobs.skipped`        | counter | `job`                       | `onSkipped`                                                 |
+| `travako.jobs.executions`     | timer   | `handler`, `outcome`        | `onSucceeded` (`success`), `onFailed` (`retry` or `failure`) |
+| `travako.jobs.skipped`        | counter | none                        | `onSkipped`                                                 |
 | `travako.jobs.misfires`       | counter | none                        | `onClaimed` later than `misfire-threshold`                  |
 | `travako.jobs.lease.lost`     | counter | none                        | `onLeaseLost`                                               |
 | `travako.jobs.handler.missing`| counter | none                        | `onHandlerMissing`                                          |
 | `travako.store.errors`        | counter | `operation`                 | `onStoreError`                                              |
 | `travako.workers.active`      | gauge   | none                        | started minus finished runs                                 |
 | `travako.jobs.orphaned`       | gauge   | none                        | WAITING jobs with no handler on this node (cached 30 s)     |
+
+No meter is tagged with the job key: keys are unbounded. For per-job numbers on a small, fixed set of keys, register
+your own `TravakoListener` bean.
 
 `travako.poll.claimed` and `travako.workers.queue` of design 11 are not published (research R9); `travako.workers.active` is derived and approximate.

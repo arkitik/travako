@@ -1219,13 +1219,15 @@ interface TravakoListener {
 All listeners are called through one class, `event.ListenerDispatcher`. An exception (`Exception`) from a listener is
 caught and logged and the next listener is still called; it never affects scheduling.
 
-**Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `job`, `handler`, `outcome` =
+**Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `handler`, `outcome` =
 `success`/`retry`/`failure`), `travako.jobs.skipped` (counter), `travako.jobs.misfires` (counter, approximate: lateness
 is measured with the node clock), `travako.jobs.lease.lost` (counter, includes runs cancelled during a full outage), `travako.jobs.handler.missing` (counter),
 `travako.workers.active` (gauge, derived from the listener events, so approximate), `travako.store.errors` (counter; tag
 `operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler, refreshed at most every 30 s).
 `travako.workers.queue` and `travako.poll.claimed` are not published: the listener SPI has no event for them (an engine
 hook would be needed).
+
+No meter is tagged with the job key: keys are unbounded, and a registry never releases a meter.
 
 **Logging**: SLF4J. `ListenerDispatcher` logs every failed run and store error at WARN with its cause, a misfire skip at
 INFO, and a claim and a success at DEBUG, with or without listeners. The node logs what it will run when it starts and

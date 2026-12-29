@@ -42,7 +42,7 @@ internal class TravakoMetricsTest {
     }
 
     private fun timer(outcome: String) =
-        registry.find("travako.jobs.executions").tags("job", "a", "handler", "h", "outcome", outcome).timer()
+        registry.find("travako.jobs.executions").tags("handler", "h", "outcome", outcome).timer()
 
     @Test
     fun `a success is a timed execution with the outcome success and the active gauge goes up and back`() {
@@ -82,13 +82,27 @@ internal class TravakoMetricsTest {
     }
 
     @Test
+    fun `job keys add no meters`() {
+        val metrics = metrics()
+        repeat(3) { n ->
+            val ctx = FakeContext(jobKey = "order-$n", fence = n.toLong())
+            metrics.onStarted(ctx)
+            metrics.onSucceeded(ctx, Duration.ofSeconds(1))
+            metrics.onSkipped("order-$n", clock.instant())
+        }
+        assertEquals(1, registry.find("travako.jobs.executions").timers().size)
+        assertEquals(1, registry.find("travako.jobs.skipped").counters().size)
+        assertTrue(registry.meters.none { it.id.getTag("job") != null })
+    }
+
+    @Test
     fun `skipped, lease lost, missing handler and store error each have their counter`() {
         val metrics = metrics()
         metrics.onSkipped("a", clock.instant())
         metrics.onLeaseLost(FakeContext())
         metrics.onHandlerMissing("a", "h")
         metrics.onStoreError("claimDue", IllegalStateException("x"))
-        assertEquals(1.0, registry.get("travako.jobs.skipped").tag("job", "a").counter().count())
+        assertEquals(1.0, registry.get("travako.jobs.skipped").counter().count())
         assertEquals(1.0, registry.get("travako.jobs.lease.lost").counter().count())
         assertEquals(1.0, registry.get("travako.jobs.handler.missing").counter().count())
         assertEquals(1.0, registry.get("travako.store.errors").tag("operation", "claimDue").counter().count())

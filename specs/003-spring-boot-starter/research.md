@@ -99,7 +99,7 @@ confirmation and can change without changing the rest.
 
 - **Decision**: `TravakoMetrics` is a `TravakoListener` bean (the engine receives every `TravakoListener` bean) that
   binds to the application's `MeterRegistry` in `afterSingletonsInstantiated` (independent of auto-configuration order).
-  From listener events alone: `travako.jobs.executions` (timer; `job`, `handler`, `outcome` = `success`, `failure`,
+  From listener events alone: `travako.jobs.executions` (timer; `handler`, `outcome` = `success`, `failure`,
   `retry`; the start time is kept from `onStarted`), `travako.jobs.skipped` (counter, from `onSkipped`),
   `travako.jobs.misfires` (counter: a claim whose scheduled time is older than `misfire-threshold`),
   `travako.jobs.lease.lost`, `travako.store.errors` (tag `operation`), `travako.jobs.handler.missing`,

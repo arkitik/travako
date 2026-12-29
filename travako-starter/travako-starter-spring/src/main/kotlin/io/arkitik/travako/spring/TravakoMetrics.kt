@@ -14,7 +14,8 @@ import java.time.Instant
  * The Micrometer metrics (contracts/starter-api.md), built from the engine's listener events alone: the starter holds
  * no scheduling logic. It binds to the application's `MeterRegistry` once all singletons exist, so the order of
  * auto-configuration does not matter; with no registry it does nothing. `travako.jobs.misfires` counts first tries that
- * start later than `misfire-threshold` after their fire time, by this node's clock.
+ * start later than `misfire-threshold` after their fire time, by this node's clock. No meter is tagged with the job
+ * key: keys are unbounded, and every tag value is a new meter that the registry never releases.
  */
 internal class TravakoMetrics(
     private val registry: ObjectProvider<MeterRegistry>,
@@ -45,7 +46,7 @@ internal class TravakoMetrics(
     }
 
     override fun onSkipped(jobKey: String, scheduledAt: Instant) {
-        meters?.counter("travako.jobs.skipped", "job", jobKey)?.increment()
+        meters?.counter("travako.jobs.skipped")?.increment()
     }
 
     // The heartbeat reports a lost lease at every beat while the run goes on, and the worker reports it once more when
@@ -66,7 +67,7 @@ internal class TravakoMetrics(
 
     private fun finish(ctx: JobContext, outcome: String, took: Duration) {
         runs.end(ctx)
-        meters?.timer("travako.jobs.executions", "job", ctx.jobKey, "handler", ctx.handler, "outcome", outcome)
+        meters?.timer("travako.jobs.executions", "handler", ctx.handler, "outcome", outcome)
             ?.record(took)
     }
 }
