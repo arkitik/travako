@@ -21,6 +21,11 @@ public interface JobContext {
     /** `<cluster>/<jobKey>/<scheduledAt>`, stable across retries and reclaims. */
     public val idempotencyKey: String
 
-    /** True after shutdown or timeout; stop at the next safe point. */
+    /**
+     * True once the engine wants this run to stop: shutdown, timeout, or a lease that is lost or can no longer be
+     * renewed. Stop at the next safe point. After shutdown or a lost lease, a run that saw `true` is handed back and
+     * runs again; a run that returns or throws without having seen it counts as succeeded or failed. Shutdown always
+     * hands the run back. A timeout counts as a failure. A lost lease does not interrupt the thread.
+     */
     public val isCancelled: Boolean
 }

@@ -12,6 +12,12 @@ internal class RunContext(private val claim: Claim, override val runnerId: Strin
     private val expired = AtomicBoolean(false)
 
     @Volatile
+    private var sawCancel = false
+
+    @Volatile
+    private var stopping = false
+
+    @Volatile
     private var thread: Thread? = null
 
     override val jobKey: String get() = claim.job.spec.key
@@ -29,9 +35,22 @@ internal class RunContext(private val claim: Claim, override val runnerId: Strin
     override val attempt: Int get() = claim.job.attempt + 1
     override val fence: Long get() = claim.fence
     override val idempotencyKey: String get() = "${claim.job.cluster}/$jobKey/${claim.scheduledAt}"
-    override val isCancelled: Boolean get() = cancelled.get()
+    /** Reading true is remembered: the job may have stopped early because of it (see [wasCutShort]). */
+    override val isCancelled: Boolean get() = cancelled.get().also { if (it) sawCancel = true }
 
     override fun cancel() = cancelled.set(true)
+
+    /** Shutdown: the node is going away, so however the job returns, its work is not known to be complete. */
+    fun shutDown() {
+        stopping = true
+        cancel()
+    }
+
+    /**
+     * True when the run was stopped by shutdown or saw that it was cancelled, so it must run again. A timeout is a
+     * failure, not a hand back; a job that never saw a lost lease ran to its end.
+     */
+    fun wasCutShort(): Boolean = !expired.get() && (stopping || sawCancel)
 
     fun timedOut() = expired.set(true)
 

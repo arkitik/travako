@@ -53,22 +53,26 @@ internal class JobRunner(
             complete(claim, skipped)
             return
         }
-        val result = executor.run(job, claim)
+        finish(claim, executor.run(job, claim))
+    }
+
+    private fun finish(claim: Claim, result: RunResult) {
         val outcome = outcomeOf(claim, result)
-        if (outcome !is Outcome.Released) executor.report(result, outcome is Outcome.Failed && outcome.retry)
-        if (!complete(claim, outcome)) executor.leaseLost(result)
+        val interrupted = outcome is Outcome.Interrupted
+        if (!interrupted) executor.report(result, outcome is Outcome.Failed && outcome.retry)
+        if (!complete(claim, outcome)) {
+            executor.leaseLost(result)
+        } else if (interrupted) {
+            executor.handedBack(result)
+        }
     }
 
     /**
-     * A run cut short by shutdown is handed back (Released) so another node runs it, not counted as a failure.
-     * A run cut short by its own timeout (`JobSpec.timeout`) is a failure and goes through retry like any other.
+     * A run cut short by shutdown or a lost lease is handed back (Interrupted) so that it runs again, not counted as a
+     * failure or a success. A run cut short by its own timeout (`JobSpec.timeout`) goes through retry like any other.
      */
     private fun outcomeOf(claim: Claim, result: RunResult): Outcome =
-        if (result.error != null && result.ctx.isCancelled && !result.ctx.isTimedOut) {
-            Outcome.Released
-        } else {
-            outcomes.of(claim, result.error)
-        }
+        if (result.ctx.wasCutShort()) Outcome.Interrupted else outcomes.of(claim, result.error)
 
     private fun complete(claim: Claim, outcome: Outcome): Boolean = completions.complete(claim, outcome)
 }

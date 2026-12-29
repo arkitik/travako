@@ -1,6 +1,7 @@
 package io.arkitik.travako.engine.run
 
 import io.arkitik.travako.Job
+import io.arkitik.travako.JobContext
 import io.arkitik.travako.JobSpec
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
@@ -131,5 +132,56 @@ internal class JobRunnerRecoveryTest {
         runner().run(kit.store.claimDue(REQUEST).claims.single())
         assertTrue(ran)
         assertFalse(recorder.events.contains("skipped:job"))
+    }
+
+    /** Runs a claim on its own thread, shuts the runs down once the job has started, and waits for the end. */
+    private fun shutDownWhileRunning(spec: JobSpec, job: (JobContext) -> Unit) {
+        val started = CountDownLatch(1)
+        registry.register("h", Job {
+            started.countDown()
+            job(it)
+        })
+        val claim = kit.claim(spec)
+        val worker = Thread { runner().run(claim) }.also { it.start() }
+        assertTrue(started.await(10, TimeUnit.SECONDS))
+        running.cancelAll()
+        worker.join(10_000)
+    }
+
+    private fun assertHandedBack() {
+        assertEquals(JobStatus.WAITING, row().status)
+        assertEquals(row().lastFireAt, row().nextFireAt)
+        assertEquals(0, row().attempt)
+        assertEquals(listOf("claimed:job", "started:job"), recorder.events.toList())
+    }
+
+    @Test
+    fun `a once job that returns after seeing the shutdown cancel is handed back, not done`() {
+        shutDownWhileRunning(once()) { while (!it.isCancelled) Thread.onSpinWait() }
+        assertHandedBack()
+    }
+
+    @Test
+    fun `a job that swallows the shutdown interrupt and returns is handed back`() {
+        shutDownWhileRunning(once()) {
+            try {
+                Thread.sleep(10_000)
+            } catch (_: InterruptedException) {
+                // swallowed on purpose: this is the job under test
+            }
+        }
+        assertHandedBack()
+    }
+
+    @Test
+    fun `an interrupted skip job runs when it is claimed again long after its fire time`() {
+        shutDownWhileRunning(once(JobSpec.Misfire.Skip)) { while (!it.isCancelled) Thread.onSpinWait() }
+        var ran = false
+        kit.clock.advance(Duration.ofMinutes(5))
+        val claim = kit.store.claimDue(REQUEST).claims.single()
+        registry.register("h", Job { ran = true })
+        runner().run(claim)
+        assertTrue(ran)
+        assertEquals(JobStatus.DONE, row().status)
     }
 }

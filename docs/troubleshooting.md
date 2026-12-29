@@ -26,6 +26,7 @@ All loggers are under `io.arkitik.travako`. Set it to `DEBUG` to see every claim
 | WARN | `Job X (handler Y) was due at` | Overdue and unclaimed: no node has the handler, or all workers are busy |
 | WARN | `Lease of job X was lost` | Another node may now run the job; this run was asked to cancel |
 | WARN | `Job X was removed or its lease lost` | The result of this run was dropped |
+| INFO | `Job X was cut short` | Shutdown or a lost lease stopped the run; it will run again |
 | WARN | `The store refused the outcome of job X` | The run ended but its result cannot be saved yet |
 | WARN | `N jobs still running after` | Shutdown timeout passed; the runs were cancelled |
 | ERROR | `Skipping the damaged job row` | The row cannot be read and is left alone for a while |
@@ -70,8 +71,9 @@ SELECT runner_id, host, runner_state, started_at, last_heartbeat
    cannot reach the database for longer than the lease loses its jobs to other nodes while it may still be running
    them. It learns this only when it reaches the database again.
 2. Compare `travako.runner` and `travako.fence` in the log lines of both runs.
-3. Two processes on one host with the same `runner-id`: the second releases the jobs of the first.
-4. The same key in two clusters is two jobs.
+3. `Job X was cut short`: the first run was stopped by shutdown or a lost lease and handed back.
+4. Two processes on one host with the same `runner-id`: the second releases the jobs of the first.
+5. The same key in two clusters is two jobs.
 
 Delivery is at least once. A job whose effect must happen once should use `ctx.idempotencyKey`.
 

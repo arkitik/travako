@@ -971,6 +971,9 @@ removed during run".
 - When a heartbeat reports that a lease could not be extended (`leasesExtended` lower than the running count), the
   engine sets `isCancelled` on the affected contexts, fires `onLeaseLost`, and discards the result when `complete`
   returns `false`.
+- **Cut short.** A run stopped by shutdown, or one that read `isCancelled` as true (timeouts aside), completes with
+  `Interrupted` and runs again. A run that never read the flag after a lost lease counts as succeeded or failed; the
+  fence refuses the result if another node has taken the job.
 
 ### 7.5 Crash, recovery and shutdown
 
@@ -997,6 +1000,7 @@ heartbeat traffic.
 1. Stop the poller (no new claims).
 2. Wait up to `shutdown-timeout` (30s) for running jobs, while heartbeats continue.
 3. Set `isCancelled` on jobs still running and interrupt their threads; wait briefly.
+   A run cancelled this way is handed back (`Interrupted`) however it ends.
 4. One `deregisterRunner` call marks the runner DOWN and releases any job it still owns back to WAITING (they re-run on
    another node immediately).
 5. Stop the scheduler threads and the worker pool.
@@ -1069,7 +1073,7 @@ its node down runs again after every reclaim, as a `FireNow` job does.
 
 This replaces the separate v3 misfiring engine.
 
-**Retries.** A run fails when the handler throws, times out, or its context is cancelled with an exception. If
+**Retries.** A run fails when the handler throws or times out (a run cut short is handed back instead, 7.4). If
 `attempt < maxAttempts`, the job returns to WAITING with `next_fire_at = now + backoff * attempt` and `attempt + 1`.
 When retries are exhausted: a recurring job moves to its next scheduled fire (attempt reset, failure reported through
 the listener and kept in `last_error`); a `Once` job becomes `FAILED`.

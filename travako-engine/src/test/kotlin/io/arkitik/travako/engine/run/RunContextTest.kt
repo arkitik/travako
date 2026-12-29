@@ -35,4 +35,16 @@ internal class RunContextTest {
         ctx.cancel()
         assertTrue(ctx.isCancelled)
     }
+
+    private fun fresh() = RunContext(claim, "r1")
+
+    @Test
+    fun `a run is cut short by shutdown or by a cancel the job saw, never by a timeout`() {
+        assertFalse(fresh().wasCutShort())
+        assertFalse(fresh().apply { cancel() }.wasCutShort())
+        assertTrue(fresh().apply { cancel(); isCancelled }.wasCutShort())
+        assertTrue(fresh().apply { shutDown() }.wasCutShort())
+        assertFalse(fresh().apply { timedOut(); shutDown() }.wasCutShort())
+        assertFalse(fresh().apply { isCancelled }.wasCutShort())
+    }
 }

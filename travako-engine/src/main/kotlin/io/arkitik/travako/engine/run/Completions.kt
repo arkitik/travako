@@ -18,13 +18,13 @@ private const val LOG_EVERY = 20
  * database blip neither loses a result nor leaves a job running for good. The fence rejects an outcome whose lease was
  * lost in the meantime.
  *
- * An outage never changes or drops an outcome: a Succeeded, Skipped or Released outcome is kept and retried for as
- * long as it takes (the log is throttled, every refusal is reported with `onStoreError`). Only a Failed outcome can be
- * poison, for example an error text longer than the column. A refusal counts towards that only in a beat where the
- * store answered the heartbeat (`storeReachable`); after [COMPLETE_ATTEMPTS] such refusals the error text is cut
- * short and tried again, keeping the retry and next-fire of the outcome. A refused entry does not hold back the ones
- * behind it while the store is reachable. Nothing is ever dropped because of a refusal: a dropped outcome would leave
- * the row RUNNING with a lease this node keeps extending.
+ * An outage never changes or drops an outcome: a Succeeded, Skipped, Released or Interrupted outcome is kept and
+ * retried for as long as it takes (the log is throttled, every refusal is reported with `onStoreError`). Only a Failed
+ * outcome can be poison, for example an error text longer than the column. A refusal counts towards that only in a beat
+ * where the store answered the heartbeat (`storeReachable`); after [COMPLETE_ATTEMPTS] such refusals the error text is
+ * cut short and tried again, keeping the retry and next-fire of the outcome. A refused entry does not hold back the
+ * ones behind it while the store is reachable. Nothing is ever dropped because of a refusal: a dropped outcome would
+ * leave the row RUNNING with a lease this node keeps extending.
  */
 internal class Completions(private val claims: ClaimStore, private val events: ListenerDispatcher) {
     private val log = LoggerFactory.getLogger(Completions::class.java)

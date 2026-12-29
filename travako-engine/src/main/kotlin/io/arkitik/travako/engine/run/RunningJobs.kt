@@ -19,7 +19,7 @@ internal class RunningJobs {
 
     /** Shutdown: tells every run to stop and interrupts its thread. */
     fun cancelAll() = runs.forEach {
-        it.cancel()
+        it.shutDown()
         it.interrupt()
     }
 

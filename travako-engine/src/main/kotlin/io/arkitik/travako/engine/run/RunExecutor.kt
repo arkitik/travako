@@ -95,8 +95,12 @@ internal class RunExecutor(
 
     fun leaseLost(result: RunResult) {
         result.ctx.cancel()
-        log.warn("Job {} was removed or its lease lost during the run; result dropped", result.ctx.jobKey)
+        log.warn("Job {} was removed or its lease lost during the run; result not recorded", result.ctx.jobKey)
         events.onLeaseLost(result.ctx)
+    }
+
+    fun handedBack(result: RunResult) {
+        log.info("Job {} was cut short; handing it back to run again", result.ctx.jobKey)
     }
 
     fun storeError(operation: String, error: Throwable) {
