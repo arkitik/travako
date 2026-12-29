@@ -1,5 +1,6 @@
 package io.arkitik.travako.engine.loop
 
+import io.arkitik.travako.engine.captureLogs
 import io.arkitik.travako.store.tck.MutableClock
 import java.time.Duration
 import kotlin.test.Test
@@ -80,15 +81,8 @@ internal class LoopSchedulerTest {
         val handle = scheduler.start(
             Loop { if (calls++ == 0) throw NotImplementedError("bug") else Duration.ofSeconds(10) },
         )
-        val captured = java.io.ByteArrayOutputStream()
-        val err = System.err
-        System.setErr(java.io.PrintStream(captured, true))
-        try {
-            assertFailsWith<NotImplementedError> { manual.advance(Duration.ZERO) }
-        } finally {
-            System.setErr(err)
-        }
-        assertTrue(captured.toString().contains("Loop tick failed with an error"))
+        val logged = captureLogs { assertFailsWith<NotImplementedError> { manual.advance(Duration.ZERO) } }
+        assertTrue(logged.any { it.formattedMessage.contains("Loop tick failed with an error") })
         handle.wake()
         manual.advance(Duration.ZERO)
         assertEquals(2, calls)

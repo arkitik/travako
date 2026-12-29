@@ -1,9 +1,11 @@
 package io.arkitik.travako.engine.event
 
+import ch.qos.logback.classic.Level
 import io.arkitik.travako.JobContext
 import io.arkitik.travako.TravakoListener
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
+import io.arkitik.travako.engine.captureLogs
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
@@ -74,5 +76,36 @@ internal class ListenerDispatcherTest {
             override fun onSkipped(jobKey: String, scheduledAt: Instant) = throw OutOfMemoryError("fatal")
         }
         assertFailsWith<OutOfMemoryError> { ListenerDispatcher(listOf(fatal, first)).onSkipped("job", Instant.EPOCH) }
+    }
+
+    @Test
+    fun `failures and store errors are logged with their cause even with no listener`() {
+        val context = ctx
+        val logged = captureLogs {
+            val dispatcher = ListenerDispatcher(emptyList())
+            dispatcher.onFailed(context, IllegalStateException("boom"), true)
+            dispatcher.onStoreError("claimDue", IllegalStateException("down"))
+        }
+        assertEquals(listOf(Level.WARN, Level.WARN), logged.map { it.level })
+        assertEquals(
+            "Job job failed (attempt 1, fence ${context.fence}, will retry: true)", logged[0].formattedMessage,
+        )
+        assertEquals("Travako operation 'claimDue' failed", logged[1].formattedMessage)
+        assertEquals(listOf("boom", "down"), logged.map { it.throwableProxy.message })
+    }
+
+    @Test
+    fun `claims and successes are logged at debug and skips at info`() {
+        val context = ctx
+        val logged = captureLogs {
+            val dispatcher = ListenerDispatcher(emptyList())
+            dispatcher.onClaimed(context)
+            dispatcher.onSucceeded(context, Duration.ofMillis(5))
+            dispatcher.onSkipped("job", Instant.EPOCH)
+        }
+        assertEquals(listOf(Level.DEBUG, Level.DEBUG, Level.INFO), logged.map { it.level })
+        assertEquals("Job job claimed (fence ${context.fence})", logged[0].formattedMessage)
+        assertEquals("Job job succeeded in 5 ms (fence ${context.fence})", logged[1].formattedMessage)
+        assertEquals("Job job skipped the fire at 1970-01-01T00:00:00Z (misfire)", logged[2].formattedMessage)
     }
 }

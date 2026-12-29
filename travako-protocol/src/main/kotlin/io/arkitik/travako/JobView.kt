@@ -13,4 +13,8 @@ public data class JobView(
     val lastFireAt: Instant?,
     val owner: String?,
     val attempt: Int,
+    /** The class and message of the last failure; null once a run succeeds. */
+    val lastError: String?,
+    /** Until when the owner holds a running job; it moves forward while the owner is alive. Null when not running. */
+    val leaseUntil: Instant?,
 )

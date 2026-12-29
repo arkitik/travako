@@ -37,7 +37,7 @@ internal class OutcomeFactoryTest {
         val first = factory.of(claim, IllegalStateException("boom")) as Outcome.Failed
         assertEquals(true, first.retry)
         assertEquals(kit.clock.instant().plusSeconds(10), first.next?.at)
-        assertEquals("boom", first.error)
+        assertEquals("java.lang.IllegalStateException: boom", first.error)
     }
 
     @Test

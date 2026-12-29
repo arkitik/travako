@@ -1,5 +1,7 @@
 package io.arkitik.travako.engine
 
+import io.arkitik.travako.store.NextFire
+import io.arkitik.travako.store.Outcome
 import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
@@ -87,5 +89,16 @@ internal class JobAdminTest {
         val racing = JobAdmin(CLUSTER, deleting, SpecWriter(CLUSTER, deleting, deleting, NextFireCalculator()))
         assertNull(racing.updateParams("a", mapOf("x" to "1")))
         assertNull(kit.store.find(CLUSTER, "a"))
+    }
+
+    @Test
+    fun `the view shows the lease of a running job and the error of a failed run`() {
+        admin.schedule(spec("a"))
+        val claim = kit.claim(spec("a"))
+        assertEquals(claim.job.leaseUntil, admin.get("a")?.leaseUntil)
+        assertNull(admin.get("a")?.lastError)
+        kit.store.complete(claim, Outcome.Failed(NextFire(kit.clock.instant()), retry = true, error = "x.Boom: no"))
+        assertEquals("x.Boom: no", admin.get("a")?.lastError)
+        assertNull(admin.get("a")?.leaseUntil)
     }
 }

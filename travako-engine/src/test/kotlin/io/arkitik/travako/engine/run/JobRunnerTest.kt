@@ -13,6 +13,7 @@ import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
 import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Claim
+import org.slf4j.MDC
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.Executors
@@ -50,6 +51,25 @@ internal class JobRunnerTest {
     }
 
     @Test
+    fun `the thread and the log context name the job while it runs`() {
+        var thread = ""
+        var context = emptyMap<String, String>()
+        registry.register("h", Job {
+            thread = Thread.currentThread().name
+            context = MDC.getCopyOfContextMap().orEmpty()
+        })
+        val before = Thread.currentThread().name
+        val claim = kit.claim()
+        run(claim)
+        assertEquals("$before [job]", thread)
+        assertEquals(
+            mapOf("travako.job" to "job", "travako.runner" to "r1", "travako.fence" to claim.fence.toString()), context,
+        )
+        assertEquals(before, Thread.currentThread().name)
+        assertTrue(MDC.getCopyOfContextMap().orEmpty().isEmpty())
+    }
+
+    @Test
     fun `success completes the claim with the next fire and tells the listener`() {
         registry.register("h", Job { })
         val claim = kit.claim()
@@ -66,7 +86,7 @@ internal class JobRunnerTest {
         run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, maxAttempts = 2)))
         val row = kit.store.find("c", "job")!!
         assertEquals(1, row.attempt)
-        assertEquals("boom", row.lastError)
+        assertEquals("java.lang.IllegalStateException: boom", row.lastError)
         assertTrue(recorder.events.contains("failed:job:boom:retry=true"))
     }
 

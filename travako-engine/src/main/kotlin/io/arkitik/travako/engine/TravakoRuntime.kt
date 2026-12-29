@@ -29,6 +29,8 @@ internal data class RuntimeParts(
     val completions: Completions,
     val shutdownTimeout: Duration,
     val executors: List<ExecutorService>,
+    /** What this node will run, for the start log line. */
+    val summary: () -> String,
 )
 
 private val CANCEL_GRACE: Duration = Duration.ofSeconds(2)
@@ -51,20 +53,26 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
         parts.declared.sync()
         backgroundHandles = parts.background.map { parts.loops.start(it) }
         poller = parts.loops.start(parts.poll).also { parts.wakeup.attach(it) }
-        log.info("Travako runner {} started in cluster {}", runner.runnerId, runner.cluster)
+        log.info("Travako runner {} started in cluster {}: {}", runner.runnerId, runner.cluster, parts.summary())
     }
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
+        registered?.let { log.info("Travako runner {} stopping, {} jobs running", it.runnerId, parts.running.count()) }
         poller?.stop()
-        if (!parts.pool.awaitIdle(parts.shutdownTimeout)) {
-            parts.running.cancelAll()
-            parts.pool.awaitIdle(CANCEL_GRACE)
-        }
+        drain()
         backgroundHandles.forEach { it.stop() }
         parts.completions.flush(storeReachable = false)
         registered?.let { deregister(it) }
         parts.executors.forEach { it.shutdownNow() }
+        registered?.let { log.info("Travako runner {} stopped", it.runnerId) }
+    }
+
+    private fun drain() {
+        if (parts.pool.awaitIdle(parts.shutdownTimeout)) return
+        log.warn("{} jobs still running after {}; cancelling them", parts.running.count(), parts.shutdownTimeout)
+        parts.running.cancelAll()
+        parts.pool.awaitIdle(CANCEL_GRACE)
     }
 
     // Suppressed on purpose: shutdown must finish even if the store is down; the lease expiry then frees the jobs.

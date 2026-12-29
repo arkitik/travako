@@ -90,4 +90,5 @@ internal class SpecWriter(
 internal fun JobRecord.toView(): JobView = JobView(
     key = spec.key, handler = spec.handler, schedule = spec.schedule, params = spec.params, status = status,
     nextFireAt = nextFireAt, lastFireAt = lastFireAt, owner = owner, attempt = attempt,
+    lastError = lastError, leaseUntil = leaseUntil,
 )

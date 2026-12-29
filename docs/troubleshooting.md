@@ -1,0 +1,85 @@
+# Troubleshooting
+
+Start with the application log: search for the job key. Then read the two tables.
+
+## Where one job goes in the code
+
+| Step | File |
+|---|---|
+| Claim a due job | `travako-engine/.../loop/PollLoop.kt`, then the store's `claimDue` |
+| Resolve the handler and check misfire | `travako-engine/.../run/JobRunner.kt` |
+| Call your `Job` | `travako-engine/.../run/RunExecutor.kt` |
+| Store the outcome | `travako-engine/.../run/Completions.kt`, then the store's `complete` |
+| Keep leases alive and reclaim expired ones | `travako-engine/.../loop/HeartbeatLoop.kt` |
+| Purge old rows and report overdue jobs | `travako-engine/.../loop/HousekeepingLoop.kt` |
+
+## What the log says
+
+All loggers are under `io.arkitik.travako`. Set it to `DEBUG` to see every claim and success.
+
+| Level | Message starts with | Meaning |
+|---|---|---|
+| INFO | `Travako runner X started` | The store, handlers, declared jobs and timings of this node |
+| WARN | `Job X failed` | The job threw or timed out; the stack trace follows |
+| WARN | `Travako operation 'X' failed` | A store call (or the work around a run) failed; the stack trace follows |
+| WARN | `No handler X on this node` | The claim was handed back; this node cannot run that handler |
+| WARN | `Job X (handler Y) was due at` | Overdue and unclaimed: no node has the handler, or all workers are busy |
+| WARN | `Lease of job X was lost` | Another node may now run the job; this run was asked to cancel |
+| WARN | `Job X was removed or its lease lost` | The result of this run was dropped |
+| WARN | `The store refused the outcome of job X` | The run ended but its result cannot be saved yet |
+| WARN | `N jobs still running after` | Shutdown timeout passed; the runs were cancelled |
+| ERROR | `Skipping the damaged job row` | The row cannot be read and is left alone for a while |
+| INFO | `Job X skipped the fire at` | Misfire policy `Skip` |
+| INFO | `Reclaimed N jobs` | Expired leases were taken back |
+| INFO | `Travako runner X stopping` / `stopped` | Shutdown |
+
+During a database outage each node repeats `Travako operation ... failed` every few seconds.
+
+While a job runs, its thread is named `travako-worker-N [job-key]` and the log context (MDC) holds `travako.job`,
+`travako.runner` and `travako.fence`. Add them to your log pattern, for example `%X{travako.job}` in Logback.
+
+## From code
+
+`travako.get(key)` returns the status, next fire time, owner, attempt, `lastError` and `leaseUntil`.
+`lastError` is the exception class and message; keep secrets out of exception messages.
+
+## The tables
+
+Times are epoch milliseconds. Add your table prefix if you set one.
+
+```sql
+SELECT job_key, handler, status, next_fire_at, owner, lease_until, attempt, version, last_error
+  FROM travako_job WHERE cluster_name = ? AND job_key = ?;
+SELECT runner_id, host, runner_state, started_at, last_heartbeat
+  FROM travako_runner WHERE cluster_name = ?;
+```
+
+## A job does not run
+
+1. Find the start line of a node: is it in the right cluster, and is the handler listed?
+2. No row: the job was never declared (check `sync`), was cancelled or purged, or you are looking at another cluster
+   or table prefix.
+3. `PAUSED`: resume it. `DONE` or `FAILED`: read `last_error`.
+4. `WAITING` with `next_fire_at` in the future: not due yet; after a failure this is the retry delay.
+5. `WAITING` and overdue: look for store failures, `No handler`, or a damaged row. All workers may be busy.
+6. No runner row with state `UP` and a recent `last_heartbeat`: no node is alive.
+
+## A job ran twice
+
+1. Look for `Lease of job X was lost` or `result dropped`, and for heartbeat failures just before. A node that
+   cannot reach the database for longer than the lease loses its jobs to other nodes while it may still be running
+   them. It learns this only when it reaches the database again.
+2. Compare `travako.runner` and `travako.fence` in the log lines of both runs.
+3. Two processes on one host with the same `runner-id`: the second releases the jobs of the first.
+4. The same key in two clusters is two jobs.
+
+Delivery is at least once. A job whose effect must happen once should use `ctx.idempotencyKey`.
+
+## A job is stuck
+
+1. `RUNNING` and `lease_until` keeps moving forward: the handler is still running or blocked. Take a thread dump and
+   find the thread with the job key in its name. Set `timeout` on the job; it only helps if the code reacts to
+   interrupts.
+2. `RUNNING` and `lease_until` in the past: no live node of the cluster is reclaiming it.
+3. `The store refused the outcome`: fix the database error printed with it.
+4. To free a hung job, restart its node: shutdown hands its jobs back.

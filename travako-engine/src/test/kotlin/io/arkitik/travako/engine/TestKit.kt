@@ -1,5 +1,9 @@
 package io.arkitik.travako.engine
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.arkitik.travako.JobContext
 import io.arkitik.travako.JobSpec
 import io.arkitik.travako.Schedule
@@ -10,6 +14,7 @@ import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.TravakoStore
 import io.arkitik.travako.store.memory.InMemoryStore
 import io.arkitik.travako.store.tck.MutableClock
+import org.slf4j.LoggerFactory
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
@@ -29,6 +34,22 @@ internal class StoreKit(val clock: MutableClock = MutableClock(), val store: Tra
         store.upsertJob(NewJob(CLUSTER, spec, at))
         return store.claimDue(REQUEST.copy(handlers = setOf(spec.handler))).claims.single()
     }
+}
+
+/** Everything Travako logs, at any level, while [block] runs. */
+internal fun captureLogs(block: () -> Unit): List<ILoggingEvent> {
+    val logger = LoggerFactory.getLogger("io.arkitik.travako") as Logger
+    val appender = ListAppender<ILoggingEvent>().apply { start() }
+    val level = logger.level
+    logger.level = Level.DEBUG
+    logger.addAppender(appender)
+    try {
+        block()
+    } finally {
+        logger.detachAppender(appender)
+        logger.level = level
+    }
+    return appender.list.toList()
 }
 
 /** Remembers every listener event as text. */

@@ -316,18 +316,18 @@ consumer depends only on the role it uses.
 | `schedule.CronParser`, `CronField`, `CronExpression`                 | Parse and match six-field cron                                            |
 | `schedule.FirstFire`                                                 | First fire time when a job is scheduled                                   |
 
-**`travako-starter/travako-starter-spring`** (`io.arkitik.travako.starter.spring`)
+**`travako-starter/travako-starter-spring`** (`io.arkitik.travako.spring`)
 
 | Class                                          | Responsibility                                                    |
 |------------------------------------------------|-------------------------------------------------------------------|
 | `TravakoAutoConfiguration`                     | Wires the engine, and nothing else                                |
 | `TravakoStoreAutoConfiguration`                | The default Exposed store; backs off for a custom `TravakoStore` bean |
 | `TravakoProperties` (and nested classes)       | Binds `arkitik.travako.*`                                         |
-| `BeanHandlerRegistrar`                         | Registers `Job` beans as handlers                                 |
-| `JobSpecSync`                                  | Syncs `JobSpec` beans at startup, per `sync` mode                 |
-| `SpringJobFactory`                             | Resolves class handlers to beans                                  |
+| `JobBeans`                                     | Finds `Job` beans and names them as handlers                      |
+| `SpecBeans`                                    | Collects the declared `JobSpec` beans                             |
+| `BeanJobFactory`                               | Resolves class handlers to beans                                  |
 | `TravakoLifecycle`                             | `SmartLifecycle`: starts and stops the engine                     |
-| `MicrometerListener`, `TravakoMetricsAutoConfiguration` | The metrics listener, and its conditional wiring         |
+| `TravakoMetrics`, `TravakoMetricsAutoConfiguration`     | The metrics listener, and its conditional wiring         |
 
 Engine collaboration. Each loop depends only on the store role it needs:
 
@@ -494,6 +494,7 @@ data class JobView(
     val key: String, val handler: String, val schedule: Schedule, val params: Map<String, String>,
     val status: JobStatus, val nextFireAt: Instant?, val lastFireAt: Instant?,
     val owner: String?, val attempt: Int,
+    val lastError: String?, val leaseUntil: Instant?,
 )
 enum class JobStatus { WAITING, RUNNING, PAUSED, DONE, FAILED }
 
@@ -1210,8 +1211,10 @@ is measured with the node clock), `travako.jobs.lease.lost` (counter), `travako.
 `travako.workers.queue` and `travako.poll.claimed` are not published: the listener SPI has no event for them (an engine
 hook would be needed).
 
-**Logging**: SLF4J, one line per claim/complete at DEBUG with the job key, fence and runner id; WARN for lease loss and
-store errors. The MDC carries `travako.job`, `travako.runner` and `travako.fence` while a job runs.
+**Logging**: SLF4J. `ListenerDispatcher` logs every failed run and store error at WARN with its cause, a misfire skip at
+INFO, and a claim and a success at DEBUG, with or without listeners. The node logs what it will run when it starts and
+when it stops. While a job runs, the MDC carries `travako.job`, `travako.runner` and `travako.fence`, and the worker
+thread's name ends with the job key. The messages and how to read them: [troubleshooting](../troubleshooting.md).
 
 ## 12. Failure modes
 

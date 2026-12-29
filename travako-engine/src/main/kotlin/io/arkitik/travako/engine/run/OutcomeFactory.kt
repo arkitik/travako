@@ -36,5 +36,7 @@ internal class OutcomeFactory(
     private fun nextFire(claim: Claim): NextFire? =
         calculator.next(claim.job.spec.schedule, claim.scheduledAt, clock.now())?.let { NextFire(it) }
 
-    private fun describe(error: Throwable): String = error.message ?: error.javaClass.name
+    /** What `lastError` holds: the exception class, and its message when it has one. */
+    private fun describe(error: Throwable): String =
+        error.message?.let { "${error.javaClass.name}: $it" } ?: error.javaClass.name
 }

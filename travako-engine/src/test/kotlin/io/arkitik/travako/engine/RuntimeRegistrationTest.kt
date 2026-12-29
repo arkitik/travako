@@ -142,4 +142,18 @@ internal class RuntimeRegistrationTest {
         assertTrue(waitUntil { a.get("cls")?.status == JobStatus.DONE })
         assertEquals(JobStatus.DONE, a.get("cls")?.status)
     }
+
+    @Test
+    fun `start says what the node will run and close says it stopped`() {
+        val logged = captureLogs {
+            // Due in an hour, so no run is in progress when the node closes.
+            val later = Schedule.once(Instant.now().plus(Duration.ofHours(1)))
+            node("a") { job(jobSpec("declared", "work") { schedule(later) }) }.close()
+        }.map { it.formattedMessage }
+        val started = logged.single { it.startsWith("Travako runner a started in cluster c") }
+        listOf("InMemoryStore", "handlers [work]", "1 declared jobs", "2 workers", "lease PT30S")
+            .forEach { assertTrue(started.contains(it), "$it missing in: $started") }
+        assertTrue("Travako runner a stopping, 0 jobs running" in logged)
+        assertTrue("Travako runner a stopped" in logged)
+    }
 }

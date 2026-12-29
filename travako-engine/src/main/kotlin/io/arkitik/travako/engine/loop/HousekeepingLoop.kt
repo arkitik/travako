@@ -67,7 +67,10 @@ internal class HousekeepingLoop(
         stores.jobs.list(settings.cluster, JobFilter(status = setOf(JobStatus.WAITING), limit = OVERDUE_SCAN_LIMIT))
             .filter { it.nextFireAt?.isBefore(limit) == true }
             .forEach {
-                log.warn("Job {} was due at {} and is unclaimed (no live handler or busy)", it.spec.key, it.nextFireAt)
+                log.warn(
+                    "Job {} (handler {}) was due at {} and is unclaimed (no live handler or busy)",
+                    it.spec.key, it.spec.handler, it.nextFireAt,
+                )
             }
     }
 }

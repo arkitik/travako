@@ -76,7 +76,14 @@ internal class EngineWiring(private val settings: EngineSettings) {
         completions = completions,
         shutdownTimeout = config.shutdownTimeout,
         executors = listOf(workerExecutor, schedulerExecutor, timeoutExecutor),
+        summary = ::summary,
     )
+
+    private fun summary(): String =
+        "store ${store.javaClass.simpleName}, handlers ${(registry.names() + resolver.prefixes()).sorted()}, " +
+            "${settings.jobs.size} declared jobs, ${settings.workers} workers, " +
+            "poll ${config.pollMinInterval}..${config.pollMaxInterval}, " +
+            "heartbeat ${config.heartbeatInterval}, lease ${config.lease}"
 
     private fun pollLoop(): PollLoop {
         val runner = JobRunner(

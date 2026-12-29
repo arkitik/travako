@@ -74,7 +74,7 @@ internal class RetryTest {
         assertEquals(JobStatus.WAITING, row.status)
         assertEquals(0, row.attempt)
         assertEquals(claim.scheduledAt.plus(Duration.ofMinutes(1)), row.nextFireAt)
-        assertEquals("boom", row.lastError)
+        assertEquals("java.lang.IllegalStateException: boom", row.lastError)
         assertTrue(recorder.events.contains("failed:job:boom:retry=false"))
     }
 

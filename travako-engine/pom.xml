@@ -45,8 +45,10 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-simple</artifactId>
+            <!-- Tests read the log and its context (MDC); slf4j-simple discards the context. -->
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>1.5.38</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
