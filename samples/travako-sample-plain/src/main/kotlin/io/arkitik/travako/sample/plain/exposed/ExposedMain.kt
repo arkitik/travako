@@ -1,4 +1,4 @@
-package io.arkitik.travako.sample.plain
+package io.arkitik.travako.sample.plain.exposed
 
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource

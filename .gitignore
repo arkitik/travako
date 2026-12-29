@@ -37,3 +37,4 @@ app-logs/**
 graphify-out/**
 CLAUDE.md
 .flattened-pom.xml
+.archify/
