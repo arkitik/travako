@@ -37,7 +37,7 @@ Identical to the reference `CompletedJob` and to spec 001 `data-model.md`: Succe
 without next DONE; Failed with next and retry gives WAITING and `attempt + 1`, with next and no retry WAITING and
 attempt 0, without next FAILED; Skipped like Succeeded (no `lastFireAt` change); Released gives WAITING unchanged; a
 pending pause request turns a resulting WAITING into PAUSED and is cleared. Every transition is applied only while the
-row has the claim's owner and version and status RUNNING.
+row has the claim's owner, version and `created_at` and status RUNNING.
 
 ## Validation rules
 

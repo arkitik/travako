@@ -57,10 +57,11 @@ internal class PortableWinner(
     }
 
     /**
-     * Wins the job only if it is still WAITING at the version, fire time and handler that were read. An update that
-     * reports nothing is a loss. If the update fails, the row is read (a re-read, not a retry) to see whether it did
-     * commit (a lost reply to the commit): a row that is RUNNING for this runner at the version after the one this call
-     * read is ours. Only when that cannot be read either, or says otherwise, does the failure go on.
+     * Wins the job only if it is the same row (`createdAt`), still WAITING at the version, fire time and handler
+     * read. An update that reports nothing is a loss. If the update fails, the row is read (a re-read, not a retry)
+     * to see whether it did commit (a lost reply to the commit): a row that is RUNNING for this runner at the
+     * version after the one this call read is ours. Only when that cannot be read either, or says otherwise, does
+     * the failure go on.
      */
     private fun take(job: JobRecord, request: ClaimRequest, now: Instant): Boolean {
         return try {
@@ -74,7 +75,8 @@ internal class PortableWinner(
     private fun update(job: JobRecord, request: ClaimRequest, now: Instant): Boolean = tx.run {
         val where = (jobs.cluster eq job.cluster) and (jobs.jobKey eq job.spec.key) and
             (jobs.status eq JobStatus.WAITING.name) and (jobs.version eq job.version) and
-            (jobs.nextFireAt eq job.nextFireAt) and (jobs.handler eq job.spec.handler)
+            (jobs.nextFireAt eq job.nextFireAt) and (jobs.handler eq job.spec.handler) and
+            (jobs.createdAt eq job.createdAt)
         markRunning(jobs, where, request, now) > 0
     }
 
@@ -83,7 +85,7 @@ internal class PortableWinner(
         tx.run {
             jobs.selectAll().where { (jobs.cluster eq job.cluster) and (jobs.jobKey eq job.spec.key) }.singleOrNull()
                 ?.let { it[jobs.status] == JobStatus.RUNNING.name && it[jobs.owner] == request.runnerId &&
-                    it[jobs.version] == job.version + 1 }
+                    it[jobs.version] == job.version + 1 && it[jobs.createdAt] == job.createdAt }
         }
     } catch (_: StoreFailure) {
         null

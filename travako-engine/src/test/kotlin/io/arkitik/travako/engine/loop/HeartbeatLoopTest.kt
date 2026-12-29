@@ -179,4 +179,18 @@ internal class HeartbeatLoopTest {
         loop.tick()
         assertEquals(1, renewed)
     }
+
+    @Test
+    fun `the old run of a job created again on the same runner is cancelled and the new one is not`() {
+        kit.store.registerRunner(info)
+        val old = RunContext(kit.claim(), "r1")
+        kit.store.deleteJob(CLUSTER, "job")
+        kit.clock.advance(Duration.ofMillis(1))
+        val new = RunContext(kit.claim(), "r1")
+        assertEquals(old.fence, new.fence)
+        running += listOf(old, new)
+        loop().tick()
+        assertTrue(old.isCancelled)
+        assertFalse(new.isCancelled)
+    }
 }

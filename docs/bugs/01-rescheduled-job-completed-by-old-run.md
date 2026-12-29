@@ -2,8 +2,8 @@
 
 - **Severity:** High
 - **Status:** Fixed (2026-12-29). `complete` also requires the row's `createdAt` to be the claim's, in both stores;
-  `RecreatedJobContract` covers it. Still open: the heartbeat compares only owner and version, so it does not cancel the
-  old run while the re-created job is claimed by the same runner at the same version; its result is refused.
+  `RecreatedJobContract` covers it. The heartbeat compares `createdAt` too, so it cancels the
+  old run, and the portable claim names it, so a row read before the delete is not claimed.
 
 ## What happens
 

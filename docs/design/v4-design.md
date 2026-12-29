@@ -978,8 +978,8 @@ removed during run".
 - **Never concurrent for the same store state.** Fencing makes the stale owner's `complete` a no-op. A stale owner's
   *side effects* cannot be undone by the store: if the work is not idempotent, use `ctx.idempotencyKey` (stable across
   retries and reclaims) or `ctx.fence` (ordered across claims) in downstream writes.
-- **Lost lease.** After each heartbeat the engine reads the rows of its running jobs; one that has another owner or
-  version is cancelled and reported with `onLeaseLost`.
+- **Lost lease.** After each heartbeat the engine reads the rows of its running jobs; one that has another owner,
+  version or `createdAt` is cancelled and reported with `onLeaseLost`.
 - **Lease that cannot be renewed.** The lease watch cancels a run when no heartbeat has succeeded for
   `lease - heartbeat / 2`, counted from the later of the last good heartbeat and the claim request, on the node's
   monotonic clock. It makes no store call, so a hung database cannot stop it. A full outage, or a single node, cancels

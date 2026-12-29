@@ -27,6 +27,7 @@ internal class RunContext(
 
     override val jobKey: String get() = claim.job.spec.key
     override val handler: String get() = claim.job.spec.handler
+    override val createdAt: Instant get() = claim.job.createdAt
     override val params: Map<String, String> get() = claim.job.spec.params
     override val scheduledAt: Instant get() = claim.scheduledAt
 

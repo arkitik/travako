@@ -56,6 +56,19 @@ internal abstract class RaceWindowScenarios(
     }
 
     @Test
+    fun `a job created again meanwhile at the same fire time is not claimed on the stale read`() {
+        node.upsertJob(job("a"))
+        val at = node.find("c", "a")!!.nextFireAt!!
+        hooked.before(::isClaimUpdate) {
+            other.deleteJob("c", "a")
+            clock.advance(Duration.ofMillis(1))
+            other.upsertJob(job("a", at = at))
+        }
+        assertEquals(emptyList(), node.claimDue(request()).claims)
+        assertEquals(JobStatus.WAITING, other.find("c", "a")!!.status)
+    }
+
+    @Test
     fun `a pause requested while a run completes is not lost`() {
         node.upsertJob(job("a"))
         val claim = node.claimDue(request()).claims.single()

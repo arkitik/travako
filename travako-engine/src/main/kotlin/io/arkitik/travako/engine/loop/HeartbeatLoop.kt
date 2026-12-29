@@ -86,6 +86,7 @@ internal class HeartbeatLoop(
 
     private fun lost(work: RunningWork): Boolean {
         val row = stores.jobs.find(settings.cluster, work.jobKey) ?: return true
-        return row.owner != settings.runnerId || row.version != work.fence
+        // A job created again under the key restarts its version, so only createdAt tells it from the claimed one.
+        return row.owner != settings.runnerId || row.version != work.fence || row.createdAt != work.createdAt
     }
 }
