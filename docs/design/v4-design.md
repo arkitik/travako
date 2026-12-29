@@ -709,7 +709,10 @@ sealed interface Outcome {
     data class Succeeded(val next: NextFire?) : Outcome    // null: no further fire, job becomes DONE
     data class Failed(val next: NextFire?, val retry: Boolean, val error: String?) : Outcome
     data class Skipped(val next: NextFire?) : Outcome       // misfire policy SKIP
-    data object Released : Outcome                          // shutdown before start: back to WAITING, unchanged
+    data object Released : Outcome                          // handed back before the handler ran: WAITING, unchanged
+    data object Interrupted : Outcome                       // cut short: WAITING, and the fire counts as started
+}
+data class NextFire(val at: Instant)
 }
 data class NextFire(val at: Instant)
 ```
@@ -1057,6 +1060,13 @@ policy:
 - `FireNow` (default): run once now. The missed fires between are not replayed; the next fire is computed from now.
 - `Skip`: do not run; call `complete(claim, Skipped(next))` with the next future fire.
 
+A fire that was started and cut short is not a misfire, however late it is claimed again: `Interrupted`,
+`reclaimExpired` and the runner release record `last_fire_at = next_fire_at` on a first try.
+
+The row cannot say whether the handler was called, so a claimed fire counts as started. An overdue `Skip` job whose
+node dies before it stores the skip is run by the next node. `Skip` also does not end a crash loop: a job that takes
+its node down runs again after every reclaim, as a `FireNow` job does.
+
 This replaces the separate v3 misfiring engine.
 
 **Retries.** A run fails when the handler throws, times out, or its context is cancelled with an exception. If
@@ -1098,7 +1108,7 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 | `status`                   | `VARCHAR(16)`     | `WAITING`, `RUNNING`, `PAUSED`, `DONE`, `FAILED`         |
 | `pause_requested`          | `SMALLINT`        | 0/1, applied at completion of a running job              |
 | `next_fire_at`             | `BIGINT` (epoch ms)| null when `DONE`/`FAILED`/`PAUSED` without a time        |
-| `last_fire_at`             | `BIGINT` (epoch ms)       |                                                          |
+| `last_fire_at`             | `BIGINT` (epoch ms)       | Fire time of the last started run (7.3, misfire)         |
 | `owner`                    | `VARCHAR(190)`    | runner id while `RUNNING`                                |
 | `lease_until`              | `BIGINT` (epoch ms)       | while `RUNNING`                                          |
 | `version`                  | `BIGINT`          | fencing token, +1 on every claim and reclaim             |

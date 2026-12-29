@@ -70,6 +70,9 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
         val withSpec = existing.copy(spec = job.spec, updatedAt = state.now())
         if (existing.status == JobStatus.RUNNING || job.onConflict == OnConflict.UPDATE_SPEC) return withSpec
         val status = if (existing.status == JobStatus.PAUSED) JobStatus.PAUSED else JobStatus.WAITING
-        return withSpec.copy(status = status, nextFireAt = job.nextFireAt, attempt = 0)
+        // Moving a job onto the time of its last fire is a new fire, not an interrupted one.
+        val moved = existing.nextFireAt != job.nextFireAt
+        val lastFireAt = existing.lastFireAt.takeUnless { moved && it == job.nextFireAt }
+        return withSpec.copy(status = status, nextFireAt = job.nextFireAt, lastFireAt = lastFireAt, attempt = 0)
     }
 }

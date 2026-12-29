@@ -39,4 +39,11 @@ internal class MisfireCheckTest {
     fun `an on time claim is never skipped`() {
         assertFalse(check.mustSkip(claimLate(1, JobSpec.Misfire.Skip)))
     }
+
+    @Test
+    fun `a fire that was already started is not a misfire`() {
+        val late = claimLate(60, JobSpec.Misfire.Skip)
+        val started = late.copy(job = late.job.copy(lastFireAt = late.job.nextFireAt))
+        assertFalse(check.mustSkip(started))
+    }
 }

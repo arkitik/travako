@@ -32,8 +32,11 @@ internal class InMemoryState(private val clock: Clock) : StoreClock {
     }
 }
 
+/** On a first try, records that the fire was started (see `Outcome.Interrupted`). */
+internal fun JobRecord.started(): JobRecord = if (attempt == 0) copy(lastFireAt = nextFireAt) else this
+
 /** The row after its owner stops running it: WAITING, no owner or lease, the version grown by one. */
-internal fun JobRecord.released(now: Instant): JobRecord = copy(
+internal fun JobRecord.released(now: Instant): JobRecord = started().copy(
     status = io.arkitik.travako.JobStatus.WAITING,
     owner = null,
     leaseUntil = null,

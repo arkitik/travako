@@ -45,8 +45,8 @@ without `cluster`, lease and timestamps of bookkeeping.
 - `OnConflict` (of `NewJob`): `UPDATE` replaces the spec and, for a job that is not running, takes the new fire time;
   `KEEP` returns the row untouched; `UPDATE_SPEC` replaces the spec only (status, fire time, attempt stay) and does
   nothing for an unknown key.
-- `Outcome`: `Succeeded(next)`, `Failed(next, retry, error)`, `Skipped(next)`, `Released`. `next` is a `NextFire(at)` or
-  null ("no further fire").
+- `Outcome`: `Succeeded(next)`, `Failed(next, retry, error)`, `Skipped(next)`, `Released`, `Interrupted`. `next` is a
+  `NextFire(at)` or null ("no further fire").
 - `ClaimRequest` and `ClaimResult` as in design section 6.1.
 
 ### RunnerInfo, HeartbeatResult, PurgeResult (core-store)
@@ -69,7 +69,10 @@ RUNNING   --complete Failed, retry-->   WAITING   (next_fire_at = now + backoff 
 RUNNING   --complete Failed, final-->   WAITING   (recurring: next regular fire, attempt reset)  or FAILED (Once)
 RUNNING   --complete Skipped(next)-->   WAITING
 RUNNING   --complete Released-->        WAITING   (unchanged, still due)
-RUNNING   --reclaimExpired-->           WAITING   (lease expired; next_fire_at unchanged)
+RUNNING   --complete Interrupted-->     WAITING   (still due; a first try records last_fire_at = next_fire_at)
+RUNNING   --reclaimExpired-->           WAITING   (lease expired; next_fire_at unchanged; a first try records
+                                                   last_fire_at = next_fire_at)
+RUNNING   --runner released-->          WAITING   (as reclaimExpired)
 WAITING   --pause-->  PAUSED --resume--> WAITING
 RUNNING   --pause-->  pauseRequested; the next complete leads to PAUSED instead of WAITING
 any       --cancel-->                   deleted   (a running task's complete returns false)

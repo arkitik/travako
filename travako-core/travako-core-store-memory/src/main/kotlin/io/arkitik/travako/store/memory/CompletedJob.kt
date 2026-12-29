@@ -16,6 +16,7 @@ internal object CompletedJob {
             is Outcome.Failed -> failed(base, outcome, claim)
             is Outcome.Skipped -> finished(base, outcome.next, JobStatus.DONE)
             Outcome.Released -> base.copy(status = JobStatus.WAITING)
+            Outcome.Interrupted -> base.started().copy(status = JobStatus.WAITING)
         }
         return pauseIfRequested(next)
     }

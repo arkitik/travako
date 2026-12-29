@@ -32,6 +32,7 @@ Rule numbers are those of design section 6.2.
 | 11   | Each method atomic on its own                               | `ClaimRaceContract`, `JobStoreContract`                 | FR-018      |
 | 12   | `UPDATE_SPEC` replaces only the spec; unknown key is a no-op | `JobSpecUpdateContract`                  | FR-012      |
 | 13   | A retry claim carries the fire time of its first try as `scheduledAt` | `CompleteContract`                       | FR-005      |
+| 14   | A first try that is interrupted, reclaimed or released with its runner records `last_fire_at = next_fire_at`; a job moved onto its last fire time does not | `InterruptedContract` | FR-008 |
 
 ## Contract suite usage (FR-019, spec 002 SC-006)
 
@@ -56,6 +57,6 @@ No SQL, no transactions across calls, no connection handling, no schema manageme
 
 Engine behaviour that relies on rule 7: a result the store could not take is kept by `run.Completions` and retried after
 every successful heartbeat, because this node keeps extending the lease of the RUNNING row until the result is stored.
-The engine therefore never drops or rewrites a Succeeded, Skipped or Released outcome; a Failed outcome whose error
+The engine therefore never drops or rewrites a Succeeded, Skipped, Released or Interrupted outcome; a Failed outcome whose error
 text the store keeps refusing (for example longer than the column) gets a shortened text after `COMPLETE_ATTEMPTS`
 (3) refusals counted in beats where the store answered, and is retried for as long as it takes.

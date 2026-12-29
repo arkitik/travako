@@ -3,7 +3,9 @@ package io.arkitik.travako.engine.run
 import io.arkitik.travako.Job
 import io.arkitik.travako.JobSpec
 import io.arkitik.travako.JobStatus
+import io.arkitik.travako.Schedule
 import io.arkitik.travako.engine.EVERY_MINUTE
+import io.arkitik.travako.engine.REQUEST
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
 import io.arkitik.travako.engine.event.ListenerDispatcher
@@ -112,5 +114,22 @@ internal class JobRunnerRecoveryTest {
         val row = kit.store.find("c", "job")
         assertEquals(JobStatus.WAITING to 0, row?.status to row?.attempt)
         assertEquals(listOf("claimed:job", "started:job"), recorder.events.toList())
+    }
+
+    private fun row() = checkNotNull(kit.store.find("c", "job"))
+
+    private fun once(misfire: JobSpec.Misfire = JobSpec.Misfire.FireNow) =
+        JobSpec("job", "h", Schedule.once(kit.clock.instant()), misfire = misfire)
+
+    @Test
+    fun `a skip job reclaimed from a dead node runs when it is claimed again`() {
+        var ran = false
+        registry.register("h", Job { ran = true })
+        kit.claim(once(JobSpec.Misfire.Skip))
+        kit.clock.advance(Duration.ofMinutes(5))
+        kit.store.reclaimExpired("c")
+        runner().run(kit.store.claimDue(REQUEST).claims.single())
+        assertTrue(ran)
+        assertFalse(recorder.events.contains("skipped:job"))
     }
 }

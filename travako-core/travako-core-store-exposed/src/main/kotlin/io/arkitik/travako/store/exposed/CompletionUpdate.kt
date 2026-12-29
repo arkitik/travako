@@ -19,9 +19,14 @@ internal object CompletionUpdate {
             is Outcome.Failed -> failed(base, outcome, claim)
             is Outcome.Skipped -> finished(base, outcome.next, JobStatus.DONE)
             Outcome.Released -> base.copy(status = JobStatus.WAITING)
+            Outcome.Interrupted -> started(base).copy(status = JobStatus.WAITING)
         }
         return pauseIfRequested(next)
     }
+
+    /** On a first try, records that the fire was started (see [Outcome.Interrupted]). */
+    private fun started(job: JobRecord): JobRecord =
+        if (job.attempt == 0) job.copy(lastFireAt = job.nextFireAt) else job
 
     private fun finished(job: JobRecord, next: NextFire?, whenNone: JobStatus): JobRecord =
         if (next == null) {

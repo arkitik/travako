@@ -91,10 +91,17 @@ internal class JobUpserts(
             mapper.fill(it, job.spec)
             it[this.status] = status.name
             it[nextFireAt] = job.nextFireAt
+            if (movesToLastFire(existing, job)) it[lastFireAt] = null
             it[attempt] = 0
             it[version] = version + 1
             it[updatedAt] = clock.now()
         } > 0
+    }
+
+    /** Moving a job onto the time of its last fire is a new fire, not an interrupted one. */
+    private fun movesToLastFire(existing: JobRecord, job: NewJob): Boolean {
+        val at = job.nextFireAt.truncatedTo(ChronoUnit.MILLIS)
+        return existing.nextFireAt != at && existing.lastFireAt == at
     }
 
     /**

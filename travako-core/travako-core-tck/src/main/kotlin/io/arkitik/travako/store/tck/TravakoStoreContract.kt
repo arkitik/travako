@@ -75,4 +75,9 @@ abstract class TravakoStoreContract : StoreContract() {
     inner class RecreatedJobs : RecreatedJobContract() {
         override fun newStore(clock: MutableClock): TravakoStore = create(clock)
     }
+
+    @Nested
+    inner class Interruptions : InterruptedContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
 }
