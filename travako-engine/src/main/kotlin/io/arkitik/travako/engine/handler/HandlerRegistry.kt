@@ -17,5 +17,6 @@ internal class HandlerRegistry {
 
     fun find(name: String): Job? = handlers[name]
 
-    fun names(): Set<String> = handlers.keys.toSet()
+    // Not `toSet()`: it reads the size first, so an unregister in between makes it throw.
+    fun names(): Set<String> = LinkedHashSet(handlers.keys)
 }

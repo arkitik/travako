@@ -8,6 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.concurrent.thread
 
 internal class HandlerRegistryTest {
     private val registry = HandlerRegistry()
@@ -34,5 +35,25 @@ internal class HandlerRegistryTest {
         val before = registry.names()
         registry.register("b", job)
         assertEquals(setOf("a"), before)
+    }
+
+    @Test
+    fun `names can be read while a handler is unregistered`() {
+        val churn = thread {
+            while (!Thread.currentThread().isInterrupted) {
+                registry.register("a", job)
+                registry.unregister("a")
+            }
+        }
+        try {
+            repeat(SNAPSHOTS) { registry.names() }
+        } finally {
+            churn.interrupt()
+            churn.join()
+        }
+    }
+
+    private companion object {
+        const val SNAPSHOTS = 1_000_000
     }
 }

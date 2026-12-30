@@ -21,6 +21,7 @@ internal class MissingHandlerCache(private val clock: Clock, private val ttl: Du
     fun excluded(): Set<String> {
         val now = clock.instant()
         expiry.values.removeIf { !it.isAfter(now) }
-        return expiry.keys.toSet()
+        // Not `toSet()`: it reads the size first, so a clear in between makes it throw.
+        return LinkedHashSet(expiry.keys)
     }
 }

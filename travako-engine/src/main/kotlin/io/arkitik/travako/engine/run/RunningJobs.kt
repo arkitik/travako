@@ -23,5 +23,6 @@ internal class RunningJobs {
         it.interrupt()
     }
 
-    fun current(): List<RunningWork> = runs.toList()
+    // Not `toList()`: it reads the size first, so a run finishing in between makes it throw.
+    fun current(): List<RunningWork> = ArrayList(runs)
 }

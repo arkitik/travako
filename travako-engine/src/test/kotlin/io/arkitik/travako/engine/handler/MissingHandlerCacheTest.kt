@@ -5,6 +5,7 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.concurrent.thread
 
 internal class MissingHandlerCacheTest {
     private val clock = MutableClock()
@@ -32,5 +33,25 @@ internal class MissingHandlerCacheTest {
     @Test
     fun `nothing is excluded at first`() {
         assertTrue(cache.excluded().isEmpty())
+    }
+
+    @Test
+    fun `excluded can be read while an entry is cleared`() {
+        val churn = thread {
+            while (!Thread.currentThread().isInterrupted) {
+                cache.markMissing("h")
+                cache.clear("h")
+            }
+        }
+        try {
+            repeat(SNAPSHOTS) { cache.excluded() }
+        } finally {
+            churn.interrupt()
+            churn.join()
+        }
+    }
+
+    private companion object {
+        const val SNAPSHOTS = 1_000_000
     }
 }
