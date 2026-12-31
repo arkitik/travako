@@ -3,6 +3,7 @@ package io.arkitik.travako.store.tck
 import io.arkitik.travako.DuplicateRunnerId
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.store.RunnerInfo
+import io.arkitik.travako.store.RunningRow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -39,6 +40,17 @@ abstract class RunnerStoreContract : StoreContract() {
         val result = store.heartbeat(CLUSTER, "nobody", clock.instant().plusSeconds(30))
         assertEquals(0, result.leasesExtended)
         assertFalse(result.runnerKnown)
+    }
+
+    @Test
+    fun `runningOf lists the runner's running jobs only, with what tells a claim apart`() {
+        store.add("first", clock.instant())
+        store.add("second", clock.instant())
+        val mine = claimed(BASE_REQUEST.copy(limit = 1)).single().job
+        claimed(BASE_REQUEST.copy(runnerId = "r2"))
+        store.add("waiting", clock.instant().plusSeconds(600))
+        assertEquals(listOf(RunningRow(mine.spec.key, mine.version, mine.createdAt)), store.runningOf(CLUSTER, "r1"))
+        assertTrue(store.runningOf("other", "r1").isEmpty())
     }
 
     @Test

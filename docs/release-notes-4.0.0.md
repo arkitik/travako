@@ -23,6 +23,11 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 ## Modules
 
+- **Custom stores add `RunnerStore.runningOf`.** It returns key, version and `createdAt` of a runner's RUNNING jobs in
+  one read; the engine uses it instead of one `find` per running job.
+- **Five engine loops.** Lease checks, reclaim and outcome retries run on their own thread (one more per node), so a slow
+  database read no longer delays the heartbeat.
+
 - **`InMemoryStore` has its own module.** `travako-core-store-memory` (package `io.arkitik.travako.store.memory`) now holds
   `InMemoryStore`; `travako-core-tck` no longer ships it. Change the import from `io.arkitik.travako.store.tck.InMemoryStore`
   and add the new dependency (test scope for tests). A custom store only needs `travako-core-tck` at test scope.
@@ -81,7 +86,7 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 | Lost claim attempts per fire (contention) | -                 | allowed, no number           | 0.0 (H2), 0.8 to 0.9 (PostgreSQL), three nodes; the total is the sum | informational |
 | Change latency across nodes               | -                 | up to `poll.max-interval` 5 s | p95 4.5 s, max 4.9-5.0 s                         | met at p95 |
 | Crashed-node recovery                     | -                 | at most 40 s                 | 30.1-30.2 s                                      | met    |
-| Threads added by one node                 | -                 | 2 + workers                  | 3                                                | met    |
+| Threads added by one node                 | -                 | 2 + workers                  | 3 (measured before the lease sweep added one)    | recheck |
 | Migration of 100,000 jobs                 | -                 | -                            | H2 35 s, PostgreSQL 86 s, MySQL 16 s, Oracle 8 s (Testcontainers) | -      |
 
 **Performance statement.** Idle database traffic is **above** the design target: a v4 node with a handler registered

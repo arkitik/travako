@@ -10,7 +10,8 @@ Start with the application log: search for the job key. Then read the two tables
 | Resolve the handler and check misfire | `travako-engine/.../run/JobRunner.kt` |
 | Call your `Job` | `travako-engine/.../run/RunExecutor.kt` |
 | Store the outcome | `travako-engine/.../run/Completions.kt`, then the store's `complete` |
-| Keep leases alive and reclaim expired ones | `travako-engine/.../loop/HeartbeatLoop.kt` |
+| Keep leases alive | `travako-engine/.../loop/HeartbeatLoop.kt` |
+| Retry kept outcomes, find lost leases, reclaim expired ones | `travako-engine/.../loop/LeaseSweep.kt` |
 | Cancel runs when heartbeats stop succeeding | `travako-engine/.../loop/LeaseWatch.kt` |
 | Purge old rows and report overdue jobs | `travako-engine/.../loop/HousekeepingLoop.kt` |
 

@@ -242,7 +242,7 @@ consumer depends only on the role it uses.
 | `ClaimStore`                                                                                                                      | Claim due jobs and complete a claim                  |
 | `MaintenanceStore`                                                                                                                | Reclaim expired leases, purge old rows               |
 | `TravakoStore`                                                                                                                    | Composite of the five roles; adds no methods         |
-| `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `HeartbeatResult`, `PurgeResult` | Immutable records, one file each                     |
+| `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `HeartbeatResult`, `RunningRow`, `PurgeResult` | Immutable records, one file each                     |
 
 **`travako-core/travako-core-store-exposed`** (`io.arkitik.travako.store.exposed`)
 
@@ -295,17 +295,17 @@ consumer depends only on the role it uses.
 | `loop.Loop`, `loop.LoopScheduler`                                    | A unit of periodic work (`tick(): Duration`), and what runs it again and again |
 | `loop.TaskScheduler`                                                 | Runs a task after a delay (`ExecutorTaskScheduler` in production; a manual one in tests moves virtual time) |
 | `loop.RunningWork`                                                   | A run in progress that a loop may cancel; `run.RunContext` implements it, so `loop` does not depend on `run` |
-| `loop.PollLoop`, `loop.HeartbeatLoop`, `loop.LeaseWatch`, `loop.HousekeepingLoop` | The four loops of section 7.1, one each                      |
+| `loop.PollLoop`, `loop.HeartbeatLoop`, `loop.LeaseSweep`, `loop.LeaseWatch`, `loop.HousekeepingLoop` | The five loops of section 7.1, one each |
 | `loop.PollWakeup`                                                    | The signal the facade uses to wake the poller                             |
 | `run.WorkerPool`                                                     | A bounded executor that reports its free slots                            |
 | `run.JobRunner`                                                      | Runs one claim from handler to completion                                 |
-| `run.Completions`                                                    | Keeps an outcome whose store write failed and retries it after each successful heartbeat; never drops or rewrites it because of an outage; only a Failed outcome refused 3 times while the store answers gets a shortened error text |
+| `run.Completions`                                                    | Keeps an outcome whose store write failed and retries it in the lease sweep that follows each successful heartbeat; never drops or rewrites it because of an outage; only a Failed outcome refused 3 times while the store answers gets a shortened error text |
 | `run.RunExecutor`                                                    | Calls the handler, catches what it throws, reports to the listeners       |
 | `run.TimeoutWatch`                                                   | Enforces `JobSpec.timeout`: interrupts the worker, sets `isCancelled`, the run counts as a failure |
 | `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
 | `run.OutcomeFactory`, `run.Backoff`                                  | Turn a run result into an `Outcome`; compute retry delays                 |
 | `run.RunClock`                                                       | The store time of one run, carried on by the monotonic clock in an outage |
-| `run.RunningJobs`                                                    | Tracks running jobs and cancels them on shutdown (lease loss: `HeartbeatLoop`, `LeaseWatch`) |
+| `run.RunningJobs`                                                    | Tracks running jobs and cancels them on shutdown (lease loss: `LeaseSweep`, `LeaseWatch`) |
 | `run.RunContext`                                                     | Implements `JobContext`                                                   |
 | `event.ListenerDispatcher`                                           | Sends every event to all listeners; a listener that throws is logged and skipped |
 | `handler.HandlerRegistry`                                            | Thread-safe name → `Job` map                                              |
@@ -341,6 +341,8 @@ flowchart LR
     Runtime --> Sched["LoopScheduler"]
     Sched --> Poll["PollLoop"]
     Sched --> Beat["HeartbeatLoop"]
+    Sched --> Sweep["LeaseSweep"]
+    Beat -.wakes.-> Sweep
     Sched --> Keep["HousekeepingLoop"]
     Wake --> Poll
     Poll --> Pool["WorkerPool"]
@@ -532,7 +534,7 @@ val travako: Travako = TravakoEngine.builder()           // io.arkitik.travako.e
     .workers(10)
     .build()
 
-travako.start()                                          // registers the runner and starts the four loops
+travako.start()                                          // registers the runner and starts the five loops
 // ... jobs can be added, changed and removed at any time (section 5.8)
 travako.close()                                          // graceful shutdown (section 7.5)
 ```
@@ -674,6 +676,7 @@ interface StoreClock {
 interface RunnerStore {
     fun registerRunner(runner: RunnerInfo)   // upsert; also releases jobs a previous process with this id left RUNNING (7.5)
     fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult
+    fun runningOf(cluster: String, runnerId: String): List<RunningRow>
     fun deregisterRunner(cluster: String, runnerId: String): Int  // marks DOWN, releases its RUNNING jobs
 }
 
@@ -709,6 +712,7 @@ data class ClaimRequest(
 data class ClaimResult(val claims: List<Claim>, val nextWakeAt: Instant?)  // nextWakeAt: earliest future due time seen
 data class Claim(val job: JobRecord, val scheduledAt: Instant, val fence: Long)
 data class HeartbeatResult(val leasesExtended: Int, val runnerKnown: Boolean)
+data class RunningRow(val key: String, val version: Long, val createdAt: Instant)
 data class UpsertResult(val job: JobRecord, val created: Boolean)
 
 sealed interface Outcome {
@@ -744,7 +748,8 @@ A store must guarantee, and the TCK verifies:
 6. **`nextWakeAt`** is the earliest `next_fire_at` of a WAITING job (matching the same handler filter) strictly in the future,
    or null. It may be approximate but must never be later than the true value.
 7. **`heartbeat`** sets `last_heartbeat` and extends `lease_until` for the runner's RUNNING jobs only. It reports
-   `runnerKnown=false` if the runner row is gone (the engine re-registers).
+   `runnerKnown=false` if the runner row is gone (the engine re-registers). **`runningOf`** returns key, version and
+   `createdAt` of those rows in one read, without spec or params, so a damaged row cannot fail it.
 8. **`reclaimExpired`** is idempotent and safe to run on every node at once.
 9. **`now()`** is monotonic enough for lease math. A store should prefer a single clock for the whole cluster (the DB
    clock). It may throw when the store cannot be reached: a run that has started then uses the time it read at its
@@ -929,13 +934,14 @@ reason: concurrent first starts are then unprotected); grant it, or create the s
 
 ### 7.1 Loops
 
-Each runner runs exactly four coordination loops, on a small scheduler (one thread per loop) that is separate from the
+Each runner runs exactly five coordination loops, on a small scheduler (one thread per loop) that is separate from the
 worker pool:
 
 | Loop            | Interval                                                                                          | Work                               |
 |-----------------|---------------------------------------------------------------------------------------------------|------------------------------------|
 | **Poller**      | adaptive: sleeps until `min(nextWakeAt, poll.max-interval)`, at least `poll.min-interval` (100ms) | `claimDue`, hand claims to workers |
-| **Heartbeat**   | `heartbeat` (10s)                                                                                 | `heartbeat`, then `reclaimExpired` |
+| **Heartbeat**   | `heartbeat` (10s)                                                                                 | `heartbeat`, then wake the sweep   |
+| **Lease sweep** | when woken by an answered heartbeat                                                               | stored-outcome retries, `runningOf`, `reclaimExpired` |
 | **Lease watch** | `heartbeat / 10`                                                                                  | cancel runs, no store call (7.4)   |
 | **Housekeeper** | `housekeeping.interval` (1h)                                                                      | `purge`                            |
 
@@ -997,8 +1003,9 @@ removed during run".
 - **Never concurrent for the same store state.** Fencing makes the stale owner's `complete` a no-op. A stale owner's
   *side effects* cannot be undone by the store: if the work is not idempotent, use `ctx.idempotencyKey` (stable across
   retries and reclaims) or `ctx.fence` (ordered across claims) in downstream writes.
-- **Lost lease.** After each heartbeat the engine reads the rows of its running jobs; one that has another owner,
-  version or `createdAt` is cancelled and reported with `onLeaseLost`.
+- **Lost lease.** After each heartbeat the lease sweep reads the node's running rows once (`runningOf`); a run whose
+  key, version and `createdAt` are not among them is cancelled and reported with `onLeaseLost`. The sweep has its own
+  loop, so a slow read or a slow reclaim does not delay the next heartbeat.
 - **Lease that cannot be renewed.** The lease watch cancels a run when no heartbeat has succeeded for
   `lease - heartbeat / 2`, counted from the later of the last good heartbeat and the claim request, on the node's
   monotonic clock. It makes no store call, so a hung database cannot stop it. A full outage, or a single node, cancels

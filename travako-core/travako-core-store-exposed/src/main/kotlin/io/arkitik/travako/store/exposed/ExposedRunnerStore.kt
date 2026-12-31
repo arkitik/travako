@@ -4,6 +4,7 @@ import io.arkitik.travako.DuplicateRunnerId
 import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.RunnerStore
+import io.arkitik.travako.store.RunningRow
 import io.arkitik.travako.store.StoreClock
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -12,6 +13,7 @@ import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
@@ -91,6 +93,12 @@ internal class ExposedRunnerStore(
             jobs.update({ jobs.heldBy(runnerId) and (jobs.id inList ids) }) { it[this.leaseUntil] = leaseUntil }
         }
         HeartbeatResult(extended, true)
+    }
+
+    override fun runningOf(cluster: String, runnerId: String): List<RunningRow> = tx.run {
+        jobs.select(jobs.jobKey, jobs.version, jobs.createdAt)
+            .where { (jobs.cluster eq cluster) and jobs.heldBy(runnerId) }
+            .map { RunningRow(it[jobs.jobKey], it[jobs.version], it[jobs.createdAt]) }
     }
 
     override fun deregisterRunner(cluster: String, runnerId: String): Int = tx.run {

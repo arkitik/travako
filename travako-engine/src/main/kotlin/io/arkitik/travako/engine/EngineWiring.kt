@@ -10,16 +10,18 @@ import io.arkitik.travako.engine.loop.HandlerSet
 import io.arkitik.travako.engine.loop.HeartbeatLoop
 import io.arkitik.travako.engine.loop.HeartbeatPorts
 import io.arkitik.travako.engine.loop.HeartbeatSettings
-import io.arkitik.travako.engine.loop.HeartbeatStores
 import io.arkitik.travako.engine.loop.HousekeepingLoop
 import io.arkitik.travako.engine.loop.HousekeepingSettings
 import io.arkitik.travako.engine.loop.HousekeepingStores
+import io.arkitik.travako.engine.loop.LeaseSweep
 import io.arkitik.travako.engine.loop.LeaseWatch
 import io.arkitik.travako.engine.loop.LoopScheduler
 import io.arkitik.travako.engine.loop.PollLoop
 import io.arkitik.travako.engine.loop.PollPorts
 import io.arkitik.travako.engine.loop.PollSettings
 import io.arkitik.travako.engine.loop.PollWakeup
+import io.arkitik.travako.engine.loop.SweepPorts
+import io.arkitik.travako.engine.loop.SweepStores
 import io.arkitik.travako.engine.run.Completions
 import io.arkitik.travako.engine.run.JobRunner
 import io.arkitik.travako.engine.run.OutcomeFactory
@@ -33,9 +35,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
 
-// One thread per loop (poll, heartbeat, lease watch, housekeeping). A loop runs one tick at a time, so a tick stuck in
-// the store blocks only its own thread and cannot starve the heartbeat or the lease watch.
-private const val LOOP_THREADS = 4
+// One thread per loop (poll, heartbeat, lease sweep, lease watch, housekeeping). A loop runs one tick at a time, so a
+// tick stuck in the store blocks only its own thread and cannot starve the heartbeat or the lease watch.
+private const val LOOP_THREADS = 5
 private const val OVERDUE_LEASES = 2L
 
 /** Builds the object graph of one node from the validated settings. */
@@ -58,6 +60,11 @@ internal class EngineWiring(private val settings: EngineSettings) {
     private val heartbeatSettings =
         HeartbeatSettings(settings.cluster, settings.runnerId, config.heartbeatInterval, config.lease)
     private val leaseWatch = LeaseWatch({ running.current() }, events, heartbeatSettings)
+    private val leaseSweep = LeaseSweep(
+        SweepStores(store, store),
+        heartbeatSettings,
+        SweepPorts({ running.current() }, events) { completions.flush(storeReachable = true) },
+    )
 
     fun assemble(): Travako {
         val admin = JobAdmin(settings.cluster, store, specWriter)
@@ -73,6 +80,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
         poll = pollLoop(),
         background = listOf(heartbeatLoop(), leaseWatch, housekeepingLoop()),
         wakeup = wakeup,
+        sweep = leaseSweep,
         pool = pool,
         running = running,
         completions = completions,
@@ -106,10 +114,8 @@ internal class EngineWiring(private val settings: EngineSettings) {
     }
 
     private fun heartbeatLoop(): HeartbeatLoop = HeartbeatLoop(
-        HeartbeatStores(store, store, store), store, heartbeatSettings,
-        HeartbeatPorts({ running.current() }, ::runnerInfo, events, leaseWatch::beatSent) {
-            completions.flush(storeReachable = true)
-        },
+        store, store, heartbeatSettings,
+        HeartbeatPorts(::runnerInfo, events, leaseWatch::beatSent, leaseSweep::request),
     )
 
     private fun housekeepingLoop(): HousekeepingLoop = HousekeepingLoop(

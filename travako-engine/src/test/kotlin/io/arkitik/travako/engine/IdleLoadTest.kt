@@ -5,7 +5,9 @@ import io.arkitik.travako.engine.loop.HandlerSet
 import io.arkitik.travako.engine.loop.HeartbeatLoop
 import io.arkitik.travako.engine.loop.HeartbeatPorts
 import io.arkitik.travako.engine.loop.HeartbeatSettings
-import io.arkitik.travako.engine.loop.HeartbeatStores
+import io.arkitik.travako.engine.loop.LeaseSweep
+import io.arkitik.travako.engine.loop.SweepPorts
+import io.arkitik.travako.engine.loop.SweepStores
 import io.arkitik.travako.engine.loop.HousekeepingLoop
 import io.arkitik.travako.engine.loop.HousekeepingSettings
 import io.arkitik.travako.engine.loop.HousekeepingStores
@@ -62,16 +64,17 @@ internal class IdleLoadTest {
 
     private fun startLoops() {
         val scheduler = LoopScheduler(manual)
-        scheduler.start(heartbeat())
+        val sweep = LeaseSweep(SweepStores(store, store), settings, SweepPorts({ emptyList() }, events))
+        sweep.attach(scheduler.start(sweep))
+        scheduler.start(heartbeat(sweep))
         scheduler.start(housekeeping())
         scheduler.start(poll())
     }
 
-    private fun heartbeat() = HeartbeatLoop(
-        HeartbeatStores(store, store, store), store,
-        HeartbeatSettings("c", "r1", config.heartbeatInterval, config.lease),
-        HeartbeatPorts({ emptyList() }, { info }, events, { Runnable {} }),
-    )
+    private val settings = HeartbeatSettings("c", "r1", config.heartbeatInterval, config.lease)
+
+    private fun heartbeat(sweep: LeaseSweep) =
+        HeartbeatLoop(store, store, settings, HeartbeatPorts({ info }, events, { Runnable {} }, sweep::request))
 
     private fun housekeeping() = HousekeepingLoop(
         HousekeepingStores(store, store), store,

@@ -30,7 +30,7 @@ internal class ClassInventoryTest {
                 "TravakoFacade.kt JobAdmin.kt DeclaredJobSync.kt").files(),
         "io.arkitik.travako.engine.loop" to
             ("Loop.kt LoopScheduler.kt TaskScheduler.kt PollLoop.kt HeartbeatLoop.kt HousekeepingLoop.kt " +
-                "PollWakeup.kt RunningWork.kt LeaseWatch.kt").files(),
+                "PollWakeup.kt RunningWork.kt LeaseWatch.kt LeaseSweep.kt").files(),
         "io.arkitik.travako.engine.run" to
             ("WorkerPool.kt JobRunner.kt RunExecutor.kt MisfireCheck.kt OutcomeFactory.kt Backoff.kt " +
                 "TimeoutWatch.kt RunningJobs.kt RunContext.kt Completions.kt RunClock.kt").files(),

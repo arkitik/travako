@@ -7,6 +7,7 @@ import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
 import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.PurgeResult
+import io.arkitik.travako.store.RunningRow
 import io.arkitik.travako.store.TravakoStore
 import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
@@ -16,6 +17,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** A store whose claim and purge hang, like a database that stops answering. */
@@ -62,6 +64,19 @@ private class AllHangingStore(private val inner: TravakoStore, private val relea
     override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult {
         block()
         return inner.heartbeat(cluster, runnerId, leaseUntil)
+    }
+}
+
+/** A store that answers the heartbeat at once but takes [delay] for the rest of the lease work. */
+private class SlowLeaseWorkStore(private val inner: TravakoStore, private val delay: Duration) : TravakoStore by inner {
+    override fun runningOf(cluster: String, runnerId: String): List<RunningRow> {
+        Thread.sleep(delay.toMillis())
+        return inner.runningOf(cluster, runnerId)
+    }
+
+    override fun reclaimExpired(cluster: String): Int {
+        Thread.sleep(delay.toMillis())
+        return inner.reclaimExpired(cluster)
     }
 }
 
@@ -142,5 +157,32 @@ internal class SlowStoreTest {
             release.countDown()
             assertTrue(told, "the job was never told to stop")
         }
+    }
+
+    private fun runToEnd(store: TravakoStore, job: Job, ran: CountDownLatch) =
+        TravakoEngine.builder().cluster("c").store(store).runnerId("n1").workers(1).handler("h", job)
+            .config {
+                pollMinInterval = Duration.ofMillis(10)
+                pollMaxInterval = Duration.ofMillis(20)
+                heartbeatInterval = Duration.ofMillis(100)
+                lease = Duration.ofMillis(600)
+            }
+            .build().use {
+                it.start()
+                it.schedule(jobSpec("j", "h") { schedule(Schedule.once(Instant.now())) })
+                assertTrue(ran.await(10, TimeUnit.SECONDS), "the job did not run")
+            }
+
+    @Test
+    fun `slow lease work after a heartbeat does not get a healthy job cancelled`() {
+        val cancelled = AtomicInteger()
+        val ran = CountDownLatch(1)
+        val long = Job { ctx ->
+            Thread.sleep(1500)
+            if (ctx.isCancelled) cancelled.incrementAndGet()
+            ran.countDown()
+        }
+        runToEnd(SlowLeaseWorkStore(InMemoryStore(), Duration.ofMillis(900)), long, ran)
+        assertEquals(0, cancelled.get(), "a healthy job was cancelled")
     }
 }

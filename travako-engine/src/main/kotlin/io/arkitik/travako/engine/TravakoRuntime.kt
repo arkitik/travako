@@ -1,5 +1,6 @@
 package io.arkitik.travako.engine
 
+import io.arkitik.travako.engine.loop.LeaseSweep
 import io.arkitik.travako.engine.loop.Loop
 import io.arkitik.travako.engine.loop.LoopHandle
 import io.arkitik.travako.engine.loop.LoopScheduler
@@ -24,6 +25,8 @@ internal data class RuntimeParts(
     val poll: PollLoop,
     val background: List<Loop>,
     val wakeup: PollWakeup,
+    /** Woken by the heartbeat, one of the background loops. */
+    val sweep: LeaseSweep,
     val pool: WorkerPool,
     val running: RunningJobs,
     val completions: Completions,
@@ -51,7 +54,9 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
         parts.runners.registerRunner(runner)
         registered = runner
         parts.declared.sync()
-        backgroundHandles = parts.background.map { parts.loops.start(it) }
+        // The sweep first, so that the first heartbeat can already wake it.
+        val sweep = parts.loops.start(parts.sweep).also { parts.sweep.attach(it) }
+        backgroundHandles = parts.background.map { parts.loops.start(it) } + sweep
         poller = parts.loops.start(parts.poll).also { parts.wakeup.attach(it) }
         log.info("Travako runner {} started in cluster {}: {}", runner.runnerId, runner.cluster, parts.summary())
     }
