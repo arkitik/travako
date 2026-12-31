@@ -1180,6 +1180,9 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 Constraints and indexes:
 
 - `UNIQUE (cluster_name, job_key)`
+- names are compared exactly (case, accents and trailing spaces count): on MySQL `cluster_name`, `job_key`, `handler`,
+  `owner` and `runner_id` have the collation `utf8mb4_0900_bin`, on MariaDB `utf8mb4_nopad_bin`; the other databases
+  compare exactly by default
 - `INDEX (cluster_name, status, next_fire_at)` serves the claim query, and through its `(cluster_name, status)` prefix
   `reclaimExpired`, heartbeat lease extension and shutdown release, which read only the `RUNNING` rows
 - no index on `lease_until` or `owner`: each lease renewal would rewrite it, and the `RUNNING` rows are at most the
@@ -1198,6 +1201,8 @@ query has an index.
 | `runner_state`                  | `VARCHAR(8)`   | `UP`, `DOWN`                   |
 | `started_at`, `last_heartbeat` | `BIGINT` (epoch ms)|                                |
 | `version`                      | `VARCHAR(32)`  | library version, informational |
+
+Both key columns have the binary collation of 9.1 on MySQL and MariaDB.
 
 This table is for observability and duplicate-id detection only. **Liveness of jobs does not depend on it**; it depends
 on `lease_until` in `travako_job`. The v3 `travako_leader`, `travako_job_event`, `travako_runner_job_event_state` and

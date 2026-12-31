@@ -14,6 +14,21 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 - **Missed fires are coalesced.** After downtime a job fires once (`FireNow`) instead of replaying every missed fire.
 - **One-time jobs stop.** A one-time job now stops after `maxAttempts` instead of retrying forever.
 - **No overlap.** A job cannot run twice at the same time, on one node or across nodes.
+- **Names are exact on MySQL and MariaDB.** `Report` and `report` (also `e` and `é`, `a` and `a `) are now different
+  jobs, clusters and runner ids, as on the other databases. The Liquibase changelog changes the column collations.
+  Tables made by `schema-mode: create` with an earlier v4 build keep the old collation (`validate` does not check it);
+  change them once, adding your table prefix (on MariaDB use `utf8mb4_nopad_bin`):
+
+  ```sql
+  ALTER TABLE travako_job
+      MODIFY cluster_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+      MODIFY job_key VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+      MODIFY handler VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+      MODIFY owner VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NULL;
+  ALTER TABLE travako_runner
+      MODIFY cluster_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+      MODIFY runner_id VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL;
+  ```
 - **Whole milliseconds.** `timeout`, `backoff` and `initialDelay` are stored in milliseconds, so finer values are now
   rejected with `InvalidJobSpec` (before, a timeout under 1 ms was stored as 0 and the job could not be read).
 - **`class-handlers.negative-cache` must be positive.** Zero made a node claim and release an unknown job without pause.
@@ -34,7 +49,6 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
   one read; the engine uses it instead of one `find` per running job.
 - **Five engine loops.** Lease checks, reclaim and outcome retries run on their own thread (one more per node), so a slow
   database read no longer delays the heartbeat.
-
 - **`InMemoryStore` has its own module.** `travako-core-store-memory` (package `io.arkitik.travako.store.memory`) now holds
   `InMemoryStore`; `travako-core-tck` no longer ships it. Change the import from `io.arkitik.travako.store.tck.InMemoryStore`
   and add the new dependency (test scope for tests). A custom store only needs `travako-core-tck` at test scope.
@@ -107,7 +121,7 @@ are unchanged in this draft; whether to change the engine or the design targets 
   what serializes concurrent first starts; without it the store logs a warning and nodes that start for the first time
   at the same moment are unprotected. Production schemas belong to the Liquibase changelog.
 - **No JPA store.** The only store is the Exposed one (H2, PostgreSQL, MySQL, Oracle are tested).
-- **MariaDB and SQL Server** are untested.
+- **MariaDB** is supported, but no test runs on a MariaDB server; **SQL Server** is untested.
 - **Rolling upgrade is not supported.** Stop all v3 nodes before starting a v4 node.
 - **Metrics:** `travako.poll.claimed` and `travako.workers.queue` are not built; the misfire and active-worker metrics
   are approximate.

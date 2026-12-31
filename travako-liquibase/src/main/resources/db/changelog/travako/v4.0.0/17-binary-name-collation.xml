@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/17-binary-name-collation.xml">
+
+    <!--
+        MySQL and MariaDB compare text without case or accents by default, so job keys, handlers, clusters and runner
+        ids that differ only in those were one and the same. These columns get a binary collation that does not pad
+        with spaces. The other databases compare exactly already.
+    -->
+    <changeSet id="v4.0.0-binary-names-mysql" author="travako" dbms="mysql">
+        <sql>
+            ALTER TABLE ${travako.table-prefix}travako_job
+                MODIFY cluster_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+                MODIFY job_key VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+                MODIFY handler VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+                MODIFY owner VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NULL
+        </sql>
+        <sql>
+            ALTER TABLE ${travako.table-prefix}travako_runner
+                MODIFY cluster_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
+                MODIFY runner_id VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL
+        </sql>
+    </changeSet>
+
+    <changeSet id="v4.0.0-binary-names-mariadb" author="travako" dbms="mariadb">
+        <sql>
+            ALTER TABLE ${travako.table-prefix}travako_job
+                MODIFY cluster_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin NOT NULL,
+                MODIFY job_key VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin NOT NULL,
+                MODIFY handler VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin NOT NULL,
+                MODIFY owner VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin NULL
+        </sql>
+        <sql>
+            ALTER TABLE ${travako.table-prefix}travako_runner
+                MODIFY cluster_name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin NOT NULL,
+                MODIFY runner_id VARCHAR(190) CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin NOT NULL
+        </sql>
+    </changeSet>
+
+</databaseChangeLog>

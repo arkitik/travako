@@ -26,12 +26,14 @@ private fun Table.utcOrNull(name: String): Column<Instant?> = long(name).nullabl
     unwrap = { it?.toEpochMilli() },
 )
 
+private fun Table.name(column: String, length: Int): Column<String> = registerColumn(column, NameColumnType(length))
+
 /** `travako_job` (data-model.md `travako_job`), named with the configured prefix. */
 internal class JobTable(prefix: String) : Table("${prefix}travako_job") {
     val id = varchar("id", UUID_LENGTH)
-    val cluster = varchar("cluster_name", CLUSTER_LENGTH)
-    val jobKey = varchar("job_key", KEY_LENGTH)
-    val handler = varchar("handler", KEY_LENGTH)
+    val cluster = name("cluster_name", CLUSTER_LENGTH)
+    val jobKey = name("job_key", KEY_LENGTH)
+    val handler = name("handler", KEY_LENGTH)
     val scheduleType = varchar("schedule_type", STATUS_LENGTH)
     val scheduleExpr = varchar("schedule_expr", EXPR_LENGTH)
     val scheduleZone = varchar("schedule_zone", ZONE_LENGTH).nullable()
@@ -40,7 +42,7 @@ internal class JobTable(prefix: String) : Table("${prefix}travako_job") {
     val pauseRequested = short("pause_requested")
     val nextFireAt = utcOrNull("next_fire_at")
     val lastFireAt = utcOrNull("last_fire_at")
-    val owner = varchar("owner", KEY_LENGTH).nullable()
+    val owner = name("owner", KEY_LENGTH).nullable()
     val leaseUntil = utcOrNull("lease_until")
     val version = long("version")
     val attempt = integer("attempt")
@@ -70,8 +72,8 @@ internal class JobTable(prefix: String) : Table("${prefix}travako_job") {
 
 /** `travako_runner` (data-model.md `travako_runner`), named with the configured prefix. */
 internal class RunnerTable(prefix: String) : Table("${prefix}travako_runner") {
-    val cluster = varchar("cluster_name", CLUSTER_LENGTH)
-    val runnerId = varchar("runner_id", KEY_LENGTH)
+    val cluster = name("cluster_name", CLUSTER_LENGTH)
+    val runnerId = name("runner_id", KEY_LENGTH)
     val host = varchar("host", EXPR_LENGTH)
     val state = varchar("runner_state", 8)
     val startedAt = utc("started_at")

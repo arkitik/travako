@@ -30,6 +30,7 @@
     <include file="v4.0.0/00-preconditions.xml" relativeToChangelogFile="true"/>
     <include file="v4.0.0/10-create-v4-tables.xml" relativeToChangelogFile="true"/>
     <include file="v4.0.0/15-drop-unused-indexes.xml" relativeToChangelogFile="true"/>
+    <include file="v4.0.0/17-binary-name-collation.xml" relativeToChangelogFile="true"/>
     <include file="v4.0.0/20-migrate-v3-jobs.xml" relativeToChangelogFile="true"/>
     <include file="v4.0.0/90-drop-v3.xml" relativeToChangelogFile="true"/>
 
