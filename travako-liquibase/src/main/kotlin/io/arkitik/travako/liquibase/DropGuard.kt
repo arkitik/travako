@@ -12,15 +12,15 @@ import java.sql.SQLException
  * migration). Does nothing when the parameter is not `true`. Public only
  * because Liquibase loads it by class name.
  */
-public class DropGuard : CustomPrecondition {
+class DropGuard : CustomPrecondition {
     private var prefixText: String? = null
     private var dropText: String? = null
 
-    public fun setTablePrefix(value: String?) {
+    fun setTablePrefix(value: String?) {
         prefixText = value
     }
 
-    public fun setDropV3(value: String?) {
+    fun setDropV3(value: String?) {
         dropText = value
     }
 

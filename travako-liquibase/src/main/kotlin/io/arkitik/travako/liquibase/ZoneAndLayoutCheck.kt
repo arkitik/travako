@@ -18,20 +18,20 @@ private val SERVER_COLUMNS = listOf("uuid", "server_key")
  * matches the prefix, the run is refused if a zone or a prefix is set (the operator expects jobs to be found), unless
  * `travako.new-install` is `true`. Public only because Liquibase loads it by class name.
  */
-public class ZoneAndLayoutCheck : CustomPrecondition {
+class ZoneAndLayoutCheck : CustomPrecondition {
     private var prefixText: String? = null
     private var zoneText: String? = null
     private var newInstallText: String? = null
 
-    public fun setTablePrefix(value: String?) {
+    fun setTablePrefix(value: String?) {
         prefixText = value
     }
 
-    public fun setZone(value: String?) {
+    fun setZone(value: String?) {
         zoneText = value
     }
 
-    public fun setNewInstall(value: String?) {
+    fun setNewInstall(value: String?) {
         newInstallText = value
     }
 

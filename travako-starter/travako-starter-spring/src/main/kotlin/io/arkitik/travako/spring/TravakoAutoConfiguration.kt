@@ -20,17 +20,17 @@ import org.springframework.core.env.Environment
  */
 @AutoConfiguration(after = [TravakoStoreAutoConfiguration::class])
 @EnableConfigurationProperties(TravakoProperties::class)
-public class TravakoAutoConfiguration {
+class TravakoAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(Travako::class)
-    public fun travako(properties: TravakoProperties, store: TravakoStore, beans: ListableBeanFactory): Travako =
+    fun travako(properties: TravakoProperties, store: TravakoStore, beans: ListableBeanFactory): Travako =
         PropertyRules.validate(properties).let { valid ->
             RestartableTravako { EngineAssembler(beans).assemble(valid, store) }
         }
 
     @Bean
     @ConditionalOnMissingBean(name = ["travakoLifecycle"])
-    public fun travakoLifecycle(
+    fun travakoLifecycle(
         travako: Travako,
         properties: TravakoProperties,
         beans: ListableBeanFactory,

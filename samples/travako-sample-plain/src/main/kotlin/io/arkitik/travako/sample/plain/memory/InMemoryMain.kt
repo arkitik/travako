@@ -18,7 +18,7 @@ private val RUN_AFTER: Duration = Duration.ofSeconds(10)
  * The same node without a database. Jobs live in this process only: they are gone when it stops, and a second process
  * does not share them. For trying things out and for tests.
  */
-public fun main() {
+fun main() {
     val travako = TravakoEngine.builder()
         .cluster("sample-memory")
         .store(InMemoryStore())

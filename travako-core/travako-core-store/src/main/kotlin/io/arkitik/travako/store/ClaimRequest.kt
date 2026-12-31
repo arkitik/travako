@@ -2,7 +2,7 @@ package io.arkitik.travako.store
 
 import java.time.Duration
 
-public data class ClaimRequest(
+data class ClaimRequest(
     val cluster: String,
     val runnerId: String,
     /** Exact handler names this node can run. */

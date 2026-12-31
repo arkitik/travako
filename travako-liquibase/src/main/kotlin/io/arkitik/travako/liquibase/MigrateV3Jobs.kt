@@ -15,25 +15,25 @@ import java.time.Instant
  * (spec 004). Public only because Liquibase loads it by class name; its inputs are the four parameters of the change
  * set (`tablePrefix`, `zone`, `batchSize`, `reportFile`), see `contracts/migration.md`.
  */
-public class MigrateV3Jobs : CustomTaskChange, CustomChangeChecksum {
+class MigrateV3Jobs : CustomTaskChange, CustomChangeChecksum {
     private var prefixText: String? = null
     private var zoneText: String? = null
     private var batchText: String? = null
     private var reportText: String? = null
 
-    public fun setTablePrefix(value: String?) {
+    fun setTablePrefix(value: String?) {
         prefixText = value
     }
 
-    public fun setZone(value: String?) {
+    fun setZone(value: String?) {
         zoneText = value
     }
 
-    public fun setBatchSize(value: String?) {
+    fun setBatchSize(value: String?) {
         batchText = value
     }
 
-    public fun setReportFile(value: String?) {
+    fun setReportFile(value: String?) {
         reportText = value
     }
 

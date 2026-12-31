@@ -11,10 +11,10 @@ import java.time.Instant
  * For a key that does not exist it does nothing (it never creates a job, so a job deleted meanwhile is not brought
  * back); the result then has `created = false` and a record that was not stored.
  */
-public enum class OnConflict { UPDATE, KEEP, UPDATE_SPEC }
+enum class OnConflict { UPDATE, KEEP, UPDATE_SPEC }
 
 /** A job to create or update, with its first fire time already computed by the engine. */
-public data class NewJob(
+data class NewJob(
     val cluster: String,
     val spec: JobSpec,
     val nextFireAt: Instant,

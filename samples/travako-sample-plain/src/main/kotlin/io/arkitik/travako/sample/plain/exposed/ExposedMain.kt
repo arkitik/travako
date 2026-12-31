@@ -19,7 +19,7 @@ private val HEARTBEAT_EVERY: Duration = Duration.ofSeconds(5)
 private val RUN_AFTER: Duration = Duration.ofSeconds(10)
 
 /** A scheduler node built by hand: a connection pool, the database store and the engine. No Spring. */
-public fun main() {
+fun main() {
     val dataSource = dataSource()
     // Sample only: the store creates its tables. Production: the Liquibase module and SchemaMode.VALIDATE.
     val store = ExposedStore(dataSource, ExposedStoreConfig(schemaMode = SchemaMode.CREATE))

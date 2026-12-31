@@ -14,7 +14,7 @@ private const val NANOS_PER_MILLI = 1_000_000L
 private const val HOLD_MILLIS = 3_600_000L
 
 /** Runs in the child JVM (`node` scenario): claims the job, announces it, then holds it until it is killed. */
-public fun holdOneJob(options: Options) {
+fun holdOneJob(options: Options) {
     BenchDatabase(options, shared = true).use { db ->
         val hold = Job {
             println(CLAIMED)
@@ -63,7 +63,7 @@ private fun recoveryRow(millis: Long?): Row {
 }
 
 /** Time from killing a node that holds a claim to another node running the job (design 13, row 4). */
-public fun recovery(options: Options): List<Row> {
+fun recovery(options: Options): List<Row> {
     BenchDatabase(options, shared = true).use { db ->
         db.reset()
         val recovered = CountDownLatch(1)

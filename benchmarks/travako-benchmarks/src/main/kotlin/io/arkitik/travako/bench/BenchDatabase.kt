@@ -16,12 +16,12 @@ private const val WORKERS = 10
 internal const val CLUSTER = "bench"
 
 /** The database of a scenario: a pool (counted), tables created by the store, and nodes built on it. */
-public class BenchDatabase(options: Options, shared: Boolean = false) : AutoCloseable {
+class BenchDatabase(options: Options, shared: Boolean = false) : AutoCloseable {
     /** What the nodes of the cluster executed. */
-    public val counter: StatementCounter = StatementCounter()
+    val counter: StatementCounter = StatementCounter()
 
     /** What the node that only schedules executed, so that it is not counted as part of the cluster. */
-    public val schedulerCounter: StatementCounter = StatementCounter()
+    val schedulerCounter: StatementCounter = StatementCounter()
     private val pool = HikariDataSource(
         HikariConfig().apply {
             jdbcUrl = urlFor(options, shared)
@@ -32,7 +32,7 @@ public class BenchDatabase(options: Options, shared: Boolean = false) : AutoClos
     )
 
     /** Creates the tables if needed and empties them, so that each scenario starts clean. */
-    public fun reset() {
+    fun reset() {
         ExposedStore(pool, ExposedStoreConfig(schemaMode = SchemaMode.CREATE))
         pool.connection.use { c ->
             listOf("travako_job", "travako_runner").forEach { table ->
@@ -45,7 +45,7 @@ public class BenchDatabase(options: Options, shared: Boolean = false) : AutoClos
         ExposedStore(countingSource(pool, into), ExposedStoreConfig(schemaMode = SchemaMode.NONE))
 
     /** A node of the cluster: its own store and engine, not started yet; its statements are counted in [into]. */
-    public fun node(
+    fun node(
         handlers: Map<String, Job>,
         config: EngineConfig = EngineConfig(),
         into: StatementCounter = counter,

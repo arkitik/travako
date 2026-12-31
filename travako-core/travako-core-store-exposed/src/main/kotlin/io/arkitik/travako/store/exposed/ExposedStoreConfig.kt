@@ -3,7 +3,7 @@ package io.arkitik.travako.store.exposed
 private val PREFIX = Regex("([A-Za-z][A-Za-z0-9_]{0,30})?")
 
 /** What the store does with the schema at startup. The default changes nothing: migration tooling owns the schema. */
-public enum class SchemaMode {
+enum class SchemaMode {
     /** Leaves the database structure alone. */
     NONE,
 
@@ -26,7 +26,7 @@ public enum class SchemaMode {
  * Settings of [ExposedStore]. The prefix is put before both table names and must match
  * `[A-Za-z][A-Za-z0-9_]{0,30}`.
  */
-public data class ExposedStoreConfig(
+data class ExposedStoreConfig(
     val tablePrefix: String = "",
     val schemaMode: SchemaMode = SchemaMode.NONE,
 ) {

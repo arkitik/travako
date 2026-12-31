@@ -31,7 +31,7 @@ private fun fireAll(cluster: Cluster, arrivals: Arrivals, runs: Int) {
  * What the cluster did per job fire beyond what it does when idle: the idle rate is measured first and taken off.
  * The node that schedules is not part of the cluster and is counted on its own.
  */
-public fun fire(options: Options): List<Row> {
+fun fire(options: Options): List<Row> {
     BenchDatabase(options).use { db ->
         db.reset()
         val arrivals = Arrivals()

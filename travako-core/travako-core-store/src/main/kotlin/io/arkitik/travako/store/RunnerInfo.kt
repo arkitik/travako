@@ -9,7 +9,7 @@ private const val DEFAULT_ALIVE_SECONDS = 30L
  * A runner's identity. `aliveWithin` is how recent a heartbeat must be for the runner to count as live: a different
  * host registering the same id while the old one is live is refused ([io.arkitik.travako.DuplicateRunnerId]).
  */
-public data class RunnerInfo(
+data class RunnerInfo(
     val cluster: String,
     val runnerId: String,
     val host: String,

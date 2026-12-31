@@ -12,7 +12,7 @@ import java.time.Clock
  * The reference [TravakoStore]: everything in memory behind one lock. Time comes from the [Clock] (a test clock in
  * tests, [Clock.systemUTC] otherwise).
  */
-public class InMemoryStore private constructor(state: InMemoryState) :
+class InMemoryStore private constructor(state: InMemoryState) :
     TravakoStore,
     StoreClock by state,
     JobStore by InMemoryJobStore(state),
@@ -20,5 +20,5 @@ public class InMemoryStore private constructor(state: InMemoryState) :
     RunnerStore by InMemoryRunnerStore(state),
     MaintenanceStore by InMemoryMaintenanceStore(state) {
     @JvmOverloads
-    public constructor(clock: Clock = Clock.systemUTC()) : this(InMemoryState(clock))
+    constructor(clock: Clock = Clock.systemUTC()) : this(InMemoryState(clock))
 }

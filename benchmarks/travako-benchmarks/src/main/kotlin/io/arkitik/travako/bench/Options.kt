@@ -6,7 +6,7 @@ private const val DEFAULT_RUNS = 20
 private val DATABASES = listOf("h2", "postgres")
 
 /** The command line: `<scenario> --db h2|postgres [--url u] [--user u] [--nodes n] [--seconds s] [--runs r]`. */
-public data class Options(
+data class Options(
     val scenario: String,
     val db: String,
     val url: String?,
@@ -15,9 +15,9 @@ public data class Options(
     val seconds: Int,
     val runs: Int,
 ) {
-    public companion object {
+    companion object {
         /** The password is never an argument: it is read from `TRAVAKO_BENCH_DB_PASSWORD`. */
-        public fun parse(args: Array<String>): Options {
+        fun parse(args: Array<String>): Options {
             require(args.isNotEmpty()) { USAGE }
             val flags = args.drop(1).chunked(2).associate { it[0] to it.getOrElse(1) { "" } }
             val db = flags["--db"] ?: "h2"
@@ -33,7 +33,7 @@ public data class Options(
             )
         }
 
-        public const val USAGE: String = "usage: <idle|fire|latency|recovery|all|node> --db h2|postgres " +
+        const val USAGE: String = "usage: <idle|fire|latency|recovery|all|node> --db h2|postgres " +
             "[--url jdbc-url] [--user name] [--nodes 3] [--seconds 60] [--runs 20]; " +
             "password in TRAVAKO_BENCH_DB_PASSWORD"
     }

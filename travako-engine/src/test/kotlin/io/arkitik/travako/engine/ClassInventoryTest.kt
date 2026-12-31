@@ -48,13 +48,21 @@ internal class ClassInventoryTest {
         assertEquals(planned.toSortedMap(), actual.toSortedMap())
     }
 
-    // Kotlin `internal` is public on the JVM, so the public classes are read from the sources, where explicit API
-    // mode makes every public declaration say `public`.
-    private fun publicTypes(): Set<String> {
-        val declaration = Regex("""^\s*public (?:fun |data |enum |sealed )?(?:class|object|interface) (\w+)""")
-        return Files.walk(Path.of("src/main/kotlin")).use { paths ->
-            paths.filter { it.toString().endsWith(".kt") }.toList().flatMap { Files.readAllLines(it) }
-                .mapNotNull { declaration.find(it)?.groupValues?.get(1) }.toSet()
+    // Kotlin `internal` is public on the JVM, so the public classes are read from the sources: a type that is not
+    // marked `internal` or `private`, and is not nested in a declaration that is.
+    private fun publicTypes(): Set<String> = Files.walk(Path.of("src/main/kotlin")).use { paths ->
+        paths.filter { it.toString().endsWith(".kt") }.toList()
+            .flatMap { publicTypesIn(Files.readAllLines(it)) }.toSet()
+    }
+
+    private fun publicTypesIn(lines: List<String>): List<String> {
+        val declaration = Regex("""^\s*(?:(?:fun|data|enum|sealed) )?(?:class|object|interface) (\w+)""")
+        var hidden = false
+        return lines.mapNotNull { line ->
+            val name = declaration.find(line)?.groupValues?.get(1)
+            if (line.startsWith("internal ") || line.startsWith("private ")) hidden = true
+            else if (name != null && !line.first().isWhitespace()) hidden = false
+            name.takeUnless { hidden }
         }
     }
 

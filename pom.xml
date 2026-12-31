@@ -156,7 +156,6 @@
                             <configuration>
                                 <args>
                                     <arg>-Xjsr305=strict</arg>
-                                    <arg>-Xexplicit-api=strict</arg>
                                 </args>
                             </configuration>
                         </execution>

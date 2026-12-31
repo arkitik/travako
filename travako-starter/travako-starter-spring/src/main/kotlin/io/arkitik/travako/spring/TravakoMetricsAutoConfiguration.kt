@@ -25,10 +25,10 @@ import java.time.Clock
     prefix = "$PROPERTY_PREFIX.metrics", name = ["enabled"], havingValue = "true", matchIfMissing = true,
 )
 @EnableConfigurationProperties(TravakoProperties::class)
-public class TravakoMetricsAutoConfiguration {
+class TravakoMetricsAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(name = ["travakoMetrics"])
-    public fun travakoMetrics(
+    fun travakoMetrics(
         registry: ObjectProvider<MeterRegistry>,
         travako: ObjectProvider<Travako>,
         properties: TravakoProperties,

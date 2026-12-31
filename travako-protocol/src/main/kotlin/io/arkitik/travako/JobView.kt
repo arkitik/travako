@@ -3,7 +3,7 @@ package io.arkitik.travako
 import java.time.Instant
 
 /** Read model of a job: the public projection of a stored job. */
-public data class JobView(
+data class JobView(
     val key: String,
     val handler: String,
     val schedule: Schedule,

@@ -52,7 +52,7 @@ private fun connectionProxy(target: Connection, counter: StatementCounter): Conn
     } as Connection
 
 /** A data source whose connections count every executed statement in [counter]. */
-public fun countingSource(inner: DataSource, counter: StatementCounter): DataSource = object : DataSource by inner {
+fun countingSource(inner: DataSource, counter: StatementCounter): DataSource = object : DataSource by inner {
     override fun getConnection(): Connection = connectionProxy(inner.connection, counter)
 
     override fun getConnection(username: String?, password: String?): Connection =

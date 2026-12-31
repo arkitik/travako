@@ -27,7 +27,7 @@ private fun summary(millis: List<Long>): String =
  * Change latency across nodes (design 13, row 3): the job is scheduled from a node that cannot claim it, so another
  * node has to find it by polling. A second row, labelled, schedules on a started node: it wakes its own poller.
  */
-public fun latency(options: Options): List<Row> {
+fun latency(options: Options): List<Row> {
     BenchDatabase(options).use { db ->
         db.reset()
         val arrivals = Arrivals()

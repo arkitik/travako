@@ -16,7 +16,7 @@ private const val SUFFIX_LENGTH = 6
 /** Collects the engine's settings; [build] validates them (contracts/engine-builder.md). */
 // Suppressed on purpose: the builder contract has 11 methods, one per setting.
 @Suppress("TooManyFunctions")
-public class EngineBuilder internal constructor() {
+class EngineBuilder internal constructor() {
     private var cluster: String? = null
     private var store: TravakoStore? = null
     private var runnerId: String? = null
@@ -28,32 +28,32 @@ public class EngineBuilder internal constructor() {
     private var config = EngineConfig()
     private var clock: Clock = Clock.systemUTC()
 
-    public fun cluster(name: String): EngineBuilder = apply { cluster = name }
+    fun cluster(name: String): EngineBuilder = apply { cluster = name }
 
-    public fun store(store: TravakoStore): EngineBuilder = apply { this.store = store }
+    fun store(store: TravakoStore): EngineBuilder = apply { this.store = store }
 
-    public fun runnerId(id: String): EngineBuilder = apply { runnerId = id }
+    fun runnerId(id: String): EngineBuilder = apply { runnerId = id }
 
-    public fun handler(name: String, job: Job): EngineBuilder = apply { handlers[name] = job }
+    fun handler(name: String, job: Job): EngineBuilder = apply { handlers[name] = job }
 
-    public fun job(spec: JobSpec): EngineBuilder = apply { jobs += spec }
+    fun job(spec: JobSpec): EngineBuilder = apply { jobs += spec }
 
-    public fun jobFactory(factory: JobFactory): EngineBuilder = apply { this.factory = factory }
+    fun jobFactory(factory: JobFactory): EngineBuilder = apply { this.factory = factory }
 
-    public fun listener(listener: TravakoListener): EngineBuilder = apply { listeners += listener }
+    fun listener(listener: TravakoListener): EngineBuilder = apply { listeners += listener }
 
-    public fun workers(count: Int): EngineBuilder = apply { workers = count }
+    fun workers(count: Int): EngineBuilder = apply { workers = count }
 
-    public fun config(config: EngineConfig): EngineBuilder = apply { this.config = config }
+    fun config(config: EngineConfig): EngineBuilder = apply { this.config = config }
 
-    public fun config(block: EngineConfig.Builder.() -> Unit): EngineBuilder =
+    fun config(block: EngineConfig.Builder.() -> Unit): EngineBuilder =
         apply { config = EngineConfig.Builder(config).apply(block).build() }
 
     /** The clock for node-local timing (the negative handler cache); store decisions use the store's clock. */
-    public fun clock(clock: Clock): EngineBuilder = apply { this.clock = clock }
+    fun clock(clock: Clock): EngineBuilder = apply { this.clock = clock }
 
     /** Returns a [Travako] that is not yet started. Throws [IllegalArgumentException] naming the invalid element. */
-    public fun build(): Travako {
+    fun build(): Travako {
         val name = requireNotNull(cluster) { "cluster is required" }
         require(name.isNotBlank()) { "cluster must not be blank" }
         val chosenStore = requireNotNull(store) { "store is required" }

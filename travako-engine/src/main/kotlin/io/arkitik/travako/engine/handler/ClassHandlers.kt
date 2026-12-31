@@ -3,13 +3,13 @@ package io.arkitik.travako.engine.handler
 import io.arkitik.travako.Job
 
 /** Ready-made [JobFactory] for standalone use. */
-public object ClassHandlers {
+object ClassHandlers {
     /**
      * Creates jobs by no-argument constructor, only for classes inside the given packages that implement [Job]. The
      * job row is data in a shared table, so it must never select an arbitrary class.
      */
     @JvmStatic
-    public fun allow(vararg packages: String): JobFactory {
+    fun allow(vararg packages: String): JobFactory {
         val allowed = packages.toList()
         return JobFactory { name -> if (allowed.any { name.startsWith("$it.") }) instantiate(name) else null }
     }

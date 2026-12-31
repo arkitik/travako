@@ -1,7 +1,7 @@
 package io.arkitik.travako.bench
 
 /** Entry point: runs one scenario (or all) and prints a markdown table. `node` is the child of `recovery`. */
-public fun main(args: Array<String>) {
+fun main(args: Array<String>) {
     val options = Options.parse(args)
     when (options.scenario) {
         "node" -> holdOneJob(options)

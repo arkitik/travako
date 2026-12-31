@@ -14,10 +14,10 @@ import org.springframework.core.env.Environment
  */
 @AutoConfiguration(afterName = ["org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"])
 @EnableConfigurationProperties(TravakoProperties::class)
-public class TravakoStoreAutoConfiguration {
+class TravakoStoreAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(TravakoStore::class)
-    public fun travakoStore(
+    fun travakoStore(
         properties: TravakoProperties,
         beans: ListableBeanFactory,
         environment: Environment,

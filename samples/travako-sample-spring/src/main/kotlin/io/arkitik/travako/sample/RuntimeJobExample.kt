@@ -18,17 +18,17 @@ private val RUN_AFTER: Duration = Duration.ofSeconds(10)
 
 /** Registers a job while the application is running, through the `Travako` bean of the starter. */
 @Configuration(proxyBeanMethods = false)
-public class RuntimeJobExample {
+class RuntimeJobExample {
 
     /** The handler. Its bean name, `report`, is what a job refers to. */
     @Bean
-    public fun report(): Job = Job { context: JobContext ->
+    fun report(): Job = Job { context: JobContext ->
         log.info("report {} ran on {}", context.params["reportId"], context.runnerId)
     }
 
     /** Runs once at startup. In a real application, call `schedule` from a service or a controller. */
     @Bean
-    public fun scheduleReport(travako: Travako): ApplicationRunner = ApplicationRunner {
+    fun scheduleReport(travako: Travako): ApplicationRunner = ApplicationRunner {
         val job = JobSpec.builder("report-42", "report")
             .schedule(Schedule.once(Instant.now().plus(RUN_AFTER)))
             .param("reportId", "42")

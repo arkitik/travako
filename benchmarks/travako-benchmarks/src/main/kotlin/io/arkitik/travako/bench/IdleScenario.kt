@@ -27,7 +27,7 @@ private fun measureIdle(db: BenchDatabase, seconds: Int): IdleNode {
  * Statements per node per minute while idle, with a handler registered (without one the node skips the candidate
  * query and understates), and the threads one node adds (design 13, rows 1 and 7).
  */
-public fun idle(options: Options): List<Row> {
+fun idle(options: Options): List<Row> {
     BenchDatabase(options).use { db ->
         db.reset()
         val node = measureIdle(db, options.seconds)

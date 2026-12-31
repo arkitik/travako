@@ -3,7 +3,7 @@ package io.arkitik.travako.engine
 import java.time.Duration
 
 /** How declared jobs (`.job(spec)`) are synced to the store at `start()`. */
-public enum class SyncMode {
+enum class SyncMode {
     /** Upsert schedule, handler and policies of every declared job. */
     DECLARED_WINS,
 
@@ -25,7 +25,7 @@ private const val DEFAULT_RETAIN_DONE_DAYS = 2L
  * Engine timings and policies; the defaults and validation of contracts/engine-builder.md.
  * `pollBatchSize` null means "the number of workers".
  */
-public data class EngineConfig(
+data class EngineConfig(
     val pollMinInterval: Duration = Duration.ofMillis(DEFAULT_POLL_MIN_MILLIS),
     val pollMaxInterval: Duration = Duration.ofSeconds(DEFAULT_POLL_MAX_SECONDS),
     val pollBatchSize: Int? = null,
@@ -44,19 +44,19 @@ public data class EngineConfig(
     }
 
     /** Mutable form for the `config { ... }` block of the builder. */
-    public class Builder internal constructor(initial: EngineConfig) {
-        public var pollMinInterval: Duration = initial.pollMinInterval
-        public var pollMaxInterval: Duration = initial.pollMaxInterval
-        public var pollBatchSize: Int? = initial.pollBatchSize
-        public var heartbeatInterval: Duration = initial.heartbeatInterval
-        public var lease: Duration = initial.lease
-        public var shutdownTimeout: Duration = initial.shutdownTimeout
-        public var misfireThreshold: Duration = initial.misfireThreshold
-        public var housekeepingInterval: Duration = initial.housekeepingInterval
-        public var retainDone: Duration = initial.retainDone
-        public var retainRunners: Duration = initial.retainRunners
-        public var negativeCache: Duration = initial.negativeCache
-        public var sync: SyncMode = initial.sync
+    class Builder internal constructor(initial: EngineConfig) {
+        var pollMinInterval: Duration = initial.pollMinInterval
+        var pollMaxInterval: Duration = initial.pollMaxInterval
+        var pollBatchSize: Int? = initial.pollBatchSize
+        var heartbeatInterval: Duration = initial.heartbeatInterval
+        var lease: Duration = initial.lease
+        var shutdownTimeout: Duration = initial.shutdownTimeout
+        var misfireThreshold: Duration = initial.misfireThreshold
+        var housekeepingInterval: Duration = initial.housekeepingInterval
+        var retainDone: Duration = initial.retainDone
+        var retainRunners: Duration = initial.retainRunners
+        var negativeCache: Duration = initial.negativeCache
+        var sync: SyncMode = initial.sync
 
         internal fun build(): EngineConfig = EngineConfig(
             pollMinInterval, pollMaxInterval, pollBatchSize, heartbeatInterval, lease, shutdownTimeout,

@@ -30,7 +30,7 @@ private fun node(id: String, store: TravakoStore, counts: ConcurrentHashMap<Stri
  * Two nodes of one cluster in one JVM, sharing one in-memory store. Every due job runs on exactly one of them. Halfway
  * through, node-a shuts down gracefully and node-b carries on alone. The first argument is the run time in seconds.
  */
-public fun main(args: Array<String>) {
+fun main(args: Array<String>) {
     val seconds = args.firstOrNull()?.toLongOrNull() ?: DEFAULT_SECONDS
     val counts = ConcurrentHashMap<String, AtomicInteger>()
     val store = InMemoryStore()
