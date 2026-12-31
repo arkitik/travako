@@ -10,9 +10,9 @@ import java.time.Duration
  * (design section 8). A retry is never a misfire: it is due when its backoff ends, not at the original fire time.
  * Nor is a fire that was already started and cut short (`lastFireAt` equals the due time): it was not late.
  */
-internal class MisfireCheck(private val clock: StoreClock, private val threshold: Duration) {
-    fun isMisfire(claim: Claim): Boolean =
-        claim.job.attempt == 0 && !wasStarted(claim) && Duration.between(due(claim), clock.now()) > threshold
+internal class MisfireCheck(private val threshold: Duration) {
+    fun isMisfire(claim: Claim, time: StoreClock): Boolean =
+        claim.job.attempt == 0 && !wasStarted(claim) && Duration.between(due(claim), time.now()) > threshold
 
     private fun wasStarted(claim: Claim) = claim.job.lastFireAt != null && claim.job.lastFireAt == claim.job.nextFireAt
 
@@ -20,5 +20,6 @@ internal class MisfireCheck(private val clock: StoreClock, private val threshold
     private fun due(claim: Claim) = claim.job.nextFireAt ?: claim.scheduledAt
 
     /** True when the claim is a misfire and the job's policy is [JobSpec.Misfire.Skip]; FireNow runs it anyway. */
-    fun mustSkip(claim: Claim): Boolean = claim.job.spec.misfire == JobSpec.Misfire.Skip && isMisfire(claim)
+    fun mustSkip(claim: Claim, time: StoreClock): Boolean =
+        claim.job.spec.misfire == JobSpec.Misfire.Skip && isMisfire(claim, time)
 }

@@ -304,6 +304,7 @@ consumer depends only on the role it uses.
 | `run.TimeoutWatch`                                                   | Enforces `JobSpec.timeout`: interrupts the worker, sets `isCancelled`, the run counts as a failure |
 | `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
 | `run.OutcomeFactory`, `run.Backoff`                                  | Turn a run result into an `Outcome`; compute retry delays                 |
+| `run.RunClock`                                                       | The store time of one run, carried on by the monotonic clock in an outage |
 | `run.RunningJobs`                                                    | Tracks running jobs and cancels them on shutdown (lease loss: `HeartbeatLoop`, `LeaseWatch`) |
 | `run.RunContext`                                                     | Implements `JobContext`                                                   |
 | `event.ListenerDispatcher`                                           | Sends every event to all listeners; a listener that throws is logged and skipped |
@@ -746,7 +747,8 @@ A store must guarantee, and the TCK verifies:
    `runnerKnown=false` if the runner row is gone (the engine re-registers).
 8. **`reclaimExpired`** is idempotent and safe to run on every node at once.
 9. **`now()`** is monotonic enough for lease math. A store should prefer a single clock for the whole cluster (the DB
-   clock).
+   clock). It may throw when the store cannot be reached: a run that has started then uses the time it read at its
+   start plus the time elapsed (section 8); claims and leases never do.
 10. **`upsertJob`** never changes the state of a RUNNING job (status, owner, lease, version; see rule 15 below for its
     fire time). It may change schedule, handler, params and policies, which apply to the next fire. With `onConflict=KEEP` an existing row is returned
     untouched and `created=false`. With `onConflict=UPDATE_SPEC` only the spec changes (status, fire time and attempt
@@ -1088,6 +1090,11 @@ poll, so late joiners never miss a registration (v3's event handling could miss 
 - `Once`: no next fire.
 - First fire on `schedule()`: `Cron` the next match, `FixedRate`/`FixedDelay` `now + initialDelay`, `Once` `at`.
 
+**Time of a run.** Each run reads the store time before its handler (`run.RunClock`). The misfire check, the next
+fire and the retry backoff ask the store again; if it cannot answer, they use the first reading plus the time elapsed
+on the monotonic clock, so an outage never changes an outcome. If the first reading fails, the handler is not called
+and the claim is released. The node's wall clock is never used.
+
 **Misfire.** A claim is a misfire if `now - scheduledAt > misfire-threshold` (default 30s). The worker applies the job's
 policy:
 
@@ -1276,7 +1283,7 @@ thread's name ends with the job key. The messages and how to read them: [trouble
 |---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Runner process crashes                            | Its jobs' leases expire (≤ `lease`), `reclaimExpired` returns them to WAITING within one more `heartbeat`, another runner claims them. Recovery ≤ 40s with defaults.                                                                                       |
 | Runner exits cleanly                              | `deregisterRunner` releases its jobs at once.                                                                                                                                                                                                              |
-| Database unavailable                              | Poller and heartbeat back off and retry; running jobs continue. If the outage outlasts the lease, jobs are reclaimed elsewhere on recovery and the original run's `complete` fails (fenced), so a job can run twice (at-least-once). `onStoreError` fires. |
+| Database unavailable                              | Poller and heartbeat back off and retry; running jobs continue. If the outage outlasts the lease, jobs are reclaimed elsewhere on recovery and the original run's `complete` fails (fenced), so a job can run twice (at-least-once). A run that ends during the outage keeps its outcome (section 8). `onStoreError` fires. |
 | Network partition (runner alive, cannot reach DB) | Same as above. The runner sets `isCancelled` on running jobs when no heartbeat has succeeded for `lease - heartbeat / 2` (7.4). After a host suspend this can be late by up to that long.                                                                |
 | Clock skew between nodes                          | Not a factor: all lease and due-time comparisons use `store.now()` (DB clock). The in-memory store uses an injected `Clock`.                                                                                                                               |
 | Job runs longer than `lease`                      | Fine while the runner is alive: heartbeats keep extending the lease. Use `timeout` to bound it.                                                                                                                                                            |

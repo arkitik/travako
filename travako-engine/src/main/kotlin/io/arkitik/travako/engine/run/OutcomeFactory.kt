@@ -12,28 +12,31 @@ internal class OutcomeFactory(
     private val clock: StoreClock,
     misfireThreshold: Duration,
 ) {
-    private val misfire = MisfireCheck(clock, misfireThreshold)
+    private val misfire = MisfireCheck(misfireThreshold)
     private val backoff = Backoff()
 
+    /** The time one run is judged by (see [RunClock]); it throws when the store cannot be read at all. */
+    fun startClock(): StoreClock = RunClock(clock)
+
     /** A null [error] means the run succeeded. */
-    fun of(claim: Claim, error: Throwable?): Outcome = when {
-        error == null -> Outcome.Succeeded(nextFire(claim))
-        claim.job.attempt + 1 < claim.job.spec.maxAttempts -> retry(claim, error)
-        else -> Outcome.Failed(nextFire(claim), retry = false, error = describe(error))
+    fun of(claim: Claim, error: Throwable?, time: StoreClock): Outcome = when {
+        error == null -> Outcome.Succeeded(nextFire(claim, time))
+        claim.job.attempt + 1 < claim.job.spec.maxAttempts -> retry(claim, error, time)
+        else -> Outcome.Failed(nextFire(claim, time), retry = false, error = describe(error))
     }
 
     /** Skipped when the claim is a misfire and the job's policy is SKIP; null otherwise. */
-    fun skipIfMisfire(claim: Claim): Outcome.Skipped? {
-        return if (misfire.mustSkip(claim)) Outcome.Skipped(nextFire(claim)) else null
+    fun skipIfMisfire(claim: Claim, time: StoreClock): Outcome.Skipped? {
+        return if (misfire.mustSkip(claim, time)) Outcome.Skipped(nextFire(claim, time)) else null
     }
 
-    private fun retry(claim: Claim, error: Throwable): Outcome {
-        val at = backoff.retryAt(claim.job.spec, claim.job.attempt + 1, clock.now())
+    private fun retry(claim: Claim, error: Throwable, time: StoreClock): Outcome {
+        val at = backoff.retryAt(claim.job.spec, claim.job.attempt + 1, time.now())
         return Outcome.Failed(NextFire(at), retry = true, error = describe(error))
     }
 
-    private fun nextFire(claim: Claim): NextFire? =
-        NextFireCalculator.next(claim.job.spec.schedule, claim.scheduledAt, clock.now())?.let { NextFire(it) }
+    private fun nextFire(claim: Claim, time: StoreClock): NextFire? =
+        NextFireCalculator.next(claim.job.spec.schedule, claim.scheduledAt, time.now())?.let { NextFire(it) }
 
     /** What `lastError` holds: the exception class, and its message when it has one. */
     private fun describe(error: Throwable): String =
