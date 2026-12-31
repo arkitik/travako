@@ -47,6 +47,8 @@ internal class EngineConfigTest {
         assertTrue(message { EngineConfig(retainDone = negative) }.contains("retainDone"))
         assertTrue(message { EngineConfig(retainRunners = negative) }.contains("retainRunners"))
         assertTrue(message { EngineConfig(negativeCache = negative) }.contains("negativeCache"))
+        // Zero would make a node claim and release the job it cannot run without a pause.
+        assertTrue(message { EngineConfig(negativeCache = Duration.ZERO) }.contains("negativeCache"))
         assertTrue(message { EngineConfig(housekeepingInterval = Duration.ZERO) }.contains("housekeeping.interval"))
         assertTrue(message { EngineConfig(heartbeatInterval = Duration.ZERO) }.contains("heartbeat.interval"))
     }

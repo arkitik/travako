@@ -20,7 +20,7 @@ internal object PropertyRules {
         if (p.classHandlers.instantiatePackages.any { it.isBlank() }) {
             reject("class-handlers.instantiate-packages", p.classHandlers.instantiatePackages, "has a blank entry")
         }
-        notNegative("class-handlers.negative-cache", p.classHandlers.negativeCache)
+        positive("class-handlers.negative-cache", p.classHandlers.negativeCache)
         return p
     }
 

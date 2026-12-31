@@ -84,7 +84,7 @@ internal object EngineConfigRules {
         notNegative("misfireThreshold", config.misfireThreshold)
         notNegative("housekeeping.retainDone", config.retainDone)
         notNegative("housekeeping.retainRunners", config.retainRunners)
-        notNegative("classHandlers.negativeCache", config.negativeCache)
+        positive("classHandlers.negativeCache", config.negativeCache)
     }
 
     private fun positive(name: String, value: Duration) =

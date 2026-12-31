@@ -35,7 +35,7 @@ syncs declared jobs, and starts the three loops; `close()` runs the graceful shu
 | `housekeeping.interval`         | 1 h     | > 0                                                          | FR-021         |
 | `housekeeping.retainDone`       | 2 d     | >= 0                                                         | -              |
 | `housekeeping.retainRunners`    | 1 d     | >= 0                                                         | -              |
-| `classHandlers.negativeCache`   | 1 min   | >= 0                                                         | FR-014         |
+| `classHandlers.negativeCache`   | 1 min   | > 0                                                          | FR-014         |
 | `sync`                          | `DECLARED_WINS` | `DECLARED_WINS`, `CREATE_ONLY`, `OFF`                | FR-012         |
 
 ## Runtime behaviour promised

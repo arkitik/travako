@@ -66,6 +66,10 @@ internal class PropertyRulesTest {
             "class-handlers.negative-cache",
             ok.copy(classHandlers = ok.classHandlers.copy(negativeCache = Duration.ofSeconds(-1))),
         )
+        assertRejects(
+            "class-handlers.negative-cache",
+            ok.copy(classHandlers = ok.classHandlers.copy(negativeCache = Duration.ZERO)),
+        )
     }
 
     @Test

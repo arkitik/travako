@@ -16,6 +16,7 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 - **No overlap.** A job cannot run twice at the same time, on one node or across nodes.
 - **Whole milliseconds.** `timeout`, `backoff` and `initialDelay` are stored in milliseconds, so finer values are now
   rejected with `InvalidJobSpec` (before, a timeout under 1 ms was stored as 0 and the job could not be read).
+- **`class-handlers.negative-cache` must be positive.** Zero made a node claim and release an unknown job without pause.
 - **Spring triggers.** Only cron and periodic `Trigger` types are supported; other types never worked in v3.
 - **Repeat intervals.** v3 ran a `<millis>ms` interval with a fixed delay (it built `PeriodicTrigger` without fixed
   rate). The migration therefore writes `FIXED_DELAY`, so a job runs one period after its previous run ended, as before.
