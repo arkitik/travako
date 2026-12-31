@@ -151,7 +151,7 @@ internal class MultiEngineRecoveryTest {
         assertTrue(started.await(10, TimeUnit.SECONDS))
         a.down = true
         assertTrue(sawCancel.await(5, TimeUnit.SECONDS), "the job was never told to stop")
-        assertTrue(recorder.events.contains("leaseLost:j"))
+        assertTrue(waitFor(5) { recorder.events.contains("leaseLost:j") }, "the listener was never told")
         a.down = false
     }
 
