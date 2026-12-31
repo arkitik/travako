@@ -1,13 +1,13 @@
 package io.arkitik.travako.store.exposed
 
 import io.arkitik.travako.DuplicateRunnerId
-import io.arkitik.travako.JobStatus
 import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.RunnerStore
 import io.arkitik.travako.store.StoreClock
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.neq
 import org.jetbrains.exposed.v1.core.or
@@ -87,8 +87,8 @@ internal class ExposedRunnerStore(
             it[lastHeartbeat] = clock.now()
         } > 0
         if (!known) return@run HeartbeatResult(0, false)
-        val extended = jobs.update({ ownedBy(cluster, runnerId) and (jobs.status eq JobStatus.RUNNING.name) }) {
-            it[this.leaseUntil] = leaseUntil
+        val extended = jobs.idsWhere((jobs.cluster eq cluster) and jobs.heldBy(runnerId)).sumOf { ids ->
+            jobs.update({ jobs.heldBy(runnerId) and (jobs.id inList ids) }) { it[this.leaseUntil] = leaseUntil }
         }
         HeartbeatResult(extended, true)
     }
@@ -99,10 +99,8 @@ internal class ExposedRunnerStore(
     }
 
     private fun releaseJobsOf(cluster: String, runnerId: String): Int =
-        jobs.release(ownedBy(cluster, runnerId), clock.now())
+        jobs.release((jobs.cluster eq cluster) and jobs.heldBy(runnerId), jobs.heldBy(runnerId), clock.now())
 
     private fun named(cluster: String, runnerId: String) =
         (runners.cluster eq cluster) and (runners.runnerId eq runnerId)
-
-    private fun ownedBy(cluster: String, runnerId: String) = (jobs.cluster eq cluster) and (jobs.owner eq runnerId)
 }

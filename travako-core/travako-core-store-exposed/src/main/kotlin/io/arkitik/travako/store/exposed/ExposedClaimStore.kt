@@ -29,6 +29,8 @@ internal class ExposedClaimStore(
     private val jobs = mapper.jobs
     private val log = LoggerFactory.getLogger(ExposedClaimStore::class.java)
 
+    private class Stored(val id: String, val record: JobRecord)
+
     override fun claimDue(request: ClaimRequest): ClaimResult {
         val won = winner.win(request, clock.now())
         return ClaimResult(fresh(won.rows, request), won.nextWake)
@@ -74,15 +76,16 @@ internal class ExposedClaimStore(
     /**
      * Stores the outcome. The new state is computed from the row that was read, so the update only applies while that
      * row is unchanged in what the outcome depends on (owner, version, pause request, spec and any other change show
-     * in `updated_at`); if a pause request or a spec change landed meanwhile, the row is read again (rule 11).
+     * in `updated_at`); if a pause request or a spec change landed meanwhile, the row is read again (rule 11). The
+     * update finds the row by primary key only, so that it locks the row before any index, like the heartbeat.
      */
     override fun complete(claim: Claim, outcome: Outcome): Boolean {
         repeat(COMPLETE_ATTEMPTS) {
             val row = tx.run {
-                jobs.selectAll().where { at(claim.job) }.singleOrNull()?.let { mapper.record(it) }
+                jobs.selectAll().where { at(claim.job) }.singleOrNull()?.let { Stored(it[jobs.id], mapper.record(it)) }
             }
-            if (row == null || !owns(row, claim)) return false
-            if (write(row, CompletionUpdate.apply(row, claim, outcome, clock.now()), claim)) return true
+            if (row == null || !owns(row.record, claim)) return false
+            if (write(row, CompletionUpdate.apply(row.record, claim, outcome, clock.now()), claim)) return true
         }
         throw StoreFailure("job '${claim.job.spec.key}' kept changing while its outcome was stored")
     }
@@ -92,8 +95,9 @@ internal class ExposedClaimStore(
         row.status == JobStatus.RUNNING && row.owner == claim.job.owner && row.version == claim.fence &&
             row.createdAt == claim.job.createdAt
 
-    private fun write(read: JobRecord, next: JobRecord, claim: Claim): Boolean = tx.run {
-        val unchanged = at(claim.job) and (jobs.owner eq claim.job.owner) and (jobs.version eq claim.fence) and
+    private fun write(stored: Stored, next: JobRecord, claim: Claim): Boolean = tx.run {
+        val read = stored.record
+        val unchanged = (jobs.id eq stored.id) and (jobs.owner eq claim.job.owner) and (jobs.version eq claim.fence) and
             (jobs.pauseRequested eq flag(read.pauseRequested)) and (jobs.updatedAt eq read.updatedAt) and
             (jobs.createdAt eq read.createdAt) and
             (jobs.nextFireAt eq read.nextFireAt)

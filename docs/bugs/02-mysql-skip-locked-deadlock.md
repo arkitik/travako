@@ -1,6 +1,6 @@
 # MySQL: skip-locked claims deadlock
 
-- **Severity:** High for `skip-locked` users; the default `portable` is not affected
+- **Severity:** High for `skip-locked` users (the default claim had its own deadlock, see [16](16-mysql-default-claim-deadlock.md))
 - **Status:** Resolved: option removed (build passed in QC 010). The skip-locked claim and its setting no longer exist (owner decision 2026-12-26); nothing was built or run.
 
 ## What happens

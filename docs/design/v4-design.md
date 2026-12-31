@@ -786,6 +786,12 @@ if the store reads the row again after the claim.
 All statements are portable (no `RETURNING`, no vendor-specific locking) so the same code runs on PostgreSQL, MySQL,
 MariaDB, Oracle, SQL Server and H2.
 
+**Updates of normal operation name their rows by primary key.** Claim, complete, heartbeat, release and reclaim put
+`id` in their `WHERE`, never `cluster` or `job_key`. Found through a secondary index, a row is locked index first and
+then row, or the other way round, depending on the statement and the plan, and MySQL answers two such statements with a
+deadlock. A statement over several rows first reads their ids without locks (never `FOR UPDATE`), then updates
+`WHERE id IN (...)`, 1,000 at most per statement, and repeats the conditions that must still hold.
+
 **claimDue**, in three steps, none of which holds a lock between statements:
 
 ```sql
@@ -808,12 +814,12 @@ SET status      = 'RUNNING',
     lease_until = :now + :lease,
     version     = version + 1,
     updated_at  = :now
-WHERE cluster = :cluster
-  AND job_key = :key
+WHERE id = :id
   AND status = 'WAITING'
   AND version = :version
   AND next_fire_at = :nextFireAt     -- the fire time and handler that were read: a replaced job is not
-  AND handler = :handler;            -- claimed on a stale read
+  AND handler = :handler             -- claimed on a stale read
+  AND created_at = :createdAt;
 -- rows affected = 1  -> claimed (fence = version + 1)
 -- rows affected = 0  -> another runner won; move on
 
@@ -836,12 +842,13 @@ SET status       = 'WAITING',
     attempt      = 0,
     last_error   = NULL,
     updated_at   = :now
-WHERE cluster = :cluster
-  AND job_key = :key
+WHERE id = :id                       -- of the row read first, found by cluster and job_key
   AND owner = :runner
   AND version = :fence
-  AND pause_requested = :read        -- the row was read first; if a pause request or another change
-  AND updated_at = :readUpdatedAt;   -- landed meanwhile the row is read again and the update repeated
+  AND pause_requested = :read        -- if a pause request or another change landed meanwhile,
+  AND updated_at = :readUpdatedAt    -- the row is read again and the update repeated
+  AND created_at = :readCreatedAt
+  AND next_fire_at = :readNextFireAt;
 ```
 
 Failure with retry sets `attempt = attempt + 1` and `next_fire_at = now + backoff * attempt` (keeping `WAITING`).
@@ -856,24 +863,34 @@ SET last_heartbeat = :now,
     state          = 'UP'
 WHERE cluster = :cluster
   AND runner_id = :runner;
+SELECT id
+FROM travako_job
+WHERE cluster = :cluster
+  AND status = 'RUNNING'
+  AND owner = :runner;
 UPDATE travako_job
 SET lease_until = :leaseUntil
-WHERE owner = :runner
+WHERE id IN (:ids)
   AND status = 'RUNNING'
-  AND cluster = :cluster;
+  AND owner = :runner;
 ```
 
-The second statement is skipped by the engine when it has no running jobs.
+The update is left out when the runner has no running jobs.
 
 **reclaimExpired**:
 
 ```sql
+SELECT id
+FROM travako_job
+WHERE cluster = :cluster
+  AND status = 'RUNNING'
+  AND lease_until < :now;
 UPDATE travako_job
 SET status      = 'WAITING',
     owner       = NULL,
     lease_until = NULL,
     version     = version + 1
-WHERE cluster = :cluster
+WHERE id IN (:ids)
   AND status = 'RUNNING'
   AND lease_until < :now;
 ```
@@ -1141,9 +1158,10 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 Constraints and indexes:
 
 - `UNIQUE (cluster_name, job_key)`
-- `INDEX (cluster_name, status, next_fire_at)` serves the claim query
-- `INDEX (cluster_name, status, lease_until)` serves `reclaimExpired`
-- `INDEX (owner)` serves heartbeat lease extension and shutdown release
+- `INDEX (cluster_name, status, next_fire_at)` serves the claim query, and through its `(cluster_name, status)` prefix
+  `reclaimExpired`, heartbeat lease extension and shutdown release, which read only the `RUNNING` rows
+- no index on `lease_until` or `owner`: each lease renewal would rewrite it, and the `RUNNING` rows are at most the
+  workers of all nodes
 
 Compared with v3: the params table is gone (JSON column, no join and no N+1), keys are fewer and shorter, and every hot
 query has an index.

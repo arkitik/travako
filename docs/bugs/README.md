@@ -5,7 +5,7 @@ One file per finding. Only bug 02 has a captured stack trace.
 | # | Bug | Severity | State |
 |---|---|---|---|
 | [01](01-rescheduled-job-completed-by-old-run.md) | A re-created job is marked done by the old run | High | Ignored by owner |
-| [02](02-mysql-skip-locked-deadlock.md) | MySQL: skip-locked claims deadlock | High for `skip-locked` users; the default `portable` is not affected | Resolved: option removed (build passed in QC 010) |
+| [02](02-mysql-skip-locked-deadlock.md) | MySQL: skip-locked claims deadlock | High for `skip-locked` users; see 16 for the default claim | Resolved: option removed (build passed in QC 010) |
 | [03](03-mysql-skip-locked-blocks-other-nodes.md) | MySQL: one open claim leaves other callers with nothing | Medium (`skip-locked` only) | Resolved: option removed (build passed in QC 010) |
 | [04](04-weekday-cron-single-sunday.md) | Migration: a single Sunday with a step runs on the wrong days | High | Ignored by owner |
 | [05](05-huge-backoff-tight-retry-loop.md) | A very large backoff makes a failing job run in a tight loop | Medium | Open |
@@ -19,6 +19,7 @@ One file per finding. Only bug 02 has a captured stack trace.
 | [13](13-concurrent-repair-overwrites-row.md) | Concurrent repair may overwrite an already repaired row | Low | Unverified |
 | [14](14-postgresqlng-not-supported.md) | pgjdbc-ng driver is not recognised | Low | Unverified |
 | [15](15-sample-compose-database-mismatch.md) | Sample: docker-compose does not match application.yml | Low (sample only) | Fixed |
+| [16](16-mysql-default-claim-deadlock.md) | MySQL: claim, complete and heartbeat deadlock | High on MySQL | Fixed |
 
 ## Not filed as bugs
 

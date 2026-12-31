@@ -12,9 +12,6 @@ import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import java.time.Instant
 
-/** Oracle takes at most 1,000 values in one IN list. */
-private const val IN_LIST_LIMIT = 1000
-
 /** The [MaintenanceStore] role: reclaim expired leases, purge old rows. Each statement is idempotent. */
 internal class ExposedMaintenanceStore(
     private val tx: Transactions,
@@ -23,11 +20,9 @@ internal class ExposedMaintenanceStore(
 ) : MaintenanceStore {
     override fun reclaimExpired(cluster: String): Int = tx.run {
         val jobs = tables.jobs
-        jobs.release(
-            (jobs.cluster eq cluster) and (jobs.status eq JobStatus.RUNNING.name) and
-                (jobs.leaseUntil less clock.now()),
-            clock.now(),
-        )
+        val now = clock.now()
+        val expired = (jobs.status eq JobStatus.RUNNING.name) and (jobs.leaseUntil less now)
+        jobs.release((jobs.cluster eq cluster) and expired, expired, now)
     }
 
     override fun purge(
