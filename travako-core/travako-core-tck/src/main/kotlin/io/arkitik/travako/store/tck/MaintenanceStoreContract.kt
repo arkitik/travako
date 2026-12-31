@@ -1,5 +1,6 @@
 package io.arkitik.travako.store.tck
 
+import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.store.NextFire
 import io.arkitik.travako.store.Outcome
@@ -79,5 +80,20 @@ abstract class MaintenanceStoreContract : StoreContract() {
         assertEquals(1, store.purge(CLUSTER, cutoff, cutoff, keep).jobsPurged)
         assertEquals(JobStatus.DONE, store.row("kept").status)
         assertNull(store.find(CLUSTER, "gone"))
+    }
+
+    @Test
+    fun `purge removes every old finished job, however many there are`() {
+        val keys = (1..2500).map { "j$it" }
+        keys.forEach { store.add(it, clock.instant()) }
+        var claims = store.claimDue(BASE_REQUEST.copy(limit = keys.size)).claims
+        while (claims.isNotEmpty()) {
+            claims.forEach { store.complete(it, Outcome.Succeeded(null)) }
+            claims = store.claimDue(BASE_REQUEST.copy(limit = keys.size)).claims
+        }
+        clock.advance(Duration.ofHours(1))
+        val cutoff = clock.instant().minusSeconds(60)
+        assertEquals(keys.size - 1, store.purge(CLUSTER, cutoff, cutoff, setOf("j1")).jobsPurged)
+        assertEquals(listOf("j1"), store.list(CLUSTER, JobFilter()).map { it.spec.key })
     }
 }

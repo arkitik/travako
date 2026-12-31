@@ -10,6 +10,7 @@ import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
+import org.jetbrains.exposed.v1.jdbc.select
 import java.time.Instant
 
 /** The [MaintenanceStore] role: reclaim expired leases, purge old rows. Each statement is idempotent. */
@@ -30,18 +31,33 @@ internal class ExposedMaintenanceStore(
         doneBefore: Instant,
         runnersBefore: Instant,
         keepJobs: Set<String>,
-    ): PurgeResult = tx.run {
+    ): PurgeResult = PurgeResult(purgeJobs(cluster, doneBefore, keepJobs), purgeRunners(cluster, runnersBefore))
+
+    /**
+     * In batches, each in its own transaction, so that no purge holds many row locks for long. A batch is read
+     * without locks and deleted by primary key; the delete repeats that the job is still finished and old, since it may
+     * have been scheduled again after the read.
+     */
+    private fun purgeJobs(cluster: String, doneBefore: Instant, keepJobs: Set<String>): Int {
         val jobs = tables.jobs
-        val runners = tables.runners
         val finished = listOf(JobStatus.DONE.name, JobStatus.FAILED.name)
-        PurgeResult(
-            jobs.deleteWhere {
-                val old = (this.cluster eq cluster) and (status inList finished) and (updatedAt less doneBefore)
-                keepJobs.chunked(IN_LIST_LIMIT).fold(old) { where, keys -> where and (jobKey notInList keys) }
-            },
-            runners.deleteWhere {
-                (this.cluster eq cluster) and (state eq DOWN) and (lastHeartbeat less runnersBefore)
-            },
-        )
+        val old = (jobs.status inList finished) and (jobs.updatedAt less doneBefore)
+        val purged = keepJobs.chunked(IN_LIST_LIMIT)
+            .fold((jobs.cluster eq cluster) and old) { where, keys -> where and (jobs.jobKey notInList keys) }
+        var deleted = 0
+        do {
+            val read = tx.run {
+                val ids = jobs.select(jobs.id).where { purged }.limit(IN_LIST_LIMIT).map { it[jobs.id] }.sorted()
+                if (ids.isNotEmpty()) deleted += jobs.deleteWhere { (id inList ids) and old }
+                ids.size
+            }
+        } while (read == IN_LIST_LIMIT)
+        return deleted
+    }
+
+    private fun purgeRunners(cluster: String, runnersBefore: Instant): Int = tx.run {
+        tables.runners.deleteWhere {
+            (this.cluster eq cluster) and (state eq DOWN) and (lastHeartbeat less runnersBefore)
+        }
     }
 }

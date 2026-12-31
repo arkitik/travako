@@ -794,6 +794,9 @@ if the store reads the row again after the claim.
 All statements are portable (no `RETURNING`, no vendor-specific locking) so the same code runs on PostgreSQL, MySQL,
 MariaDB, Oracle, SQL Server and H2.
 
+**Purge** deletes finished jobs in batches of 1,000, one transaction each: it reads ids without locks and deletes by
+primary key, repeating that the job is still finished and old.
+
 **Updates of normal operation name their rows by primary key.** Claim, complete, heartbeat, release and reclaim put
 `id` in their `WHERE`, never `cluster` or `job_key`. Found through a secondary index, a row is locked index first and
 then row, or the other way round, depending on the statement and the plan, and MySQL answers two such statements with a
