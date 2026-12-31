@@ -9,7 +9,8 @@
 **Input**: User description: "Fix code review findings M9, M1 and M2, in that order of priority. M9: CI on pull
 requests only compiles; run the full verify (tests, static analysis, architecture rules) on pull requests. M1:
 reschedule and updateParams are read-then-write over the whole job spec, so a concurrent cancel is undone or a
-concurrent change is lost. M2: a pause requested during a run is lost when the job is reclaimed or released, and the
+concurrent change is lost (and N6: the start-up sync of a declared job overwrites params changed at the same
+moment). M2: a pause requested during a run is lost when the job is reclaimed or released, and the
 stale flag pauses the job again after a later resume."
 
 ## User Scenarios & Testing *(mandatory)*
@@ -56,6 +57,8 @@ time on one job, many times, and check the job's final state.
    changes are stored.
 4. **Given** no job with a key, **When** its schedule or parameters are changed, **Then** nothing is created and the
    caller is told there is no such job.
+5. **Given** a job declared in code without parameters, **When** its parameters are changed while a node starts,
+   **Then** the changed parameters are kept.
 
 ---
 
@@ -115,6 +118,8 @@ resume it, let it run, and check it is waiting for its next run.
 - **FR-010**: FR-005 to FR-009 MUST hold for every store that passes the shared store contract, and the contract MUST
   test them.
 - **FR-011**: The design documentation MUST state the behaviour of FR-005 to FR-009.
+- **FR-012**: A start-up sync of a declaration without parameters MUST never change stored parameters. (Built ahead of
+  the rest of this feature.)
 
 ## Success Criteria *(mandatory)*
 
@@ -140,7 +145,5 @@ resume it, let it run, and check it is waiting for its next run.
 - The check on pushes to branches may stay as it is; this feature concerns pull requests.
 - Tests marked as slow (today one large migration test) are not part of the default verification and stay out of the
   check.
-- The update of code-declared jobs when a node starts is not a change requested by a caller and stays as it is. It can
-  still overwrite a parameter change made at the same moment.
 - The release workflow (finding M10) is unchanged.
 - Delivery stays at least once, and a running job is never stopped by a pause.

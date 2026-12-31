@@ -19,4 +19,9 @@ data class NewJob(
     val spec: JobSpec,
     val nextFireAt: Instant,
     val onConflict: OnConflict = OnConflict.UPDATE,
+    /**
+     * On a row that exists, leave its params as they are at the time of the write, whatever [spec] says. A new row,
+     * and a damaged row that is repaired, get the params of [spec].
+     */
+    val keepParams: Boolean = false,
 )

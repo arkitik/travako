@@ -759,6 +759,8 @@ A store must guarantee, and the TCK verifies:
     fire time). It may change schedule, handler, params and policies, which apply to the next fire. With `onConflict=KEEP` an existing row is returned
     untouched and `created=false`. With `onConflict=UPDATE_SPEC` only the spec changes (status, fire time and attempt
     stay), and an unknown key is left alone: nothing is created, `created=false`.
+    With `keepParams`, a row that exists keeps the params it has at the time of the write; a new or repaired row
+    gets the params of the spec. The start-up sync sets it for a declaration without params.
 11. Every method is individually atomic. The engine never needs a transaction across calls.
 
 **Rule 15, a schedule changed during a run wins** (rules 12 to 14 are in the store contract of spec 001). `upsertJob`

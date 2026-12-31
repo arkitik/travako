@@ -31,7 +31,9 @@ neither operation can insert.
 not raise the version, so two of them would not detect each other); a lock around read and write (no lock exists
 across nodes).
 
-**Remaining**: the sync of declared jobs at start is also read-then-write. It is not a caller's change and stays.
+**Start-up sync (N6, built)**: it is also read-then-write. A declaration without params sets `NewJob.keepParams`, so
+the store does not write that column on an existing row. Rejected: a conditional update with a version and a retry
+loop, which needs more code for the same result.
 
 ## R4. Which row an update names
 

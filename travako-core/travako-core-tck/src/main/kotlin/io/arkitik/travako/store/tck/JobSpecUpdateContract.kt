@@ -46,4 +46,17 @@ abstract class JobSpecUpdateContract : StoreContract() {
         assertFalse(result.created)
         assertNull(store.find(CLUSTER, "a"))
     }
+
+    @Test
+    fun `an upsert that keeps params leaves them on a row that exists and writes them on a new one`() {
+        val tenant = mapOf("tenant" to "7")
+        val job = NewJob(CLUSTER, spec("a").copy(params = tenant), clock.instant(), keepParams = true)
+        assertTrue(store.upsertJob(job).created)
+        assertEquals(tenant, store.row("a").spec.params)
+        listOf(OnConflict.UPDATE, OnConflict.UPDATE_SPEC).forEach { mode ->
+            store.upsertJob(NewJob(CLUSTER, spec("a", mode.name), clock.instant(), mode, keepParams = true))
+            assertEquals(mode.name, store.row("a").spec.handler)
+            assertEquals(tenant, store.row("a").spec.params)
+        }
+    }
 }

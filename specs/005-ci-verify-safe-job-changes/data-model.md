@@ -12,6 +12,8 @@ No table or column changes. What changes is who writes what.
 | `RUNNING`, same schedule | schedule | params |
 | no row | nothing | nothing |
 
+The start-up sync of a declaration without params writes every spec column but `params` on an existing row.
+
 Both set `updated_at`. `last_fire_at` is cleared when the fire time moves onto it, as `upsertJob` does today.
 
 ## Pause transitions

@@ -67,7 +67,8 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
      * keeps it for `UPDATE_SPEC`; other rows take the new fire time and become schedulable again.
      */
     private fun updated(existing: JobRecord, job: NewJob): JobRecord {
-        val withSpec = existing.copy(spec = job.spec, updatedAt = state.now())
+        val spec = if (job.keepParams) job.spec.copy(params = existing.spec.params) else job.spec
+        val withSpec = existing.copy(spec = spec, updatedAt = state.now())
         if (job.onConflict == OnConflict.UPDATE_SPEC) return withSpec
         if (existing.status == JobStatus.RUNNING) {
             // A changed schedule leaves its first fire on the running row, which `complete` then keeps.

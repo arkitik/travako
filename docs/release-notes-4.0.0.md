@@ -26,6 +26,8 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 ## Modules
 
+- **Custom stores honour `NewJob.keepParams`** (leave the params of an existing row alone), so that a start-up sync
+  cannot overwrite params changed through the API while it runs.
 - **Custom stores add `RunnerStore.runningOf`.** It returns key, version and `createdAt` of a runner's RUNNING jobs in
   one read; the engine uses it instead of one `find` per running job.
 - **Five engine loops.** Lease checks, reclaim and outcome retries run on their own thread (one more per node), so a slow

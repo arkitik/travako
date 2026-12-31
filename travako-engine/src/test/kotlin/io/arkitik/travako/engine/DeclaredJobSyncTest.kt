@@ -3,6 +3,7 @@ package io.arkitik.travako.engine
 import io.arkitik.travako.JobSpec
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
+import io.arkitik.travako.store.JobStore
 import io.arkitik.travako.store.Outcome
 import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
@@ -45,6 +46,29 @@ internal class DeclaredJobSyncTest {
         admin.updateParams("daily", mapOf("tenant" to "7"))
         sync(daily)
         assertEquals(mapOf("tenant" to "7"), kit.store.find(CLUSTER, "daily")?.spec?.params)
+    }
+
+    /** Syncs [declared] while the api changes the params between the sync's read of the row and its write. */
+    private fun syncWhileParamsChange(declared: JobSpec, params: Map<String, String>) {
+        var pending = true
+        val racing = object : JobStore by kit.store {
+            override fun find(cluster: String, key: String) = kit.store.find(cluster, key).also {
+                if (pending) {
+                    pending = false
+                    admin.updateParams(key, params)
+                }
+            }
+        }
+        DeclaredJobSync(SpecWriter(CLUSTER, racing, kit.store), listOf(declared), SyncMode.DECLARED_WINS).sync()
+    }
+
+    @Test
+    fun `params changed through the api while the sync runs are not overwritten`() {
+        sync(daily)
+        syncWhileParamsChange(daily.copy(handler = "other"), mapOf("tenant" to "7"))
+        assertEquals(mapOf("tenant" to "7"), kit.store.find(CLUSTER, "daily")?.spec?.params)
+        syncWhileParamsChange(daily.copy(schedule = Schedule.afterEach(Duration.ofHours(1))), mapOf("tenant" to "8"))
+        assertEquals(mapOf("tenant" to "8"), kit.store.find(CLUSTER, "daily")?.spec?.params)
     }
 
     @Test

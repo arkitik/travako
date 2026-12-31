@@ -43,6 +43,7 @@ No foundational tasks: the three stories need no shared groundwork.
 
 - [ ] T007 [US2] Write `TCK/JobChangeContract.kt` asserting rules 1 to 5 of contracts/job-store.md and every row of data-model.md "Schedule and params changes" (include a `DONE` job, a `PAUSED` job, a `RUNNING` job completed afterwards, and `last_fire_at` when the time moves onto it); register it as an inner class in `TCK/TravakoStoreContract.kt`
 - [ ] T008 [P] [US2] In `travako-engine/src/test/kotlin/io/arkitik/travako/engine/JobAdminTest.kt` add: a delete landing between the engine's read and its write leaves no job (wrap the `JobStore`), for `reschedule` and `updateParams`; an invalid schedule or blank params key is still rejected
+- [X] T008a [P] [US2] Tests for FR-012: `TCK/JobSpecUpdateContract.kt` (an upsert with `keepParams`) and `travako-engine/src/test/kotlin/io/arkitik/travako/engine/DeclaredJobSyncTest.kt` (params changed between the sync's read and write)
 
 ### Implementation
 
@@ -50,7 +51,8 @@ No foundational tasks: the three stories need no shared groundwork.
 - [ ] T010 [US2] Create `MEM/JobChange.kt` (object holding the row transitions) with `MEM-TEST/JobChangeTest.kt`: move `created`, `updated` and `pausedState` out of `MEM/InMemoryJobStore.kt`, add the schedule change of data-model.md, and implement both operations in `InMemoryJobStore`
 - [ ] T011 [P] [US2] Create `EXP/JobChanges.kt` with `EXP-TEST/JobChangesTest.kt`: read the row's id, then update by id (research.md R4). `updateParams` writes params and `updated_at`. `updateSchedule` writes only the schedule columns and the state of data-model.md, conditional on the status and schedule read, looking again when it matches no row (as `EXP/JobUpserts.kt` does)
 - [ ] T012 [US2] Create `EXP/JobSpecColumns.kt` with `EXP-TEST/JobSpecColumnsTest.kt`: move `fill` out of `EXP/JobRowMapper.kt` and split it into the schedule, params and remaining columns; update its callers (`fillNew`, `EXP/JobUpserts.kt`); delegate both operations from `EXP/ExposedJobStore.kt` to `JobChanges`
-- [ ] T013 [US2] In `travako-engine/src/main/kotlin/io/arkitik/travako/engine/JobAdmin.kt` make `reschedule` compute the first fire and call `updateSchedule`, and `updateParams` validate through `spec.copy` and call `updateParams`; both return the job read afterwards, or null. `declare` keeps `updateSpec`
+- [X] T012a [US2] Add `NewJob.keepParams` and honour it in `EXP/JobRowMapper.kt` (`fill`), `EXP/JobUpserts.kt` and `MEM/InMemoryJobStore.kt`; `declare` sets it for a declaration without params
+- [ ] T013 [US2] In `travako-engine/src/main/kotlin/io/arkitik/travako/engine/JobAdmin.kt` make `reschedule` compute the first fire and call `updateSchedule`, and `updateParams` validate through `spec.copy` and call `updateParams`; both return the job read afterwards, or null. `declare` keeps `updateSpec`, which now passes `keepParams`
 - [ ] T014 [US2] Add to `EXP-TEST/LockOrderScenarios.kt` a case racing each new operation with `complete` on MySQL, and extend `UpdateShapeScenarios` so their updates name rows by id only
 - [ ] T015 [US2] Update the `JobStore` listing and the reschedule/updateParams text in `docs/design/v4-design.md`; note the two new methods for custom stores in `docs/release-notes-4.0.0.md`
 - [ ] T016 [US2] Run `mvn -B verify` with the shared databases; compare with the T001 baseline; commit as `fix(store)!:`

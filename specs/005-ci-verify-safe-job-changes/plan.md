@@ -6,7 +6,8 @@
 
 - **M9**: a new pull-request workflow runs `mvn -B verify`, with databases started by Testcontainers.
 - **M1**: two new store operations change only a job's schedule or only its params, and never insert. The engine stops
-  writing a whole spec that it read earlier.
+  writing a whole spec that it read earlier. The start-up sync of a declaration without params already leaves them
+  alone (`NewJob.keepParams`, done ahead: N6).
 - **M2**: releasing a job applies a pending pause in the same update; claim, pause and resume clear the flag.
 
 Order: M9, M1, M2. Each is its own commit and can ship alone.

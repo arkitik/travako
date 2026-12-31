@@ -66,8 +66,8 @@ internal class JobRowMapper(val jobs: JobTable, private val damaged: DamagedRows
         )
     }
 
-    /** Sets every spec column; the same code serves an insert and an update. */
-    fun fill(statement: UpdateBuilder<*>, spec: JobSpec) {
+    /** Sets every spec column, or all but params; the same code serves an insert and an update. */
+    fun fill(statement: UpdateBuilder<*>, spec: JobSpec, keepParams: Boolean = false) {
         val columns = ScheduleColumns.of(spec.schedule)
         statement[jobs.handler] = spec.handler
         statement[jobs.scheduleType] = columns.type
@@ -78,7 +78,7 @@ internal class JobRowMapper(val jobs: JobTable, private val damaged: DamagedRows
         statement[jobs.maxAttempts] = spec.maxAttempts
         statement[jobs.backoffMs] = spec.backoff.toMillis()
         statement[jobs.timeoutMs] = spec.timeout?.toMillis()
-        statement[jobs.params] = ParamsJson.encode(spec.params)
+        if (!keepParams) statement[jobs.params] = ParamsJson.encode(spec.params)
     }
 
     /** Sets the whole row of a job that is created now; [id] is the generated key. */

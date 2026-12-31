@@ -52,33 +52,35 @@ internal class SpecWriter(
     private val jobs: JobStore,
     private val clock: StoreClock,
 ) {
-    fun upsert(spec: JobSpec, onConflict: OnConflict, at: Instant? = null): UpsertResult =
-        jobs.upsertJob(NewJob(cluster, spec, at ?: firstFire(spec), onConflict))
+    fun upsert(spec: JobSpec, onConflict: OnConflict, at: Instant? = null, keepParams: Boolean = false): UpsertResult =
+        jobs.upsertJob(NewJob(cluster, spec, at ?: firstFire(spec), onConflict, keepParams))
 
     /**
      * Changes the spec of an existing job and nothing else: its state and fire time stay (OnConflict.UPDATE_SPEC).
      * A job deleted meanwhile stays deleted: the store does nothing for an unknown key.
      */
-    fun updateSpec(spec: JobSpec) {
-        jobs.upsertJob(NewJob(cluster, spec, clock.now(), OnConflict.UPDATE_SPEC))
+    fun updateSpec(spec: JobSpec, keepParams: Boolean = false) {
+        jobs.upsertJob(NewJob(cluster, spec, clock.now(), OnConflict.UPDATE_SPEC, keepParams))
     }
 
     /**
      * Applies a code-declared spec at start (design 8): a new job is created; an existing one takes the declared
      * schedule, handler and policies. Its runtime state stays: a finished job stays finished, the next fire of an
      * unchanged schedule is not moved, a paused job stays paused, and params set through the API are kept when the
-     * declaration has none. Only a changed schedule gets a new first fire.
+     * declaration has none: they are then not written at all, so a change made through the API while this runs
+     * survives. Only a changed schedule gets a new first fire.
      */
     fun declare(spec: JobSpec) {
+        val keep = spec.params.isEmpty()
         val existing = jobs.find(cluster, spec.key)
         if (existing == null) {
-            upsert(spec, OnConflict.UPDATE)
+            upsert(spec, OnConflict.UPDATE, keepParams = keep)
             return
         }
-        val declared = if (spec.params.isEmpty()) spec.copy(params = existing.spec.params) else spec
+        val declared = if (keep) spec.copy(params = existing.spec.params) else spec
         when {
-            declared.schedule != existing.spec.schedule -> upsert(declared, OnConflict.UPDATE)
-            declared != existing.spec -> updateSpec(declared)
+            declared.schedule != existing.spec.schedule -> upsert(declared, OnConflict.UPDATE, keepParams = keep)
+            declared != existing.spec -> updateSpec(declared, keep)
         }
     }
 

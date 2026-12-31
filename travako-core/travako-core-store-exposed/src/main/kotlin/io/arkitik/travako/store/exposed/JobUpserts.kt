@@ -80,7 +80,7 @@ internal class JobUpserts(
      */
     private fun replaceSpec(existing: JobRecord, job: NewJob): Boolean = tx.run {
         jobs.update({ unchanged(existing) }) {
-            mapper.fill(it, job.spec)
+            mapper.fill(it, job.spec, job.keepParams)
             if (reschedulesRun(existing, job)) {
                 it[nextFireAt] = job.nextFireAt
                 it[attempt] = 0
@@ -97,7 +97,7 @@ internal class JobUpserts(
     private fun replaceAll(existing: JobRecord, job: NewJob): Boolean = tx.run {
         val status = if (existing.status == JobStatus.PAUSED) JobStatus.PAUSED else JobStatus.WAITING
         jobs.update({ unchanged(existing) }) {
-            mapper.fill(it, job.spec)
+            mapper.fill(it, job.spec, job.keepParams)
             it[this.status] = status.name
             it[nextFireAt] = job.nextFireAt
             if (movesToLastFire(existing, job)) it[lastFireAt] = null
