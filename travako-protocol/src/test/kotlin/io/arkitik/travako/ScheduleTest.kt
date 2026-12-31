@@ -68,4 +68,15 @@ internal class ScheduleTest {
         val error = assertFailsWith<TravakoException> { Schedule.every(Duration.ZERO) }
         assertTrue(error.message!!.contains("period"))
     }
+
+    @Test
+    fun `initial delays must be whole milliseconds, since that is how they are stored`() {
+        val second = Duration.ofSeconds(1)
+        listOf(Duration.ofNanos(500_000), Duration.ofNanos(1_500_000)).forEach {
+            assertFailsWith<InvalidJobSpec> { Schedule.FixedRate(second, it) }
+            assertFailsWith<InvalidJobSpec> { Schedule.FixedDelay(second, it) }
+        }
+        Schedule.FixedRate(second, Duration.ZERO)
+        Schedule.FixedDelay(second, Duration.ofMillis(1))
+    }
 }

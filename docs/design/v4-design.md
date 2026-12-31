@@ -443,6 +443,7 @@ data class JobSpec(
     val maxAttempts: Int = 1,                     // tries per fire (1 = no retry)
     val backoff: Duration = Duration.ofSeconds(30), // delay before retry n is backoff * n
     val timeout: Duration? = null,                // interrupts the worker and counts as a failure
+    // backoff, timeout and Schedule's initialDelay are stored in ms: finer values raise InvalidJobSpec
 ) {
     sealed interface Misfire {
         data object FireNow : Misfire;

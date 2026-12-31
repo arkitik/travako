@@ -101,4 +101,14 @@ internal class JobSpecTest {
         assertEquals(1000, JobFilter().limit)
         assertFailsWith<IllegalArgumentException> { JobFilter(limit = 0) }
     }
+
+    @Test
+    fun `timeout and backoff must be whole milliseconds, since that is how they are stored`() {
+        val every = Schedule.every(Duration.ofSeconds(1))
+        listOf(Duration.ofNanos(500_000), Duration.ofNanos(1_500_000)).forEach {
+            assertFailsWith<InvalidJobSpec> { JobSpec("k", "h", every, timeout = it) }
+            assertFailsWith<InvalidJobSpec> { JobSpec("k", "h", every, backoff = it) }
+        }
+        JobSpec("k", "h", every, backoff = Duration.ZERO, timeout = Duration.ofMillis(1))
+    }
 }

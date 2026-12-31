@@ -19,6 +19,7 @@ sealed interface Schedule {
         init {
             requirePositive("period", period)
             requireNotNegative("initialDelay", initialDelay)
+            requireWholeMillis("initialDelay", initialDelay)
         }
     }
 
@@ -27,6 +28,7 @@ sealed interface Schedule {
         init {
             requirePositive("delay", delay)
             requireNotNegative("initialDelay", initialDelay)
+            requireWholeMillis("initialDelay", initialDelay)
         }
     }
 

@@ -21,7 +21,11 @@ data class JobSpec(
         if (params.keys.any { it.isBlank() }) invalid("params", "keys must not be blank")
         if (maxAttempts < 1) invalid("maxAttempts", "must be at least 1 but was $maxAttempts")
         requireNotNegative("backoff", backoff)
-        timeout?.let { requirePositive("timeout", it) }
+        requireWholeMillis("backoff", backoff)
+        timeout?.let {
+            requirePositive("timeout", it)
+            requireWholeMillis("timeout", it)
+        }
     }
 
     /** What to do with a fire that was missed while no node ran the job. */
