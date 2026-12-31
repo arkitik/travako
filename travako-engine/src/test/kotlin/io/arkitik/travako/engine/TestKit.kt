@@ -68,6 +68,8 @@ internal class Recorder : TravakoListener {
 
     override fun onSkipped(jobKey: String, scheduledAt: Instant) { events += "skipped:$jobKey" }
 
+    override fun onMisfire(jobKey: String, scheduledAt: Instant) { events += "misfire:$jobKey" }
+
     override fun onLeaseLost(ctx: JobContext) { events += "leaseLost:${ctx.jobKey}" }
 
     override fun onHandlerMissing(jobKey: String, handler: String) { events += "missing:$jobKey:$handler" }

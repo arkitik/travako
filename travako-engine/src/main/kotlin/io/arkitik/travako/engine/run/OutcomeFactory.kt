@@ -25,6 +25,8 @@ internal class OutcomeFactory(
         else -> Outcome.Failed(nextFire(claim, time), retry = false, error = describe(error))
     }
 
+    fun isMisfire(claim: Claim, time: StoreClock): Boolean = misfire.isMisfire(claim, time)
+
     /** Skipped when the claim is a misfire and the job's policy is SKIP; null otherwise. */
     fun skipIfMisfire(claim: Claim, time: StoreClock): Outcome.Skipped? {
         return if (misfire.mustSkip(claim, time)) Outcome.Skipped(nextFire(claim, time)) else null

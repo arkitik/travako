@@ -53,6 +53,9 @@ internal class ListenerDispatcher(private val listeners: List<TravakoListener>) 
         each("onSkipped") { it.onSkipped(jobKey, scheduledAt) }
     }
 
+    override fun onMisfire(jobKey: String, scheduledAt: Instant) =
+        each("onMisfire") { it.onMisfire(jobKey, scheduledAt) }
+
     override fun onLeaseLost(ctx: JobContext) = each("onLeaseLost") { it.onLeaseLost(ctx) }
 
     override fun onHandlerMissing(jobKey: String, handler: String) =

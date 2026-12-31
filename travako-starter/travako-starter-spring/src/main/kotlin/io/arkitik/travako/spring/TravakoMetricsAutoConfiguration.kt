@@ -34,7 +34,7 @@ class TravakoMetricsAutoConfiguration {
         properties: TravakoProperties,
         beans: ListableBeanFactory,
     ): TravakoListener = TravakoMetrics(
-        registry, OrphanCount(travako, Clock.systemUTC(), resolver(properties, beans)), properties.misfireThreshold,
+        registry, OrphanCount(travako, Clock.systemUTC(), resolver(properties, beans)),
     )
 
     // The same rule as the engine's job factory (class beans, allow-listed packages), only asked, never run.

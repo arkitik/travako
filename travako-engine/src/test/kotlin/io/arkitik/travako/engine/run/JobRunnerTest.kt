@@ -8,6 +8,7 @@ import io.arkitik.travako.engine.SpecWriter
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.engine.EVERY_MINUTE
+import io.arkitik.travako.engine.REQUEST
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
 import io.arkitik.travako.engine.event.ListenerDispatcher
@@ -111,6 +112,23 @@ internal class JobRunnerTest {
         run(kit.claim(JobSpec("job", "h", EVERY_MINUTE, misfire = JobSpec.Misfire.Skip), late))
         assertEquals(false, ran)
         assertEquals(listOf("skipped:job"), recorder.events)
+    }
+
+    @Test
+    fun `a late fire that runs anyway is reported as a misfire`() {
+        registry.register("h", Job { })
+        run(kit.claim(at = kit.clock.instant().minusSeconds(120)))
+        assertEquals(listOf("claimed:job", "started:job", "misfire:job", "succeeded:job"), recorder.events)
+    }
+
+    @Test
+    fun `running a fire again after it was cut short is not a misfire, however late`() {
+        registry.register("h", Job { })
+        kit.claim()
+        kit.clock.advance(Duration.ofMinutes(5))
+        kit.store.reclaimExpired("c")
+        run(kit.store.claimDue(REQUEST).claims.single())
+        assertEquals(listOf("claimed:job", "started:job", "succeeded:job"), recorder.events)
     }
 
     @Test

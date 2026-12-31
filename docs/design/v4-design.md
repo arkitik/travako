@@ -1114,6 +1114,8 @@ policy:
 - `FireNow` (default): run once now. The missed fires between are not replayed; the next fire is computed from now.
 - `Skip`: do not run; call `complete(claim, Skipped(next))` with the next future fire.
 
+A `FireNow` misfire that runs is reported with `onMisfire`; a `Skip` one with `onSkipped`.
+
 A fire that was started and cut short is not a misfire, however late it is claimed again: `Interrupted`,
 `reclaimExpired` and the runner release record `last_fire_at = next_fire_at` on a first try.
 
@@ -1266,6 +1268,7 @@ interface TravakoListener {
     fun onSucceeded(ctx: JobContext, took: Duration) {}
     fun onFailed(ctx: JobContext, error: Throwable, willRetry: Boolean) {}
     fun onSkipped(jobKey: String, scheduledAt: Instant) {}
+    fun onMisfire(jobKey: String, scheduledAt: Instant) {}
     fun onLeaseLost(ctx: JobContext) {}
     fun onHandlerMissing(jobKey: String, handler: String) {}
     fun onStoreError(operation: String, error: Throwable) {}
@@ -1276,8 +1279,7 @@ All listeners are called through one class, `event.ListenerDispatcher`. An excep
 caught and logged and the next listener is still called; it never affects scheduling.
 
 **Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `handler`, `outcome` =
-`success`/`retry`/`failure`), `travako.jobs.skipped` (counter), `travako.jobs.misfires` (counter, approximate: lateness
-is measured with the node clock), `travako.jobs.lease.lost` (counter, includes runs cancelled during a full outage), `travako.jobs.handler.missing` (counter),
+`success`/`retry`/`failure`), `travako.jobs.skipped` (counter), `travako.jobs.misfires` (counter, `onMisfire`), `travako.jobs.lease.lost` (counter, includes runs cancelled during a full outage), `travako.jobs.handler.missing` (counter),
 `travako.workers.active` (gauge, derived from the listener events, so approximate), `travako.store.errors` (counter; tag
 `operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler, refreshed at most every 30 s).
 `travako.workers.queue` and `travako.poll.claimed` are not published: the listener SPI has no event for them (an engine

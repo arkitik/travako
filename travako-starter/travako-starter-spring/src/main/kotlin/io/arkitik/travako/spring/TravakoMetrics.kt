@@ -6,22 +6,18 @@ import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.SmartInitializingSingleton
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
 /**
  * The Micrometer metrics (contracts/starter-api.md), built from the engine's listener events alone: the starter holds
  * no scheduling logic. It binds to the application's `MeterRegistry` once all singletons exist, so the order of
- * auto-configuration does not matter; with no registry it does nothing. `travako.jobs.misfires` counts first tries that
- * start later than `misfire-threshold` after their fire time, by this node's clock. No meter is tagged with the job
- * key: keys are unbounded, and every tag value is a new meter that the registry never releases.
+ * auto-configuration does not matter; with no registry it does nothing. No meter is tagged with the job key: keys are
+ * unbounded, and every tag value is a new meter that the registry never releases.
  */
 internal class TravakoMetrics(
     private val registry: ObjectProvider<MeterRegistry>,
     private val orphans: OrphanCount,
-    private val misfireThreshold: Duration,
-    private val clock: Clock = Clock.systemUTC(),
 ) : TravakoListener, SmartInitializingSingleton {
     @Volatile private var meters: MeterRegistry? = null
     private val runs = RunLedger()
@@ -35,8 +31,10 @@ internal class TravakoMetrics(
 
     override fun onStarted(ctx: JobContext) {
         runs.begin(ctx)
-        val late = Duration.between(ctx.scheduledAt, clock.instant()) > misfireThreshold
-        if (ctx.attempt == 1 && late) meters?.counter("travako.jobs.misfires")?.increment()
+    }
+
+    override fun onMisfire(jobKey: String, scheduledAt: Instant) {
+        meters?.counter("travako.jobs.misfires")?.increment()
     }
 
     override fun onSucceeded(ctx: JobContext, took: Duration) = finish(ctx, "success", took)

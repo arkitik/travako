@@ -75,7 +75,7 @@ The application may add any number of `TravakoListener` beans; the engine receiv
 |-------------------------------|---------|-----------------------------|-------------------------------------------------------------|
 | `travako.jobs.executions`     | timer   | `handler`, `outcome`        | `onSucceeded` (`success`), `onFailed` (`retry` or `failure`) |
 | `travako.jobs.skipped`        | counter | none                        | `onSkipped`                                                 |
-| `travako.jobs.misfires`       | counter | none                        | `onClaimed` later than `misfire-threshold`                  |
+| `travako.jobs.misfires`       | counter | none                        | `onMisfire`                                                 |
 | `travako.jobs.lease.lost`     | counter | none                        | `onLeaseLost`                                               |
 | `travako.jobs.handler.missing`| counter | none                        | `onHandlerMissing`                                          |
 | `travako.store.errors`        | counter | `operation`                 | `onStoreError`                                              |

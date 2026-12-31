@@ -28,7 +28,6 @@ internal class TravakoMetricsTest {
     private val registry = SimpleMeterRegistry()
     private val clock = MutableClock(Instant.parse("2026-01-01T00:00:00Z"))
     private val travako: Travako = TravakoEngine.builder().cluster("c").store(InMemoryStore(clock)).build()
-    private val threshold = Duration.ofSeconds(30)
 
     private fun metrics(withRegistry: Boolean = true): TravakoMetrics {
         val registries = DefaultListableBeanFactory().apply { if (withRegistry) registerSingleton("r", registry) }
@@ -36,8 +35,6 @@ internal class TravakoMetricsTest {
         return TravakoMetrics(
             registries.getBeanProvider(MeterRegistry::class.java),
             OrphanCount(facades.getBeanProvider(Travako::class.java), clock),
-            threshold,
-            clock,
         ).also { it.afterSingletonsInstantiated() }
     }
 
@@ -71,13 +68,11 @@ internal class TravakoMetricsTest {
     }
 
     @Test
-    fun `a first try that starts later than the threshold is a misfire and a retry or a timely start is not`() {
+    fun `a misfire is what the engine reports, not what a late start looks like to this node`() {
         val metrics = metrics()
-        val late = clock.instant().minusSeconds(31)
-        metrics.onStarted(FakeContext(scheduledAt = clock.instant().minusSeconds(29), fence = 1))
-        metrics.onStarted(FakeContext(scheduledAt = late, attempt = 2, fence = 2))
+        metrics.onStarted(FakeContext(scheduledAt = clock.instant().minusSeconds(3600), attempt = 1))
         assertNull(registry.find("travako.jobs.misfires").counter()?.takeIf { it.count() > 0 })
-        metrics.onStarted(FakeContext(scheduledAt = late, attempt = 1, fence = 3))
+        metrics.onMisfire("a", clock.instant())
         assertEquals(1.0, registry.get("travako.jobs.misfires").counter().count())
     }
 

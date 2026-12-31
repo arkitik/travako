@@ -27,8 +27,6 @@ internal class TravakoMetricsLeaseAndOrphanTest {
         return TravakoMetrics(
             registries.getBeanProvider(MeterRegistry::class.java),
             OrphanCount(facades.getBeanProvider(Travako::class.java), clock, resolves),
-            Duration.ofSeconds(30),
-            clock,
         ).also { it.afterSingletonsInstantiated() }
     }
 

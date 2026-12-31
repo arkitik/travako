@@ -33,7 +33,6 @@ internal class LostLeaseWithEngineTest {
         val metrics = TravakoMetrics(
             registries.getBeanProvider(MeterRegistry::class.java),
             OrphanCount(facades.getBeanProvider(Travako::class.java), Clock.systemUTC()) { true },
-            Duration.ofSeconds(30),
         )
         travako = TravakoEngine.builder().cluster("c").store(InMemoryStore()).workers(2).listener(metrics)
             .handler("stuck", Job { starts.incrementAndGet(); release.await(30, TimeUnit.SECONDS) })

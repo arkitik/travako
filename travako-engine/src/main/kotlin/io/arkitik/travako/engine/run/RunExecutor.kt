@@ -40,13 +40,13 @@ internal class RunExecutor(
     private val log = LoggerFactory.getLogger(RunExecutor::class.java)
 
     /** [leasedAt] is the `System.nanoTime` taken before the claim was requested. */
-    fun run(job: Job, claim: Claim, leasedAt: Long): RunResult {
+    fun run(job: Job, claim: Claim, leasedAt: Long, misfired: Boolean): RunResult {
         val ctx = RunContext(claim, runnerId, leasedAt)
         running.add(ctx)
         ctx.bind(Thread.currentThread())
         val started = System.nanoTime()
         val guard = watch.watch(ctx)
-        val error = call(job, ctx)
+        val error = call(job, ctx, misfired)
         val timedOut = end(ctx, guard)
         return RunResult(ctx, if (timedOut) timeoutError(ctx) else error, Duration.ofNanos(System.nanoTime() - started))
     }
@@ -54,10 +54,11 @@ internal class RunExecutor(
     /** Runs the handler; what it threw, or null. */
     // Suppressed on purpose: a job is foreign code and may throw anything; every throwable means "the run failed".
     @Suppress("TooGenericExceptionCaught")
-    private fun call(job: Job, ctx: RunContext): Throwable? = labelled(ctx) {
+    private fun call(job: Job, ctx: RunContext, misfired: Boolean): Throwable? = labelled(ctx) {
         try {
             events.onClaimed(ctx)
             events.onStarted(ctx)
+            if (misfired) events.onMisfire(ctx.jobKey, ctx.scheduledAt)
             job.run(ctx)
             null
         } catch (e: Throwable) {

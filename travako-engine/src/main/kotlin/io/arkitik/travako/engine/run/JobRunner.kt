@@ -58,7 +58,8 @@ internal class JobRunner(
             complete(claim, skipped)
             return
         }
-        finish(claim, time, executor.run(job, claim, leasedAt))
+        // A misfire that gets here runs anyway (FireNow).
+        finish(claim, time, executor.run(job, claim, leasedAt, outcomes.isMisfire(claim, time)))
     }
 
     private fun finish(claim: Claim, time: StoreClock, result: RunResult) {
