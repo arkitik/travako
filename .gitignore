@@ -38,3 +38,5 @@ graphify-out/**
 CLAUDE.md
 .flattened-pom.xml
 .archify/
+/out/
+.openidea/
