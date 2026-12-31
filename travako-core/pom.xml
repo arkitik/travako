@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xmlns="http://maven.apache.org/POM/4.0.0"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.0</modelVersion>
-    <parent>
-        <groupId>io.arkitik.travako</groupId>
-        <artifactId>travako</artifactId>
-        <version>${revision}</version>
-    </parent>
+  xmlns="http://maven.apache.org/POM/4.0.0"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.arkitik.travako</groupId>
+    <artifactId>travako</artifactId>
+    <version>${revision}</version>
+  </parent>
 
-    <artifactId>travako-core</artifactId>
-    <name>Travako Core - Store Contract and Test Kit</name>
-    <packaging>pom</packaging>
-    <modules>
-        <module>travako-core-store</module>
-        <module>travako-core-store-memory</module>
-        <module>travako-core-tck</module>
-        <module>travako-core-store-exposed</module>
-    </modules>
+  <artifactId>travako-core</artifactId>
+  <name>Travako Core - Store Contract and Test Kit</name>
+  <packaging>pom</packaging>
+  <modules>
+    <module>travako-core-store</module>
+    <module>travako-core-store-memory</module>
+    <module>travako-core-tck</module>
+    <module>travako-core-store-exposed</module>
+  </modules>
 </project>

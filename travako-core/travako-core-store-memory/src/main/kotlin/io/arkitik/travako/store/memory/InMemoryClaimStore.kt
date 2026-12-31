@@ -31,11 +31,11 @@ internal class InMemoryClaimStore(private val state: InMemoryState) : ClaimStore
     /** `createdAt` tells a job deleted and created again under the same key from the one that was claimed. */
     private fun ownsClaim(job: JobRecord, claim: Claim): Boolean =
         job.status == JobStatus.RUNNING && job.owner == claim.job.owner && job.version == claim.fence &&
-            job.createdAt == claim.job.createdAt
+                job.createdAt == claim.job.createdAt
 
     private fun claimable(job: JobRecord, request: ClaimRequest): Boolean =
         job.cluster == request.cluster && job.status == JobStatus.WAITING && job.nextFireAt != null &&
-            job.spec.handler !in request.excludeHandlers &&
+                job.spec.handler !in request.excludeHandlers &&
             (job.spec.handler in request.handlers || request.handlerPrefixes.any { job.spec.handler.startsWith(it) })
 
     /** The fire time of a retry is the one of its first try (`lastFireAt`), not the backed-off due time. */

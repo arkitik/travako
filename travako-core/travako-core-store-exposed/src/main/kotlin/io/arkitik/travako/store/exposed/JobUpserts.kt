@@ -91,8 +91,8 @@ internal class JobUpserts(
 
     /** A changed schedule leaves its first fire on the running row, which `complete` then keeps (rule 15). */
     private fun reschedulesRun(existing: JobRecord, job: NewJob): Boolean = job.onConflict == OnConflict.UPDATE &&
-        existing.status == JobStatus.RUNNING &&
-        ScheduleColumns.of(existing.spec.schedule) != ScheduleColumns.of(job.spec.schedule)
+            existing.status == JobStatus.RUNNING &&
+            ScheduleColumns.of(existing.spec.schedule) != ScheduleColumns.of(job.spec.schedule)
 
     private fun replaceAll(existing: JobRecord, job: NewJob): Boolean = tx.run {
         val status = if (existing.status == JobStatus.PAUSED) JobStatus.PAUSED else JobStatus.WAITING
@@ -119,5 +119,5 @@ internal class JobUpserts(
      */
     private fun unchanged(existing: JobRecord) =
         (jobs.cluster eq existing.cluster) and (jobs.jobKey eq existing.spec.key) and
-            (jobs.status eq existing.status.name)
+                (jobs.status eq existing.status.name)
 }

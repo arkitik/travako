@@ -22,5 +22,5 @@ public class ExposedStore internal constructor(parts: StoreParts) :
     /** Applies the schema mode of [config] first; with `SchemaMode.VALIDATE` a missing table fails here. */
     @JvmOverloads
     public constructor(dataSource: DataSource, config: ExposedStoreConfig = ExposedStoreConfig()) :
-        this(StoreParts(dataSource, config))
+            this(StoreParts(dataSource, config))
 }

@@ -30,8 +30,10 @@ internal abstract class PrefixScenarios(target: TestTarget) : ScenarioBase(targe
     @Test
     fun `the longest prefix creates its tables and indexes`() {
         val prefix = "a".repeat(MAX_PREFIX)
-        assertTrue(store(ExposedStoreConfig(tablePrefix = prefix, schemaMode = SchemaMode.CREATE))
-            .upsertJob(job("a")).created)
+        assertTrue(
+            store(ExposedStoreConfig(tablePrefix = prefix, schemaMode = SchemaMode.CREATE))
+                .upsertJob(job("a")).created
+        )
     }
 
     private companion object {

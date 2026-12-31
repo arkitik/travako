@@ -41,9 +41,9 @@ internal fun JdbcTransaction.lockOracle(name: String, timeout: Duration, warn: (
 /** The WARN of the Oracle fallback: which store (lock name), which database and user, why, and the consequence. */
 internal fun unlockedMessage(jdbc: Connection, name: String): String =
     "Travako store '$name': the Oracle user '${jdbc.metaData.userName}' on '${maskedUrl(jdbc.metaData.url)}' " +
-        "may not execute SYS.DBMS_LOCK, so the creation of the schema (schema-mode create) is not serialized and " +
+            "may not execute SYS.DBMS_LOCK, so the creation of the schema (schema-mode create) is not serialized and " +
         "nodes that start for the first time at the same moment are unprotected; grant EXECUTE ON SYS.DBMS_LOCK to " +
-        "that user, or create the schema once (Liquibase, or one node)"
+            "that user, or create the schema once (Liquibase, or one node)"
 
 /** The answer of `DBMS_LOCK.REQUEST`, or null when this user may not execute the package. */
 private fun oracleStatus(jdbc: Connection, name: String, timeout: Duration): Int? =
@@ -80,8 +80,8 @@ internal fun maskedUrl(url: String?): String = url.orEmpty()
 private fun requestOracle(jdbc: Connection, name: String, seconds: Long): Int =
     jdbc.prepareCall(
         "DECLARE h VARCHAR2(128); BEGIN DBMS_LOCK.ALLOCATE_UNIQUE(?, h); " +
-            "? := DBMS_LOCK.REQUEST(lockhandle => h, lockmode => $ORACLE_X_MODE, timeout => ?, " +
-            "release_on_commit => FALSE); END;",
+                "? := DBMS_LOCK.REQUEST(lockhandle => h, lockmode => $ORACLE_X_MODE, timeout => ?, " +
+                "release_on_commit => FALSE); END;",
     ).use { call ->
         call.setString(PARAM_NAME, name)
         call.registerOutParameter(PARAM_STATUS, Types.INTEGER)

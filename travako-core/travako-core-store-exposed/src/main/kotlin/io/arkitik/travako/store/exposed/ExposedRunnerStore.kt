@@ -59,7 +59,7 @@ internal class ExposedRunnerStore(
     private fun takeOver(runner: RunnerInfo): Boolean {
         val now = clock.now()
         val free = (runners.host eq runner.host) or (runners.state neq UP) or
-            (runners.lastHeartbeat less now.minus(runner.aliveWithin))
+                (runners.lastHeartbeat less now.minus(runner.aliveWithin))
         return runners.update({ named(runner.cluster, runner.runnerId) and free }) {
             it[host] = runner.host
             it[state] = UP

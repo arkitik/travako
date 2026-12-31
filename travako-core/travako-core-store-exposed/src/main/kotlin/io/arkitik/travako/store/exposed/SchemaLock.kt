@@ -73,7 +73,7 @@ internal fun schemaLockName(tables: Tables): String = "travako.schema.${tables.j
 /** The failure of a node that waited [timeout] for the schema lock. */
 internal fun lockTimedOut(timeout: Duration, cause: Throwable? = null) = StoreFailure(
     "the schema creation lock was not obtained within ${timeout.toMillis()} ms: another node is creating the " +
-        "schema; start again when it is done, or create the schema once (Liquibase, or one node with " +
-        "schema-mode create)",
+            "schema; start again when it is done, or create the schema once (Liquibase, or one node with " +
+            "schema-mode create)",
     cause,
 )

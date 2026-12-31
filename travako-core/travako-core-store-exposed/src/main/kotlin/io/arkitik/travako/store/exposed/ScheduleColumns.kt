@@ -48,8 +48,10 @@ internal data class ScheduleColumns(
             is Schedule.Cron -> ScheduleColumns(CRON, schedule.expression, schedule.zone.id, null)
             is Schedule.FixedRate ->
                 ScheduleColumns(FIXED_RATE, schedule.period.toString(), null, schedule.initialDelay.toMillis())
+
             is Schedule.FixedDelay ->
                 ScheduleColumns(FIXED_DELAY, schedule.delay.toString(), null, schedule.initialDelay.toMillis())
+
             is Schedule.Once -> ScheduleColumns(ONCE, schedule.at.toString(), null, null)
         }
     }

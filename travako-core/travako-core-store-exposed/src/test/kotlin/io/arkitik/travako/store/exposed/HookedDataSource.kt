@@ -42,7 +42,8 @@ internal class HookedDataSource(private val delegate: DataSource) : DataSource b
         }
     }
 
-    @Volatile private var onConnect: ((Connection) -> Unit)? = null
+    @Volatile
+    private var onConnect: ((Connection) -> Unit)? = null
 
     /** Runs [action] on every connection that is handed out, for example to set the session zone. */
     fun onConnection(action: (Connection) -> Unit) {
@@ -55,7 +56,8 @@ internal class HookedDataSource(private val delegate: DataSource) : DataSource b
         connectionsToFail = times
     }
 
-    @Volatile private var commitTrigger: ((String) -> Boolean)? = null
+    @Volatile
+    private var commitTrigger: ((String) -> Boolean)? = null
 
     /**
      * The commit of the transaction that runs the next statement for which [matches] holds really commits and then
@@ -65,8 +67,10 @@ internal class HookedDataSource(private val delegate: DataSource) : DataSource b
         commitTrigger = matches
     }
 
-    @Volatile private var connectionsToSkip = 0
-    @Volatile private var connectionsToFail = 0
+    @Volatile
+    private var connectionsToSkip = 0
+    @Volatile
+    private var connectionsToFail = 0
 
     override fun getConnection(): Connection {
         if (connectionsToSkip > 0) {

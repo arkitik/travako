@@ -79,9 +79,9 @@ internal class PortableWinner(
     private fun update(candidate: Candidate, request: ClaimRequest, now: Instant): Boolean = tx.run {
         val job = candidate.job
         val where = (jobs.id eq candidate.id) and
-            (jobs.status eq JobStatus.WAITING.name) and (jobs.version eq job.version) and
-            (jobs.nextFireAt eq job.nextFireAt) and (jobs.handler eq job.spec.handler) and
-            (jobs.createdAt eq job.createdAt)
+                (jobs.status eq JobStatus.WAITING.name) and (jobs.version eq job.version) and
+                (jobs.nextFireAt eq job.nextFireAt) and (jobs.handler eq job.spec.handler) and
+                (jobs.createdAt eq job.createdAt)
         markRunning(jobs, where, request, now) > 0
     }
 
@@ -89,8 +89,10 @@ internal class PortableWinner(
     private fun committedEarlier(job: JobRecord, request: ClaimRequest): Boolean? = try {
         tx.run {
             jobs.selectAll().where { (jobs.cluster eq job.cluster) and (jobs.jobKey eq job.spec.key) }.singleOrNull()
-                ?.let { it[jobs.status] == JobStatus.RUNNING.name && it[jobs.owner] == request.runnerId &&
-                    it[jobs.version] == job.version + 1 && it[jobs.createdAt] == job.createdAt }
+                ?.let {
+                    it[jobs.status] == JobStatus.RUNNING.name && it[jobs.owner] == request.runnerId &&
+                            it[jobs.version] == job.version + 1 && it[jobs.createdAt] == job.createdAt
+                }
         }
     } catch (_: StoreFailure) {
         null

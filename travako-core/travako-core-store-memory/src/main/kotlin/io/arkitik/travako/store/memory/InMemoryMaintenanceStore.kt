@@ -23,7 +23,7 @@ internal class InMemoryMaintenanceStore(private val state: InMemoryState) : Main
     ): PurgeResult = state.atomically {
         val jobs = state.jobs.values.filter {
             it.cluster == cluster && it.status in FINISHED && it.updatedAt.isBefore(doneBefore) &&
-                it.spec.key !in keepJobs
+                    it.spec.key !in keepJobs
         }
         val runners = state.runners.values.filter {
             it.info.cluster == cluster && !it.up && it.lastHeartbeat.isBefore(runnersBefore)

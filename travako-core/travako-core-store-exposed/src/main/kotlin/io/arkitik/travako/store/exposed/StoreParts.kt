@@ -20,6 +20,7 @@ internal class StoreParts(
     private val database = Database.connect(dataSource, databaseConfig = DatabaseConfig { defaultMaxAttempts = 1 })
     private val tx = Transactions(database)
     private val tables = Tables(config.tablePrefix)
+
     /** The quarantine of unreadable rows, shared by every role of this store. */
     val damaged = DamagedRows()
     private val mapper = JobRowMapper(tables.jobs, damaged)
