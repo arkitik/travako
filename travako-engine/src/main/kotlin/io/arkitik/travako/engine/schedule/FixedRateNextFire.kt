@@ -5,7 +5,7 @@ import java.time.Duration
 import java.time.Instant
 
 /** `scheduledAt + k * period` for the smallest k that is after now, so a late node causes no catch-up burst. */
-internal class FixedRateNextFire {
+internal object FixedRateNextFire {
     fun next(schedule: Schedule.FixedRate, scheduledAt: Instant, now: Instant): Instant {
         val first = scheduledAt.plus(schedule.period)
         if (first.isAfter(now)) return first

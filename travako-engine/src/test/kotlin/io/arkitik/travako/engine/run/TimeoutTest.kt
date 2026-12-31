@@ -10,7 +10,6 @@ import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
@@ -32,7 +31,7 @@ internal class TimeoutTest {
     private val runner = JobRunner(
         Completions(kit.store, dispatcher),
         JobResolver(registry, null, MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))),
-        OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30)),
+        OutcomeFactory(kit.store, Duration.ofSeconds(30)),
         RunExecutor(running, dispatcher, "r1", TimeoutWatch(timer)),
     )
     private val limited = JobSpec("job", "h", EVERY_MINUTE, timeout = Duration.ofMillis(100), maxAttempts = 2)

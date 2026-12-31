@@ -11,7 +11,6 @@ import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobFactory
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.TravakoListener
 import java.time.Clock
 import java.time.Duration
@@ -28,7 +27,7 @@ internal class JobRunnerErrorTest {
     private val recorder = Recorder()
     private val registry = HandlerRegistry()
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
-    private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
+    private val outcomes = OutcomeFactory(kit.store, Duration.ofSeconds(30))
     private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
 
     @AfterTest

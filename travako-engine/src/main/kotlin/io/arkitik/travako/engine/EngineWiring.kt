@@ -27,7 +27,6 @@ import io.arkitik.travako.engine.run.RunExecutor
 import io.arkitik.travako.engine.run.RunningJobs
 import io.arkitik.travako.engine.run.TimeoutWatch
 import io.arkitik.travako.engine.run.WorkerPool
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.RunnerInfo
 import java.net.InetAddress
 import java.util.concurrent.Executors
@@ -47,7 +46,6 @@ internal class EngineWiring(private val settings: EngineSettings) {
     private val registry = HandlerRegistry().also { r -> settings.handlers.forEach { (n, job) -> r.register(n, job) } }
     private val missing = MissingHandlerCache(settings.clock, config.negativeCache)
     private val resolver = JobResolver(registry, settings.factory, missing)
-    private val calculator = NextFireCalculator()
     private val wakeup = PollWakeup()
     private val running = RunningJobs()
     private val workerExecutor = Executors.newFixedThreadPool(settings.workers, daemonThreads("travako-worker"))
@@ -55,7 +53,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
     // Timeouts get their own thread: a run must be interrupted on time even while the loops wait for the store.
     private val timeoutExecutor = Executors.newSingleThreadScheduledExecutor(daemonThreads("travako-timeout"))
     private val completions = Completions(store, events)
-    private val specWriter = SpecWriter(settings.cluster, store, store, calculator)
+    private val specWriter = SpecWriter(settings.cluster, store, store)
     private val pool = WorkerPool(workerExecutor, settings.workers) { wakeup.wake() }
     private val heartbeatSettings =
         HeartbeatSettings(settings.cluster, settings.runnerId, config.heartbeatInterval, config.lease)
@@ -91,7 +89,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
 
     private fun pollLoop(): PollLoop {
         val runner = JobRunner(
-            completions, resolver, OutcomeFactory(calculator, store, config.misfireThreshold),
+            completions, resolver, OutcomeFactory(store, config.misfireThreshold),
             RunExecutor(running, events, settings.runnerId, TimeoutWatch(timeoutExecutor)),
         )
         val ports = PollPorts(

@@ -5,7 +5,6 @@ import io.arkitik.travako.Schedule
 import io.arkitik.travako.engine.EVERY_MINUTE
 import io.arkitik.travako.engine.StoreKit
 import io.arkitik.travako.engine.spec
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.NextFire
 import io.arkitik.travako.store.Outcome
 import java.time.Duration
@@ -15,7 +14,7 @@ import kotlin.test.assertNull
 
 internal class OutcomeFactoryTest {
     private val kit = StoreKit()
-    private val factory = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
+    private val factory = OutcomeFactory(kit.store, Duration.ofSeconds(30))
     private val retrying = JobSpec("k", "h", EVERY_MINUTE, maxAttempts = 3, backoff = Duration.ofSeconds(10))
 
     @Test

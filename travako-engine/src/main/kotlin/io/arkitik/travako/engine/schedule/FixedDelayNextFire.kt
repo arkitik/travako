@@ -4,6 +4,6 @@ import io.arkitik.travako.Schedule
 import java.time.Instant
 
 /** The completion time plus the delay. */
-internal class FixedDelayNextFire {
+internal object FixedDelayNextFire {
     fun next(schedule: Schedule.FixedDelay, completedAt: Instant): Instant = completedAt.plus(schedule.delay)
 }

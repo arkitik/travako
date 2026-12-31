@@ -14,12 +14,12 @@ private const val SEARCH_YEARS = 8L
  * The first cron match strictly after an instant, in the schedule's zone. A local time inside a daylight-saving gap
  * fires at the first valid time after the gap; a local time that occurs twice fires once, at its first occurrence.
  */
-internal class CronNextFire(private val parser: CronParser = CronParser()) {
+internal object CronNextFire {
     private val parsed = ConcurrentHashMap<String, CronExpression>()
 
     /** Null when the expression never matches (for example 31 February). */
     fun after(cron: Schedule.Cron, instant: Instant): Instant? {
-        val expression = parsed.computeIfAbsent(cron.expression) { parser.parse(it) }
+        val expression = parsed.computeIfAbsent(cron.expression) { CronParser.parse(it) }
         var local = LocalDateTime.ofInstant(instant, cron.zone).truncatedTo(ChronoUnit.SECONDS).plusSeconds(1)
         val limit = local.plusYears(SEARCH_YEARS)
         while (local.isBefore(limit)) {

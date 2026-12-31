@@ -26,7 +26,7 @@ private val SPECS = listOf(
 private val WHITESPACE = Regex("\\s+")
 
 /** Parses the six-field cron format: numbers, ranges, lists, steps, month and weekday names, `*` and `?`. */
-internal class CronParser {
+internal object CronParser {
     fun parse(expression: String): CronExpression {
         val parts = expression.trim().split(WHITESPACE)
         require(parts.size == SPECS.size) { "cron expression must have 6 fields: '$expression'" }

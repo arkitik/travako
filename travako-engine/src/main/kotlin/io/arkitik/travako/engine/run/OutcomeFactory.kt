@@ -9,7 +9,6 @@ import java.time.Duration
 
 /** Decides how a run ends: next fire, retry with backoff, or misfire skip (design section 8). */
 internal class OutcomeFactory(
-    private val calculator: NextFireCalculator,
     private val clock: StoreClock,
     misfireThreshold: Duration,
 ) {
@@ -34,7 +33,7 @@ internal class OutcomeFactory(
     }
 
     private fun nextFire(claim: Claim): NextFire? =
-        calculator.next(claim.job.spec.schedule, claim.scheduledAt, clock.now())?.let { NextFire(it) }
+        NextFireCalculator.next(claim.job.spec.schedule, claim.scheduledAt, clock.now())?.let { NextFire(it) }
 
     /** What `lastError` holds: the exception class, and its message when it has one. */
     private fun describe(error: Throwable): String =

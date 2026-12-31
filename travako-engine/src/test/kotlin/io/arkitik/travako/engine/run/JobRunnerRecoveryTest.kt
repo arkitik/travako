@@ -15,7 +15,6 @@ import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobFactory
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.ClaimStore
 import io.arkitik.travako.store.Outcome
@@ -51,7 +50,7 @@ internal class JobRunnerRecoveryTest {
     private val completions = Completions(claims, dispatcher)
     private val running = RunningJobs()
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
-    private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
+    private val outcomes = OutcomeFactory(kit.store, Duration.ofSeconds(30))
     private val executor = RunExecutor(running, dispatcher, "r1", TimeoutWatch(timer))
     private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
 

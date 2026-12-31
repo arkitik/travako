@@ -3,7 +3,6 @@ package io.arkitik.travako.engine
 import io.arkitik.travako.JobSpec
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Outcome
 import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
@@ -15,7 +14,7 @@ import kotlin.test.assertNull
 /** What a restart does to jobs that are already in the store (design 8, code-declared jobs). */
 internal class DeclaredJobSyncTest {
     private val kit = StoreKit()
-    private val writer = SpecWriter(CLUSTER, kit.store, kit.store, NextFireCalculator())
+    private val writer = SpecWriter(CLUSTER, kit.store, kit.store)
     private val admin = JobAdmin(CLUSTER, kit.store, writer)
     private val daily = JobSpec("daily", "h", Schedule.afterEach(Duration.ofHours(24)))
 

@@ -5,7 +5,6 @@ import io.arkitik.travako.store.Outcome
 import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.jobSpec
 import java.time.Duration
 import kotlin.test.Test
@@ -16,7 +15,7 @@ import kotlin.test.assertTrue
 
 internal class JobAdminTest {
     private val kit = StoreKit()
-    private val admin = JobAdmin(CLUSTER, kit.store, SpecWriter(CLUSTER, kit.store, kit.store, NextFireCalculator()))
+    private val admin = JobAdmin(CLUSTER, kit.store, SpecWriter(CLUSTER, kit.store, kit.store))
 
     private fun every(seconds: Long) = Schedule.every(Duration.ofSeconds(seconds))
 
@@ -86,7 +85,7 @@ internal class JobAdminTest {
             override fun find(cluster: String, key: String) =
                 kit.store.find(cluster, key).also { kit.store.deleteJob(cluster, key) }
         }
-        val racing = JobAdmin(CLUSTER, deleting, SpecWriter(CLUSTER, deleting, deleting, NextFireCalculator()))
+        val racing = JobAdmin(CLUSTER, deleting, SpecWriter(CLUSTER, deleting, deleting))
         assertNull(racing.updateParams("a", mapOf("x" to "1")))
         assertNull(kit.store.find(CLUSTER, "a"))
     }

@@ -14,7 +14,6 @@ import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.handler.HandlerRegistry
 import io.arkitik.travako.engine.handler.JobResolver
 import io.arkitik.travako.engine.handler.MissingHandlerCache
-import io.arkitik.travako.engine.schedule.NextFireCalculator
 import io.arkitik.travako.store.Claim
 import org.slf4j.MDC
 import java.time.Clock
@@ -31,7 +30,7 @@ internal class JobRunnerTest {
     private val running = RunningJobs()
     private val registry = HandlerRegistry()
     private val missing = MissingHandlerCache(Clock.systemUTC(), Duration.ofMinutes(1))
-    private val outcomes = OutcomeFactory(NextFireCalculator(), kit.store, Duration.ofSeconds(30))
+    private val outcomes = OutcomeFactory(kit.store, Duration.ofSeconds(30))
     private val timer = Executors.newSingleThreadScheduledExecutor { Thread(it).apply { isDaemon = true } }
     private val executor = RunExecutor(running, dispatcher, "r1", TimeoutWatch(timer))
     private val completions = Completions(kit.store, dispatcher)
@@ -124,7 +123,7 @@ internal class JobRunnerTest {
     @Test
     fun `a once job rescheduled during its run fires again at the new time`() {
         val at = kit.clock.instant().plus(Duration.ofDays(1))
-        val admin = JobAdmin("c", kit.store, SpecWriter("c", kit.store, kit.store, NextFireCalculator()))
+        val admin = JobAdmin("c", kit.store, SpecWriter("c", kit.store, kit.store))
         registry.register("h", Job { admin.reschedule("job", Schedule.once(at)) })
         run(kit.claim(JobSpec("job", "h", Schedule.once(kit.clock.instant()))))
         val row = kit.store.find("c", "job")!!

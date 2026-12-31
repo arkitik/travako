@@ -51,7 +51,6 @@ internal class SpecWriter(
     private val cluster: String,
     private val jobs: JobStore,
     private val clock: StoreClock,
-    private val calculator: NextFireCalculator,
 ) {
     fun upsert(spec: JobSpec, onConflict: OnConflict, at: Instant? = null): UpsertResult =
         jobs.upsertJob(NewJob(cluster, spec, at ?: firstFire(spec), onConflict))
@@ -84,7 +83,8 @@ internal class SpecWriter(
     }
 
     private fun firstFire(spec: JobSpec): Instant =
-        calculator.first(spec.schedule, clock.now()) ?: throw InvalidJobSpec("schedule never fires: ${spec.schedule}")
+        NextFireCalculator.first(spec.schedule, clock.now())
+            ?: throw InvalidJobSpec("schedule never fires: ${spec.schedule}")
 }
 
 internal fun JobRecord.toView(): JobView = JobView(

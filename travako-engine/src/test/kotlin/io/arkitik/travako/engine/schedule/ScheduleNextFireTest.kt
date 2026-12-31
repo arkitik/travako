@@ -11,7 +11,7 @@ private val NOW = Instant.parse("2026-01-01T10:00:00Z")
 
 internal class FixedRateNextFireTest {
     private val rate = Schedule.FixedRate(Duration.ofMinutes(10))
-    private val fire = FixedRateNextFire()
+    private val fire = FixedRateNextFire
 
     @Test
     fun `next is the scheduled time plus the period when that is still ahead`() {
@@ -30,19 +30,19 @@ internal class FixedDelayNextFireTest {
     @Test
     fun `next is completion time plus delay`() {
         val delay = Schedule.FixedDelay(Duration.ofSeconds(30))
-        assertEquals(NOW.plusSeconds(30), FixedDelayNextFire().next(delay, NOW))
+        assertEquals(NOW.plusSeconds(30), FixedDelayNextFire.next(delay, NOW))
     }
 }
 
 internal class OnceNextFireTest {
     @Test
     fun `once has no next fire`() {
-        assertNull(OnceNextFire().next())
+        assertNull(OnceNextFire.next())
     }
 }
 
 internal class FirstFireTest {
-    private val first = FirstFire(CronNextFire())
+    private val first = FirstFire
 
     @Test
     fun `first fire per kind`() {
@@ -60,7 +60,7 @@ internal class FirstFireTest {
 }
 
 internal class NextFireCalculatorTest {
-    private val calculator = NextFireCalculator()
+    private val calculator = NextFireCalculator
 
     @Test
     fun `dispatches by schedule kind`() {
