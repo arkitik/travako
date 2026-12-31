@@ -60,8 +60,6 @@ internal class JobTable(prefix: String) : Table("${prefix}travako_job") {
     init {
         uniqueIndex("${prefix}travako_job_key", cluster, jobKey)
         index("${prefix}travako_job_due", false, cluster, status, nextFireAt)
-        index("${prefix}travako_job_lease", false, cluster, status, leaseUntil)
-        index("${prefix}travako_job_owner", false, owner)
     }
 
     private companion object {

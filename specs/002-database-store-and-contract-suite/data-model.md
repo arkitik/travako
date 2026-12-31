@@ -24,7 +24,8 @@ Stored form of the records of spec 001 (`JobRecord`, `RunnerInfo`). No new store
 | `last_error`               | `VARCHAR(1000)`      | `JobRecord.lastError`, trimmed on write                           |
 | `created_at`, `updated_at` | `BIGINT` (epoch ms)| `createdAt`, `updatedAt`                                          |
 
-Indexes: `(cluster_name, status, next_fire_at)`, `(cluster_name, status, lease_until)`, `(owner)`.
+Indexes: `(cluster_name, status, next_fire_at)` only, besides the primary key and the unique job key. Reclaim, lease
+renewal and release filter by cluster and `RUNNING` and use its prefix; `lease_until` and `owner` are not indexed.
 
 ## travako_runner
 
@@ -54,7 +55,7 @@ row has the claim's owner, version and `created_at` and status RUNNING.
   `<prefix>travako_job_due (cluster, status, next_fire_at)` narrows the scan to the finished rows of the cluster, which
   are exactly the rows purge removes once old, so the scan stays as small as the retention window. An index on
   `updated_at` would add a write to every state change for no gain; it is not created.
-- **Identifier length.** The longest index name is `<prefix>travako_job_owner` (prefix up to 31 characters plus 18).
+- **Identifier length.** The longest name is `<prefix>travako_runner_pk` (prefix up to 31 characters plus 17).
   PostgreSQL (63) and MySQL (64) accept it; Oracle accepts it from 12.2 (128). With a prefix longer than 12 characters,
   Oracle 12.1 and older cannot be used; the tested Oracle is 23ai (Free).
 

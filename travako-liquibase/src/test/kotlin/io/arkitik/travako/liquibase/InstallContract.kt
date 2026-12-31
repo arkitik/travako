@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private val ZONE_PARAMS = mapOf("travako.zone" to "Asia/Amman")
+private val UNUSED_INDEXES = listOf("travako_job_lease", "travako_job_owner")
 
 /** US3: a new install, and the table prefix. */
 // Abstract so that JUnit runs only the per-database subclasses.
@@ -20,10 +21,28 @@ internal abstract class InstallContract(target: MigrationTarget) : MigrationBase
         assertTrue(Probe.exists(c, "travako_job") && Probe.exists(c, "travako_runner"))
         assertEquals(0, Probe.count(c, "travako_job"))
         val indexes = Probe.indexes(c, "travako_job")
-        listOf("travako_job_key", "travako_job_due", "travako_job_lease", "travako_job_owner").forEach {
+        listOf("travako_job_key", "travako_job_due").forEach {
             assertTrue(it in indexes, "index $it missing: $indexes")
         }
+        UNUSED_INDEXES.forEach { assertFalse(it in indexes, "index $it should not exist: $indexes") }
         assertFalse(Probe.exists(c, "travako_job_instance"))
+    }
+
+    @Test
+    fun `an install of an earlier v4 build loses the two unused indexes`() {
+        val db = database()
+        db.update()
+        val before = db.connection()
+        before.createStatement().use {
+            it.execute("CREATE INDEX travako_job_lease ON travako_job (cluster_name, status, lease_until)")
+            it.execute("CREATE INDEX travako_job_owner ON travako_job (owner)")
+            it.execute("DELETE FROM DATABASECHANGELOG WHERE ID LIKE 'v4.0.0-drop-travako_job_%'")
+        }
+        if (!before.autoCommit) before.commit()
+        db.update()
+        val indexes = Probe.indexes(db.connection(), "travako_job")
+        UNUSED_INDEXES.forEach { assertFalse(it in indexes, "index $it was not dropped: $indexes") }
+        assertTrue("travako_job_due" in indexes, "index travako_job_due missing: $indexes")
     }
 
     @Test

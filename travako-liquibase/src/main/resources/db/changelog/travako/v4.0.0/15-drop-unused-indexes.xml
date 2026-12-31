@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+        logicalFilePath="db/changelog/travako/v4.0.0/15-drop-unused-indexes.xml">
+
+    <!--
+        Earlier v4 builds created an index on (cluster_name, status, lease_until) and one on (owner). The queries that
+        filter by lease or owner also filter by cluster and status, so travako_job_due serves them; the two indexes only
+        added a write to every lease renewal. A new install never creates them and these change sets are then skipped.
+    -->
+    <changeSet id="v4.0.0-drop-travako_job_lease" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_lease"/>
+        </preConditions>
+        <dropIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_lease"/>
+    </changeSet>
+
+    <changeSet id="v4.0.0-drop-travako_job_owner" author="travako">
+        <preConditions onFail="MARK_RAN">
+            <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_owner"/>
+        </preConditions>
+        <dropIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_owner"/>
+    </changeSet>
+
+</databaseChangeLog>

@@ -102,30 +102,6 @@
         </createIndex>
     </changeSet>
 
-    <changeSet id="v4.0.0-travako_job_lease" author="travako">
-        <preConditions onFail="MARK_RAN">
-            <not>
-                <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_lease"/>
-            </not>
-        </preConditions>
-        <createIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_lease">
-            <column name="cluster_name"/>
-            <column name="status"/>
-            <column name="lease_until"/>
-        </createIndex>
-    </changeSet>
-
-    <changeSet id="v4.0.0-travako_job_owner" author="travako">
-        <preConditions onFail="MARK_RAN">
-            <not>
-                <indexExists tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_owner"/>
-            </not>
-        </preConditions>
-        <createIndex tableName="${travako.table-prefix}travako_job" indexName="${travako.table-prefix}travako_job_owner">
-            <column name="owner"/>
-        </createIndex>
-    </changeSet>
-
     <changeSet id="v4.0.0-create-travako-runner" author="travako">
         <preConditions onFail="MARK_RAN">
             <not>
