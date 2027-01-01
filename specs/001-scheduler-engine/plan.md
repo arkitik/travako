@@ -109,7 +109,7 @@ travako-core/                             # aggregator POM
 │   └── src/main/kotlin/io/arkitik/travako/store/
 │       ├── StoreClock.kt  RunnerStore.kt  JobStore.kt  ClaimStore.kt  MaintenanceStore.kt  TravakoStore.kt
 │       └── JobRecord.kt  NewJob.kt  UpsertResult.kt  ClaimRequest.kt  ClaimResult.kt  Claim.kt
-│           Outcome.kt  NextFire.kt  RunnerInfo.kt  HeartbeatResult.kt  PurgeResult.kt
+│           Outcome.kt  NextFire.kt  RunnerInfo.kt  PurgeResult.kt
 └── travako-core-tck/                     # io.arkitik.travako.store.tck (depends on travako-core-store, JUnit 5)
     └── src/main/kotlin/io/arkitik/travako/store/tck/
         ├── JobStoreContract.kt  ClaimStoreContract.kt  RunnerStoreContract.kt  MaintenanceStoreContract.kt  JobSpecUpdateContract.kt  InterruptedContract.kt  RescheduleContract.kt  JobChangeContract.kt  JobChangeRaceContract.kt  PauseReleaseContract.kt

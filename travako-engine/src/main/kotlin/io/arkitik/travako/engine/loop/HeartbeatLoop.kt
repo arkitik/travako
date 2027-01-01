@@ -49,8 +49,8 @@ internal class HeartbeatLoop(
 
     private fun beat() {
         val renewed = ports.beatSent()
-        val result = runners.heartbeat(settings.cluster, settings.runnerId, clock.now().plus(settings.lease))
-        if (result.runnerKnown) {
+        val known = runners.heartbeat(settings.cluster, settings.runnerId, clock.now().plus(settings.lease))
+        if (known) {
             renewed.run()
         } else {
             log.warn("Runner {} was unknown to the store; registering again", settings.runnerId)

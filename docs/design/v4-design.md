@@ -242,7 +242,7 @@ consumer depends only on the role it uses.
 | `ClaimStore`                                                                                                                      | Claim due jobs and complete a claim                  |
 | `MaintenanceStore`                                                                                                                | Reclaim expired leases, purge old rows               |
 | `TravakoStore`                                                                                                                    | Composite of the five roles; adds no methods         |
-| `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `HeartbeatResult`, `RunningRow`, `PurgeResult` | Immutable records, one file each                     |
+| `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `RunningRow`, `PurgeResult` | Immutable records, one file each                     |
 
 **`travako-core/travako-core-store-exposed`** (`io.arkitik.travako.store.exposed`)
 
@@ -685,7 +685,7 @@ interface StoreClock {
 
 interface RunnerStore {
     fun registerRunner(runner: RunnerInfo)   // upsert; also releases jobs a previous process with this id left RUNNING (7.5)
-    fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult
+    fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean  // false: the runner row is gone
     fun runningOf(cluster: String, runnerId: String): List<RunningRow>
     fun deregisterRunner(cluster: String, runnerId: String): Int  // marks DOWN, releases its RUNNING jobs
 }
@@ -723,7 +723,6 @@ data class ClaimRequest(
 )
 data class ClaimResult(val claims: List<Claim>, val nextWakeAt: Instant?)  // nextWakeAt: earliest future due time seen
 data class Claim(val job: JobRecord, val scheduledAt: Instant, val fence: Long)
-data class HeartbeatResult(val leasesExtended: Int, val runnerKnown: Boolean)
 data class RunningRow(val key: String, val version: Long, val createdAt: Instant)
 data class UpsertResult(val job: JobRecord, val created: Boolean)
 
@@ -737,7 +736,7 @@ sealed interface Outcome {
 data class NextFire(val at: Instant)
 ```
 
-Five role interfaces with 14 methods in total, each a single atomic operation. Every engine class depends only on the
+Five role interfaces with 17 methods in total, each a single atomic operation. Every engine class depends only on the
 role it uses (section 4.5), and a custom store either implements `TravakoStore` directly or assembles it from one small
 class per role with Kotlin delegation, as `ExposedStore` does. The records (`JobRecord`, `NewJob`, `RunnerInfo`,
 `PurgeResult`) are plain data classes; `JobFilter` comes from `travako-protocol`.
@@ -760,8 +759,8 @@ A store must guarantee, and the TCK verifies:
 5. **No overlap.** A RUNNING job is never returned by `claimDue`.
 6. **`nextWakeAt`** is the earliest `next_fire_at` of a WAITING job (matching the same handler filter) strictly in the future,
    or null. It may be approximate but must never be later than the true value.
-7. **`heartbeat`** sets `last_heartbeat` and extends `lease_until` for the runner's RUNNING jobs only. It reports
-   `runnerKnown=false` if the runner row is gone (the engine re-registers). **`runningOf`** returns key, version and
+7. **`heartbeat`** sets `last_heartbeat` and extends `lease_until` for the runner's RUNNING jobs only. It returns
+   `false`, and extends nothing, if the runner row is gone (the engine re-registers). **`runningOf`** returns key, version and
    `createdAt` of those rows in one read, without spec or params, so a damaged row cannot fail it.
 8. **`reclaimExpired`** is idempotent and safe to run on every node at once. It counts every job it releases, also one
    that becomes PAUSED (rule 17).

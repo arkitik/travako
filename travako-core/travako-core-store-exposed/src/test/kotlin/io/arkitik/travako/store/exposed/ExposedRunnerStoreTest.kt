@@ -3,6 +3,7 @@ package io.arkitik.travako.store.exposed
 import io.arkitik.travako.store.RunnerInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 internal class ExposedRunnerStoreTest {
     private val db = TestDatabase()
@@ -20,8 +21,7 @@ internal class ExposedRunnerStoreTest {
     }
 
     @Test
-    fun `a heartbeat of an unknown runner reports it and extends nothing`() {
-        val result = store.heartbeat("c", "nobody", db.clock.instant().plusSeconds(30))
-        assertEquals(false to 0, result.runnerKnown to result.leasesExtended)
+    fun `a heartbeat of an unknown runner is false`() {
+        assertFalse(store.heartbeat("c", "nobody", db.clock.instant().plusSeconds(30)))
     }
 }

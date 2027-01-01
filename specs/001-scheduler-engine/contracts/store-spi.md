@@ -2,7 +2,7 @@
 
 Package `io.arkitik.travako.store`. Depends on `travako-protocol` only. Signatures: `docs/design/v4-design.md` section 6.1.
 
-## Role interfaces (14 methods)
+## Role interfaces (17 methods)
 
 | Role               | Methods                                                              | Used by                         |
 |--------------------|----------------------------------------------------------------------|---------------------------------|
@@ -25,7 +25,7 @@ Rule numbers are those of design section 6.2.
 | 4    | Scheduled time preserved while running and across retries   | `ClaimStoreContract`, `CompleteContract`                | FR-008      |
 | 5    | No overlap                                                  | `ClaimStoreContract`                                    | FR-004      |
 | 6    | `nextWakeAt` never later than the true earliest             | `ClaimStoreContract`                                    | SC-005      |
-| 7    | `heartbeat` extends running leases, reports unknown runner  | `RunnerStoreContract`                                   | FR-008      |
+| 7    | `heartbeat` extends running leases; `false` if the runner is unknown | `RunnerStoreContract`                                   | FR-008      |
 | 8    | `reclaimExpired` idempotent, safe concurrently              | `MaintenanceStoreContract`                              | FR-008      |
 | 9    | `now()` is the single clock                                 | `TravakoStoreContract` (clock advance hook)             | FR-007      |
 | 10   | `upsertJob` never alters a running job's state (but see 15); `KEEP` mode | `JobStoreContract`                                      | FR-012      |

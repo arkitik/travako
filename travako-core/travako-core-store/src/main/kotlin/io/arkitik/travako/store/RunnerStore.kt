@@ -9,8 +9,8 @@ interface RunnerStore {
      */
     fun registerRunner(runner: RunnerInfo)
 
-    /** Extends the leases of the runner's RUNNING jobs; reports `runnerKnown=false` if the runner row is gone. */
-    fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult
+    /** Extends the leases of the runner's RUNNING jobs; false, and nothing extended, if the runner row is gone. */
+    fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean
 
     /**
      * The RUNNING jobs held by the runner, in one read. It does not read the job spec or params, so a damaged row

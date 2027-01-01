@@ -2,7 +2,6 @@ package io.arkitik.travako.store.memory
 
 import io.arkitik.travako.DuplicateRunnerId
 import io.arkitik.travako.JobStatus
-import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.RunnerStore
 import io.arkitik.travako.store.RunningRow
@@ -17,13 +16,12 @@ internal class InMemoryRunnerStore(private val state: InMemoryState) : RunnerSto
         }
     }
 
-    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult =
+    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean =
         state.atomically {
-            val row = state.runners[cluster to runnerId] ?: return@atomically HeartbeatResult(0, false)
+            val row = state.runners[cluster to runnerId] ?: return@atomically false
             state.runners[cluster to runnerId] = row.copy(up = true, lastHeartbeat = state.now())
-            val running = heldBy(cluster, runnerId)
-            running.forEach { state.jobs[cluster to it.spec.key] = it.copy(leaseUntil = leaseUntil) }
-            HeartbeatResult(running.size, true)
+            heldBy(cluster, runnerId).forEach { state.jobs[cluster to it.spec.key] = it.copy(leaseUntil = leaseUntil) }
+            true
         }
 
     override fun runningOf(cluster: String, runnerId: String): List<RunningRow> = state.atomically {

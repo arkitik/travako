@@ -1,7 +1,6 @@
 package io.arkitik.travako.store.exposed
 
 import io.arkitik.travako.DuplicateRunnerId
-import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.RunnerStore
 import io.arkitik.travako.store.RunningRow
@@ -83,16 +82,16 @@ internal class ExposedRunnerStore(
         }
     }
 
-    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult = tx.run {
+    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean = tx.run {
         val known = runners.update({ named(cluster, runnerId) }) {
             it[state] = UP
             it[lastHeartbeat] = clock.now()
         } > 0
-        if (!known) return@run HeartbeatResult(0, false)
-        val extended = jobs.idsWhere((jobs.cluster eq cluster) and jobs.heldBy(runnerId)).sumOf { ids ->
+        if (!known) return@run false
+        jobs.idsWhere((jobs.cluster eq cluster) and jobs.heldBy(runnerId)).forEach { ids ->
             jobs.update({ jobs.heldBy(runnerId) and (jobs.id inList ids) }) { it[this.leaseUntil] = leaseUntil }
         }
-        HeartbeatResult(extended, true)
+        true
     }
 
     override fun runningOf(cluster: String, runnerId: String): List<RunningRow> = tx.run {

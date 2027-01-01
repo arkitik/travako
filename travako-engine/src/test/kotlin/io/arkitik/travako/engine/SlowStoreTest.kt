@@ -5,7 +5,6 @@ import io.arkitik.travako.Schedule
 import io.arkitik.travako.jobSpec
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
-import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.PurgeResult
 import io.arkitik.travako.store.RunningRow
 import io.arkitik.travako.store.TravakoStore
@@ -61,7 +60,7 @@ private class AllHangingStore(private val inner: TravakoStore, private val relea
         return inner.purge(cluster, doneBefore, runnersBefore, keepJobs)
     }
 
-    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult {
+    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean {
         block()
         return inner.heartbeat(cluster, runnerId, leaseUntil)
     }

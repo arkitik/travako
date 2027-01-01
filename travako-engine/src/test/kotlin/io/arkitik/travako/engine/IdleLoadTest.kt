@@ -18,7 +18,6 @@ import io.arkitik.travako.engine.loop.PollPorts
 import io.arkitik.travako.engine.loop.PollSettings
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
-import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.TravakoStore
 import io.arkitik.travako.store.memory.InMemoryStore
@@ -43,7 +42,7 @@ private class CountingStore(private val inner: TravakoStore) : TravakoStore by i
 
     override fun claimDue(request: ClaimRequest): ClaimResult = inner.claimDue(request).also { count("poll") }
 
-    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult =
+    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean =
         inner.heartbeat(cluster, runnerId, leaseUntil).also { count("heartbeat") }
 
     override fun reclaimExpired(cluster: String): Int = inner.reclaimExpired(cluster).also { count("reclaim") }

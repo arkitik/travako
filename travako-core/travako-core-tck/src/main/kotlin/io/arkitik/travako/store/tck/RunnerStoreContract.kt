@@ -28,18 +28,17 @@ abstract class RunnerStoreContract : StoreContract() {
         assertTrue(mine != theirs)
         val before = store.row(theirs).leaseUntil
         val later = clock.instant().plusSeconds(120)
-        val result = store.heartbeat(CLUSTER, "r1", later)
-        assertEquals(1, result.leasesExtended)
-        assertEquals(true, result.runnerKnown)
+        assertTrue(store.heartbeat(CLUSTER, "r1", later))
         assertEquals(later, store.row(mine).leaseUntil)
         assertEquals(before, store.row(theirs).leaseUntil)
     }
 
     @Test
-    fun `a heartbeat of an unknown runner reports it unknown`() {
-        val result = store.heartbeat(CLUSTER, "nobody", clock.instant().plusSeconds(30))
-        assertEquals(0, result.leasesExtended)
-        assertFalse(result.runnerKnown)
+    fun `a heartbeat of an unknown runner is false and extends nothing`() {
+        store.add("a", clock.instant())
+        val lease = claimed().single().job.leaseUntil
+        assertFalse(store.heartbeat(CLUSTER, "r1", clock.instant().plusSeconds(120)))
+        assertEquals(lease, store.row("a").leaseUntil)
     }
 
     @Test

@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -135,6 +136,6 @@ internal class ShutdownTest {
         val node = node(Duration.ofSeconds(1), Job { })
         node.close()
         assertFailsWith<IllegalStateException> { node.start() }
-        assertTrue(!store.heartbeat("c", "n1", Instant.now().plusSeconds(1)).runnerKnown)
+        assertFalse(store.heartbeat("c", "n1", Instant.now().plusSeconds(1)))
     }
 }

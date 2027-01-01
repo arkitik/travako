@@ -48,11 +48,12 @@ internal abstract class LockOrderScenarios(
     @Test
     fun `a completion and a heartbeat do not deadlock`() {
         val claims = runningAmongManyFinished()
-        val (completed, beat) = queuedBehind(key(0), { node.complete(claims.first(), succeeded()) }, {
+        val (completed, known) = queuedBehind(key(0), { node.complete(claims.first(), succeeded()) }, {
             other.heartbeat("c", "r1", later)
         })
-        assertTrue(completed)
-        assertEquals(RUNNING_JOBS - 1, beat.leasesExtended)
+        assertTrue(completed && known)
+        val leases = (0 until RUNNING_JOBS).map { node.find("c", key(it))?.leaseUntil }
+        assertEquals(listOf(null) + List(RUNNING_JOBS - 1) { later }, leases)
     }
 
     @Test

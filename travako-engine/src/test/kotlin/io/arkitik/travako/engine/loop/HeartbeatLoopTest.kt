@@ -4,7 +4,6 @@ import io.arkitik.travako.engine.CLUSTER
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
 import io.arkitik.travako.engine.event.ListenerDispatcher
-import io.arkitik.travako.store.HeartbeatResult
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.RunnerStore
 import java.time.Duration
@@ -40,7 +39,7 @@ internal class HeartbeatLoopTest {
     @Test
     fun `an unknown runner is registered again`() {
         loop().tick()
-        assertTrue(kit.store.heartbeat(CLUSTER, "r1", Instant.now()).runnerKnown)
+        assertTrue(kit.store.heartbeat(CLUSTER, "r1", Instant.now()))
     }
 
     @Test
@@ -56,7 +55,7 @@ internal class HeartbeatLoopTest {
     @Test
     fun `a failed heartbeat is reported and asks for no sweep, so an outage cannot burn attempts`() {
         val down = object : RunnerStore by kit.store {
-            override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): HeartbeatResult =
+            override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean =
                 error("down")
         }
         assertEquals(interval, loop(down).tick())

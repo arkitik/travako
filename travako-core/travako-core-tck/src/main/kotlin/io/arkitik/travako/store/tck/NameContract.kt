@@ -4,6 +4,7 @@ import io.arkitik.travako.JobStatus
 import io.arkitik.travako.store.RunnerInfo
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** Job keys, cluster names and runner ids are compared exactly: case, accents and trailing spaces all count. */
@@ -38,10 +39,11 @@ abstract class NameContract : StoreContract() {
     fun `runners whose ids differ only in case do not hold each other's jobs`() {
         store.registerRunner(RunnerInfo(CLUSTER, "r1", "host", clock.instant(), "test"))
         store.add("a", clock.instant())
-        claimed()
+        val lease = claimed().single().job.leaseUntil
         store.registerRunner(RunnerInfo(CLUSTER, "R1", "host", clock.instant(), "test"))
         assertEquals(JobStatus.RUNNING, store.row("a").status)
-        assertEquals(0, store.heartbeat(CLUSTER, "R1", clock.instant().plusSeconds(120)).leasesExtended)
+        assertTrue(store.heartbeat(CLUSTER, "R1", clock.instant().plusSeconds(120)))
+        assertEquals(lease, store.row("a").leaseUntil)
         assertEquals("r1", store.row("a").owner)
     }
 }

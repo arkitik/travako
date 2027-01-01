@@ -49,9 +49,9 @@ without `cluster`, lease and timestamps of bookkeeping.
   `NextFire(at)` or null ("no further fire").
 - `ClaimRequest` and `ClaimResult` as in design section 6.1.
 
-### RunnerInfo, HeartbeatResult, PurgeResult (core-store)
+### RunnerInfo, PurgeResult (core-store)
 
-`RunnerInfo(cluster, runnerId, host, startedAt, version)`; `HeartbeatResult(leasesExtended, runnerKnown)`;
+`RunnerInfo(cluster, runnerId, host, startedAt, version)`;
 `PurgeResult(jobsPurged, runnersPurged)`.
 
 ### JobFilter (protocol)
