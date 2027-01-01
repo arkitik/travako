@@ -1138,7 +1138,9 @@ A fire that was started and cut short is not a misfire, however late it is claim
 
 The row cannot say whether the handler was called, so a claimed fire counts as started. An overdue `Skip` job whose
 node dies before it stores the skip is run by the next node. `Skip` also does not end a crash loop: a job that takes
-its node down runs again after every reclaim, as a `FireNow` job does.
+its node down runs again after every reclaim, as a `FireNow` job does. Such a crash does not count as an attempt, so
+`maxAttempts` does not end it either: the store cannot tell which of the jobs on a node killed it. Pause the job
+([troubleshooting](../troubleshooting.md)); the pause holds even if it lands during a run (rule 17).
 
 This replaces the separate v3 misfiring engine.
 

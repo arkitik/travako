@@ -4,7 +4,12 @@ import java.time.Duration
 
 private val DEFAULT_BACKOFF: Duration = Duration.ofSeconds(30)
 
-/** A validated job definition (data-model.md JobSpec). Invalid input raises [InvalidJobSpec]. */
+/**
+ * A validated job definition (data-model.md JobSpec). Invalid input raises [InvalidJobSpec].
+ *
+ * `maxAttempts` counts runs that throw or time out. A run cut short because its node crashed or stopped is not an
+ * attempt: the job runs again on another node.
+ */
 data class JobSpec(
     val key: String,
     val handler: String,

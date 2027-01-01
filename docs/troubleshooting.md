@@ -90,3 +90,22 @@ Delivery is at least once. A job whose effect must happen once should use `ctx.i
 2. `RUNNING` and `lease_until` in the past: no live node of the cluster is reclaiming it.
 3. `The store refused the outcome`: fix the database error printed with it.
 4. To free a hung job, restart its node: shutdown hands its jobs back.
+
+## A job keeps taking nodes down
+
+A job that kills its whole process (out of memory, a native crash, `exitProcess`) runs again on the next node, without
+end: crashes do not count as attempts.
+
+1. Find it: nodes die shortly after the same job starts. Its row is `RUNNING` with `lease_until` in the past, and
+   `version` grows by 2 with every crash while `attempt` stays. Other jobs that ran on the node look the same once.
+2. Pause it with `travako.pause(key)` on any live node. A pause during a run holds even if that run crashes the node.
+3. If no node stays up long enough, pause it in the database (add your table prefix):
+
+   ```sql
+   UPDATE travako_job SET status = 'PAUSED', version = version + 1
+     WHERE cluster_name = ? AND job_key = ? AND status = 'WAITING';
+   UPDATE travako_job SET pause_requested = 1
+     WHERE cluster_name = ? AND job_key = ? AND status = 'RUNNING';
+   ```
+
+4. Fix the job, then `travako.resume(key)`.
