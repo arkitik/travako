@@ -1,4 +1,5 @@
 {
+  "name": "travako-release",
   "private": true,
   "devDependencies": {
     "@semantic-release/changelog": "7.0.0",
