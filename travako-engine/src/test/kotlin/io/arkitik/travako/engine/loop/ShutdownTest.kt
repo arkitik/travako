@@ -4,9 +4,11 @@ import io.arkitik.travako.Job
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.Travako
+import io.arkitik.travako.engine.HostName
 import io.arkitik.travako.engine.TravakoEngine
 import io.arkitik.travako.jobSpec
 import io.arkitik.travako.store.ClaimRequest
+import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.TravakoStore
 import io.arkitik.travako.store.memory.InMemoryStore
 import java.time.Duration
@@ -99,6 +101,7 @@ internal class ShutdownTest {
     fun `a restart with the same runner id releases what the old process left running`() {
         val ran = CountDownLatch(1)
         node(Duration.ofSeconds(1), Job { }).also { it.schedule(once()) }
+        store.registerRunner(RunnerInfo("c", "n1", HostName.local(), Instant.now(), "old"))
         store.claimDue(ClaimRequest("c", "n1", setOf("work"), emptySet(), emptySet(), 5, Duration.ofMinutes(10)))
         assertEquals(JobStatus.RUNNING, store.find("c", "j")?.status)
         val restarted = node(Duration.ofSeconds(1), Job { ran.countDown() })

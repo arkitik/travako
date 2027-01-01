@@ -73,6 +73,14 @@ abstract class RunnerStoreContract : StoreContract() {
     }
 
     @Test
+    fun `registering a runner the store does not know leaves the job it holds alone`() {
+        store.add("a", clock.instant())
+        val held = claimed().single().job
+        store.registerRunner(runner())
+        assertEquals(held, store.row("a"))
+    }
+
+    @Test
     fun `another host cannot take the id of a live runner but can after it stops heartbeating or leaves`() {
         store.registerRunner(runner(host = "hostA"))
         assertThrows(DuplicateRunnerId::class.java) { store.registerRunner(runner(host = "hostB")) }

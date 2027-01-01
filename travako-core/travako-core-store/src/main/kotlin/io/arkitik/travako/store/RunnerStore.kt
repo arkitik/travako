@@ -4,7 +4,8 @@ import java.time.Instant
 
 interface RunnerStore {
     /**
-     * Upsert; also releases jobs a previous process with this id left RUNNING. Throws
+     * Upsert; if the store has a row for this id, also releases the jobs its previous process left RUNNING. Without a
+     * row it releases nothing: a running node whose row was removed registers again, and its jobs still run. Throws
      * [io.arkitik.travako.DuplicateRunnerId] if another host holds the id and its heartbeat is recent.
      */
     fun registerRunner(runner: RunnerInfo)

@@ -684,7 +684,7 @@ interface StoreClock {
 }
 
 interface RunnerStore {
-    fun registerRunner(runner: RunnerInfo)   // upsert; also releases jobs a previous process with this id left RUNNING (7.5)
+    fun registerRunner(runner: RunnerInfo)   // upsert; releases what an earlier process with this id left RUNNING (rule 7, 7.5)
     fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant): Boolean  // false: the runner row is gone
     fun runningOf(cluster: String, runnerId: String): List<RunningRow>
     fun deregisterRunner(cluster: String, runnerId: String): Int  // marks DOWN, releases its RUNNING jobs
@@ -762,6 +762,8 @@ A store must guarantee, and the TCK verifies:
 7. **`heartbeat`** sets `last_heartbeat` and extends `lease_until` for the runner's RUNNING jobs only. It returns
    `false`, and extends nothing, if the runner row is gone (the engine re-registers). **`runningOf`** returns key, version and
    `createdAt` of those rows in one read, without spec or params, so a damaged row cannot fail it.
+   **`registerRunner`** releases the jobs of an id that has a runner row. Without a row it releases nothing: a running
+   node whose row was removed registers again while its jobs still run.
 8. **`reclaimExpired`** is idempotent and safe to run on every node at once. It counts every job it releases, also one
    that becomes PAUSED (rule 17).
 9. **`now()`** is monotonic enough for lease math. A store should prefer a single clock for the whole cluster (the DB
@@ -773,6 +775,7 @@ A store must guarantee, and the TCK verifies:
     stay), and an unknown key is left alone: nothing is created, `created=false`.
     With `keepParams`, a row that exists keeps the params it has at the time of the write; a new or repaired row
     gets the params of the spec. The start-up sync sets it for a declaration without params.
+    Every `UPDATE` of a job that is not running raises `version` by one; so do pause, resume and `triggerNow`.
 11. Every method is individually atomic. The engine never needs a transaction across calls.
 
 **Rule 15, a schedule changed during a run wins** (rules 12 to 14 are in the store contract of spec 001). `upsertJob`
@@ -1081,7 +1084,8 @@ A store call left behind may still finish later. A claim it returns after that i
 one; a socket timeout on the `DataSource` prevents that.
 
 **Startup**: `registerRunner` is an upsert. Jobs left RUNNING by a previous process with the same runner id (an unclean
-restart) are released in the same call, so they do not wait for the lease to expire.
+restart) are released in the same call, so they do not wait for the lease to expire. This needs the runner row of that
+process, so never delete the row of a stopped node with a fixed `runner-id` by hand (`docs/troubleshooting.md`).
 
 ### 7.6 Mixed versions and handlers
 

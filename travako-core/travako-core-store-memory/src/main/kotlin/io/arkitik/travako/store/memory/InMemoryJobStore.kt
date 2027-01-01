@@ -53,13 +53,14 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
         val job = state.jobs[cluster to key] ?: return@atomically false
         val changed = JobChange.pausedState(job, paused) ?: return@atomically false
         state.jobs[cluster to key] = changed.copy(updatedAt = state.now())
-        job.status != JobStatus.RUNNING || job.pauseRequested != paused
+        true
     }
 
     override fun triggerNow(cluster: String, key: String): Boolean = state.atomically {
         val job = state.jobs[cluster to key]
         if (job == null || job.status != JobStatus.WAITING) return@atomically false
-        state.jobs[cluster to key] = job.copy(nextFireAt = state.now(), updatedAt = state.now())
+        state.jobs[cluster to key] =
+            job.copy(nextFireAt = state.now(), version = job.version + 1, updatedAt = state.now())
         true
     }
 }

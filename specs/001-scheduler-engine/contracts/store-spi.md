@@ -25,10 +25,10 @@ Rule numbers are those of design section 6.2.
 | 4    | Scheduled time preserved while running and across retries   | `ClaimStoreContract`, `CompleteContract`                | FR-008      |
 | 5    | No overlap                                                  | `ClaimStoreContract`                                    | FR-004      |
 | 6    | `nextWakeAt` never later than the true earliest             | `ClaimStoreContract`                                    | SC-005      |
-| 7    | `heartbeat` extends running leases; `false` if the runner is unknown | `RunnerStoreContract`                                   | FR-008      |
+| 7    | `heartbeat` extends running leases; `false` if the runner is unknown. `registerRunner` releases jobs only if the id has a row | `RunnerStoreContract`                                   | FR-008      |
 | 8    | `reclaimExpired` idempotent, safe concurrently              | `MaintenanceStoreContract`                              | FR-008      |
 | 9    | `now()` is the single clock                                 | `TravakoStoreContract` (clock advance hook)             | FR-007      |
-| 10   | `upsertJob` never alters a running job's state (but see 15); `KEEP` mode | `JobStoreContract`                                      | FR-012      |
+| 10   | `upsertJob` never alters a running job's state (but see 15); `KEEP` mode. A change of a job that is not running raises its version | `JobStoreContract`, `JobStateContract`                                      | FR-012      |
 | 11   | Each method atomic on its own                               | `ClaimRaceContract`, `JobStoreContract`                 | FR-018      |
 | 12   | `UPDATE_SPEC` replaces only the spec; unknown key is a no-op | `JobSpecUpdateContract`                  | FR-012      |
 | 13   | A retry claim carries the fire time of its first try as `scheduledAt` | `CompleteContract`                       | FR-005      |

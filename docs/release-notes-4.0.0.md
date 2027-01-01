@@ -55,6 +55,9 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 - **Custom stores honour `NewJob.keepParams`** (leave the params of an existing row alone), so that a start-up sync
   cannot overwrite params changed through the API while it runs.
 - **`RunnerStore.heartbeat` returns `Boolean`**: `false` if the store does not know the runner. `HeartbeatResult` is gone.
+- **Two more contract tests for custom stores.** Trigger, pause, resume and an update of a job that is not running raise
+  its version by one; `registerRunner` of an id without a runner row leaves the jobs of that id alone. `InMemoryStore`
+  now does both, like the database store.
 - **Custom stores add `RunnerStore.runningOf`.** It returns key, version and `createdAt` of a runner's RUNNING jobs in
   one read; the engine uses it instead of one `find` per running job.
 - **Five engine loops.** Lease checks, reclaim and outcome retries run on their own thread (one more per node), so a slow

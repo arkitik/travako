@@ -24,10 +24,8 @@ internal object JobChange {
     }
 
     /** The row after its schedule alone was changed. */
-    fun rescheduled(existing: JobRecord, schedule: Schedule, nextFireAt: Instant, now: Instant): JobRecord {
-        val changed = withFire(existing, existing.spec.copy(schedule = schedule), nextFireAt, now)
-        return if (existing.status == JobStatus.RUNNING) changed else changed.copy(version = existing.version + 1)
-    }
+    fun rescheduled(existing: JobRecord, schedule: Schedule, nextFireAt: Instant, now: Instant): JobRecord =
+        withFire(existing, existing.spec.copy(schedule = schedule), nextFireAt, now)
 
     /**
      * A RUNNING row keeps its state (rule 10) except that a changed schedule sets its next fire (rule 15), which
@@ -43,14 +41,23 @@ internal object JobChange {
         // Moving a job onto the time of its last fire is a new fire, not an interrupted one.
         val moved = existing.nextFireAt != nextFireAt
         val lastFireAt = existing.lastFireAt.takeUnless { moved && it == nextFireAt }
-        return withSpec.copy(status = status, nextFireAt = nextFireAt, lastFireAt = lastFireAt, attempt = 0)
+        return withSpec.copy(
+            status = status, nextFireAt = nextFireAt, lastFireAt = lastFireAt, attempt = 0,
+            version = existing.version + 1,
+        )
     }
 
-    /** WAITING and PAUSED switch directly; a RUNNING job records the request for the end of the run. */
+    /**
+     * WAITING and PAUSED switch directly; a RUNNING job records the request for the end of the run. Null if nothing
+     * changes.
+     */
     fun pausedState(job: JobRecord, paused: Boolean): JobRecord? = when {
-        job.status == JobStatus.RUNNING -> job.copy(pauseRequested = paused)
-        paused && job.status == JobStatus.WAITING -> job.copy(status = JobStatus.PAUSED, pauseRequested = false)
-        !paused && job.status == JobStatus.PAUSED -> job.copy(status = JobStatus.WAITING, pauseRequested = false)
+        job.status == JobStatus.RUNNING -> job.copy(pauseRequested = paused).takeIf { it != job }
+        paused && job.status == JobStatus.WAITING -> switched(job, JobStatus.PAUSED)
+        !paused && job.status == JobStatus.PAUSED -> switched(job, JobStatus.WAITING)
         else -> null
     }
+
+    private fun switched(job: JobRecord, to: JobStatus): JobRecord =
+        job.copy(status = to, pauseRequested = false, version = job.version + 1)
 }

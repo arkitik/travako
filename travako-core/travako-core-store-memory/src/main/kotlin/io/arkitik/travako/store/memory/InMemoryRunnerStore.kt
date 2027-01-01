@@ -11,8 +11,8 @@ internal class InMemoryRunnerStore(private val state: InMemoryState) : RunnerSto
     override fun registerRunner(runner: RunnerInfo) {
         state.atomically {
             rejectDuplicate(runner)
-            state.releaseJobsOf(runner.cluster, runner.runnerId)
-            state.runners[runner.cluster to runner.runnerId] = RunnerRow(runner, true, state.now())
+            val known = state.runners.put(runner.cluster to runner.runnerId, RunnerRow(runner, true, state.now()))
+            if (known != null) state.releaseJobsOf(runner.cluster, runner.runnerId)
         }
     }
 

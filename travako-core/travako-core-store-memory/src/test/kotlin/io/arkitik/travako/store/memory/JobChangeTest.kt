@@ -42,8 +42,9 @@ internal class JobChangeTest {
     @Test
     fun `a pause waits for the end of a run and changes nothing twice`() {
         assertEquals(running.copy(pauseRequested = true), JobChange.pausedState(running, true))
-        assertEquals(JobStatus.PAUSED, JobChange.pausedState(waiting, true)?.status)
+        assertEquals(waiting.copy(status = JobStatus.PAUSED, version = 1), JobChange.pausedState(waiting, true))
         assertNull(JobChange.pausedState(waiting, false))
+        assertNull(JobChange.pausedState(running, false))
     }
 
     @Test

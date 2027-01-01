@@ -1,6 +1,7 @@
 package io.arkitik.travako.store.tck
 
 import io.arkitik.travako.JobStatus
+import io.arkitik.travako.store.NewJob
 import io.arkitik.travako.store.NextFire
 import io.arkitik.travako.store.Outcome
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,6 +39,21 @@ abstract class JobStateContract : StoreContract() {
         assertFalse(store.setPaused(CLUSTER, "a", false))
         assertTrue(store.setPaused(CLUSTER, "a", true))
         assertFalse(store.setPaused(CLUSTER, "a", true))
+    }
+
+    @Test
+    fun `every change of a job that is not running raises its version by one`() {
+        store.add("a", clock.instant())
+        val changes = listOf(
+            { store.triggerNow(CLUSTER, "a") },
+            { store.setPaused(CLUSTER, "a", true) },
+            { store.setPaused(CLUSTER, "a", false) },
+            { store.upsertJob(NewJob(CLUSTER, store.row("a").spec, clock.instant())) },
+        )
+        changes.forEachIndexed { index, change ->
+            change()
+            assertEquals(index + 1L, store.row("a").version, "after change $index")
+        }
     }
 
     @Test
