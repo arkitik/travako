@@ -42,6 +42,14 @@ internal class TimeoutTest {
     }
 
     @Test
+    fun `a job with an extremely long timeout runs`() {
+        registry.register("h", Job { })
+        runner.run(kit.claim(limited.copy(timeout = Duration.ofMillis(Long.MAX_VALUE))))
+        assertEquals(0, kit.store.find("c", "job")!!.attempt)
+        assertTrue(recorder.events.any { it.startsWith("succeeded") }, "${recorder.events}")
+    }
+
+    @Test
     fun `a run that outlasts its timeout is interrupted cancelled and retried as a failure`() {
         val seen = CopyOnWriteArrayList<String>()
         registry.register("h", Job { ctx ->

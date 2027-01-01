@@ -1,5 +1,6 @@
 package io.arkitik.travako.engine.run
 
+import io.arkitik.travako.engine.schedule.LongestWait
 import java.util.concurrent.Future
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -10,7 +11,7 @@ internal class TimeoutWatch(private val timer: ScheduledExecutorService) {
     fun watch(ctx: RunContext): Guard {
         val guard = Guard(ctx)
         val timeout = ctx.timeout ?: return guard
-        guard.task = timer.schedule(guard::expire, timeout.toNanos(), TimeUnit.NANOSECONDS)
+        guard.task = timer.schedule(guard::expire, LongestWait.cap(timeout).toNanos(), TimeUnit.NANOSECONDS)
         return guard
     }
 

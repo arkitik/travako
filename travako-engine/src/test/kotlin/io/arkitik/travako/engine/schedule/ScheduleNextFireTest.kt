@@ -63,6 +63,16 @@ internal class NextFireCalculatorTest {
     private val calculator = NextFireCalculator
 
     @Test
+    fun `an extremely long delay or period counts as a hundred years`() {
+        val endless = Duration.ofSeconds(Long.MAX_VALUE)
+        val century = NOW.plus(Duration.ofDays(36_500))
+        assertEquals(century, calculator.next(Schedule.FixedDelay(endless), NOW, NOW))
+        assertEquals(century, calculator.next(Schedule.FixedRate(endless), NOW, NOW))
+        assertEquals(century, calculator.first(Schedule.FixedRate(Duration.ofMinutes(1), endless), NOW))
+        assertEquals(century, calculator.first(Schedule.FixedDelay(Duration.ofMinutes(1), endless), NOW))
+    }
+
+    @Test
     fun `dispatches by schedule kind`() {
         assertEquals(NOW.plusSeconds(60), calculator.next(Schedule.FixedRate(Duration.ofMinutes(1)), NOW, NOW))
         val delay = Schedule.FixedDelay(Duration.ofMinutes(1))

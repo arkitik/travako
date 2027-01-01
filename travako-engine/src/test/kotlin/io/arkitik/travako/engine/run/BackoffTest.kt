@@ -19,6 +19,13 @@ internal class BackoffTest {
     }
 
     @Test
+    fun `no backoff and number of tries is too long to add`() {
+        val century = now.plus(Duration.ofDays(36_500))
+        assertEquals(century, Backoff().retryAt(spec.copy(backoff = Duration.ofMillis(Long.MAX_VALUE)), 1, now))
+        assertEquals(century, Backoff().retryAt(spec.copy(backoff = Duration.ofDays(36_000)), Int.MAX_VALUE, now))
+    }
+
+    @Test
     fun `a zero backoff retries at once`() {
         assertEquals(now, Backoff().retryAt(spec.copy(backoff = Duration.ZERO), 4, now))
     }

@@ -4,11 +4,11 @@ One file per finding. Only bug 02 has a captured stack trace.
 
 | # | Bug | Severity | State |
 |---|---|---|---|
-| [01](01-rescheduled-job-completed-by-old-run.md) | A re-created job is marked done by the old run | High | Ignored by owner |
+| [01](01-rescheduled-job-completed-by-old-run.md) | A re-created job is marked done by the old run | High | Fixed |
 | [02](02-mysql-skip-locked-deadlock.md) | MySQL: skip-locked claims deadlock | High for `skip-locked` users; see 16 for the default claim | Resolved: option removed (build passed in QC 010) |
 | [03](03-mysql-skip-locked-blocks-other-nodes.md) | MySQL: one open claim leaves other callers with nothing | Medium (`skip-locked` only) | Resolved: option removed (build passed in QC 010) |
 | [04](04-weekday-cron-single-sunday.md) | Migration: a single Sunday with a step runs on the wrong days | High | Ignored by owner |
-| [05](05-huge-backoff-tight-retry-loop.md) | A very large backoff makes a failing job run in a tight loop | Medium | Open |
+| [05](05-huge-backoff-tight-retry-loop.md) | A very large backoff makes a failing job run in a tight loop | Medium | Fixed |
 | [06](06-workers-active-overcount.md) | `travako.workers.active` can over-count | Low (metric only) | Open |
 | [07](07-upgrade-guide-stepped-weekdays.md) | Upgrade guide is wrong for stepped weekday ranges | Low (documentation) | Ignored by owner |
 | [08](08-drop-v3-oracle-column-grant.md) | `drop-v3` on Oracle misses a column-level foreign key grant | Low (opt-in clean-up) | Open |

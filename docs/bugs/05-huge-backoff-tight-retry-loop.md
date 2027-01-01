@@ -1,7 +1,9 @@
 # A very large backoff makes a failing job run in a tight loop
 
 - **Severity:** Medium
-- **Status:** Open. Seen by QC; older code does the same.
+- **Status:** Fixed (2027-01-01). The engine counts any backoff, delay, period or timeout of more than 100 years as 100
+  years (`schedule/LongestWait.kt`). A huge `FixedDelay`, `FixedRate` or `initialDelay` overflowed in the same way, and a
+  huge `timeout` failed every run before the handler was called. `RetryTest` and `TimeoutTest` cover it.
 
 ## What happens
 

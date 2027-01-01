@@ -5,5 +5,6 @@ import java.time.Instant
 
 /** The completion time plus the delay. */
 internal object FixedDelayNextFire {
-    fun next(schedule: Schedule.FixedDelay, completedAt: Instant): Instant = completedAt.plus(schedule.delay)
+    fun next(schedule: Schedule.FixedDelay, completedAt: Instant): Instant =
+        completedAt.plus(LongestWait.cap(schedule.delay))
 }

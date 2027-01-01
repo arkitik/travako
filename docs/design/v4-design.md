@@ -318,6 +318,7 @@ consumer depends only on the role it uses.
 | `schedule.CronNextFire`, `FixedRateNextFire`, `FixedDelayNextFire`, `OnceNextFire` | One next-fire rule each                                     |
 | `schedule.CronParser`, `CronField`, `CronExpression`                 | Parse and match six-field cron                                            |
 | `schedule.FirstFire`                                                 | First fire time when a job is scheduled                                   |
+| `schedule.LongestWait`                                               | Caps any delay, period, backoff or timeout at 100 years                  |
 
 **`travako-starter/travako-starter-spring`** (`io.arkitik.travako.spring`)
 
@@ -1132,6 +1133,7 @@ poll, so late joiners never miss a registration (v3's event handling could miss 
 - `FixedRate`: `scheduledAt + k*period` for the smallest `k` that is after `now` (no catch-up burst).
 - `FixedDelay`: `completionTime + delay`.
 - `Once`: no next fire.
+- A delay, period, backoff or timeout of more than 100 years counts as 100 years, so that no time overflows.
 - First fire on `schedule()`: `Cron` the next match, `FixedRate`/`FixedDelay` `now + initialDelay`, `Once` `at`.
 
 **Time of a run.** Each run reads the store time before its handler (`run.RunClock`). The misfire check, the next

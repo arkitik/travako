@@ -132,7 +132,7 @@ travako-engine/                           # io.arkitik.travako.engine    (protoc
     │   ├── event/     ListenerDispatcher.kt
     │   ├── handler/   HandlerRegistry.kt  JobResolver.kt  JobFactory.kt  ClassHandlers.kt  MissingHandlerCache.kt
     │   └── schedule/  NextFireCalculator.kt  CronNextFire.kt  FixedRateNextFire.kt  FixedDelayNextFire.kt
-    │                  OnceNextFire.kt  CronParser.kt  CronField.kt  CronExpression.kt  FirstFire.kt
+    │                  OnceNextFire.kt  CronParser.kt  CronField.kt  CronExpression.kt  FirstFire.kt  LongestWait.kt
     └── test/
         ├── kotlin/io/arkitik/travako/engine/   # one test class per class with behaviour, ManualScheduler, PackageRulesTest,
         │                                       # MultiEngineTest (3 engines, kill and restart), RuntimeRegistrationTest

@@ -39,7 +39,7 @@ internal class ClassInventoryTest {
             "HandlerRegistry.kt JobResolver.kt JobFactory.kt ClassHandlers.kt MissingHandlerCache.kt".files(),
         "io.arkitik.travako.engine.schedule" to
             ("NextFireCalculator.kt CronNextFire.kt FixedRateNextFire.kt FixedDelayNextFire.kt OnceNextFire.kt " +
-                "CronParser.kt CronField.kt CronExpression.kt FirstFire.kt").files(),
+                "CronParser.kt CronField.kt CronExpression.kt FirstFire.kt LongestWait.kt").files(),
     )
 
     @Test

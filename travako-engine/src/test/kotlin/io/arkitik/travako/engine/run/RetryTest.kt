@@ -56,6 +56,14 @@ internal class RetryTest {
     }
 
     @Test
+    fun `a failed try with an extremely long backoff is counted and not due again at once`() {
+        runner.run(kit.claim(retrying.copy(backoff = Duration.ofMillis(Long.MAX_VALUE))))
+        val row = kit.store.find("c", "job")!!
+        assertEquals(1, row.attempt)
+        assertEquals(kit.clock.instant().plus(Duration.ofDays(36_500)), row.nextFireAt)
+    }
+
+    @Test
     fun `the attempt number the job sees counts up`() {
         val seen = mutableListOf<Int>()
         registry.register("h", Job { seen += it.attempt; error("boom") })
