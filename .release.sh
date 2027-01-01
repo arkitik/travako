@@ -19,12 +19,10 @@ echo "Releasing version: $VERSION"
 
 # The POMs keep ${revision}; the version is passed to the build, so nothing in them is edited or committed.
 # The release-sign-artifacts profile (performRelease) signs at verify, after the POMs are flattened.
+# Secrets stay off the command line: settings.xml reads CENTRAL_USERNAME and CENTRAL_TOKEN from the environment.
 # The workflow's verify job has already run the tests.
-mvn -q -DperformRelease=true \
+MAVEN_GPG_PASSPHRASE="$GPG_PASSPHRASE" mvn -q -DperformRelease=true \
           -Drevision="$VERSION" \
-          -Dcentral.username="${CENTRAL_USERNAME}" \
-          -Dcentral.password="${CENTRAL_TOKEN}" \
-          -Dgpg.passphrase="${GPG_PASSPHRASE}" \
           -DskipTests \
           dokka:javadocJar deploy
 
