@@ -1,5 +1,6 @@
 package io.arkitik.travako.store.exposed
 
+import io.arkitik.travako.Schedule
 import io.arkitik.travako.store.NextFire
 import io.arkitik.travako.store.Outcome
 import io.arkitik.travako.store.RunnerInfo
@@ -63,6 +64,22 @@ internal abstract class LockOrderScenarios(
         })
         assertTrue(completed)
         assertEquals(RUNNING_JOBS - 1, reclaimed)
+    }
+
+    @Test
+    fun `a completion and a change of the job do not deadlock`() {
+        val claims = runningAmongManyFinished()
+        val often = Schedule.every(Duration.ofMinutes(5))
+        val (completed, rescheduled) = queuedBehind(key(0), { node.complete(claims[0], succeeded()) }, {
+            other.updateSchedule("c", key(0), often, later)
+        })
+        assertTrue(completed && rescheduled)
+        val (alsoCompleted, changed) = queuedBehind(key(1), { node.complete(claims[1], succeeded()) }, {
+            other.updateParams("c", key(1), mapOf("p" to "1"))
+        })
+        assertTrue(alsoCompleted && changed)
+        assertEquals(often, node.find("c", key(0))?.spec?.schedule)
+        assertEquals(mapOf("p" to "1"), node.find("c", key(1))?.spec?.params)
     }
 
     private fun key(index: Int) = "j" + index.toString().padStart(5, '0')
@@ -142,9 +159,10 @@ internal class UpdateShapeScenarios : ScenarioBase(H2Target()) {
         val claim = watched.claimDue(request()).claims.first()
         watched.complete(claim, Outcome.Succeeded(NextFire(later)))
         watched.heartbeat("c", "r1", later)
+        watched.updateSchedule("c", "j0", Schedule.every(Duration.ofMinutes(5)), later)
+        watched.updateParams("c", "j0", mapOf("p" to "1"))
         watched.deregisterRunner("c", "r1")
-        val updates = statements.map { it.lowercase() }
-            .filter { it.startsWith("update") && "travako_job " in it }
+        val updates = statements.map { it.lowercase() }.filter { it.startsWith("update") && "travako_job " in it }
         assertTrue(updates.isNotEmpty())
         updates.forEach { sql ->
             val where = sql.substringAfter(" where ")

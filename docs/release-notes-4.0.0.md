@@ -43,6 +43,8 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 ## Modules
 
+- **Custom stores add `JobStore.updateSchedule` and `JobStore.updateParams`.** `reschedule` and `updateParams` of the API
+  use them, so they no longer overwrite a change made on another node at the same time or bring back a cancelled job.
 - **Custom stores honour `NewJob.keepParams`** (leave the params of an existing row alone), so that a start-up sync
   cannot overwrite params changed through the API while it runs.
 - **Custom stores add `RunnerStore.runningOf`.** It returns key, version and `createdAt` of a runner's RUNNING jobs in

@@ -252,7 +252,7 @@ consumer depends only on the role it uses.
 | `ExposedJobStore`, `ExposedClaimStore`, `ExposedRunnerStore`, `ExposedMaintenanceStore` | One role each, over the tables                          |
 | `DbClock`, `DatabaseTime`                                           | Cache the database time with a monotonic offset; read it as an offset date-time |
 | `StoreParts`                                                        | Builds the roles over one `DataSource` and applies the schema mode     |
-| `Transactions`, `JobUpserts`, `JobPauses`, `JobReleases`, `DamagedRows` | One short transaction per call; the upsert, pause and release statements; the quarantine of unreadable rows |
+| `Transactions`, `JobUpserts`, `JobChanges`, `JobPauses`, `JobReleases`, `DamagedRows` | One short transaction per call; the upsert, schedule or params change, pause and release statements; the quarantine of unreadable rows |
 | `ClaimQuery`, `PortableWinner`                                      | Candidate query; the claim                                             |
 | `CompletionUpdate`, `SchemaCheck`                                   | The state a completion produces; schema modes none, validate, create   |
 | `JobTable`, `RunnerTable`                                           | Table definitions (prefix applied)                                     |
@@ -270,6 +270,7 @@ consumer depends only on the role it uses.
 | `InMemoryJobStore`, `InMemoryClaimStore`, `InMemoryRunnerStore`, `InMemoryMaintenanceStore` | One role each, over `InMemoryState`                     |
 | `InMemoryState`                                                                          | The shared maps and their locking                           |
 | `CompletedJob`                                                                           | The state transition of a `complete`                        |
+| `JobChange`                                                                              | What an upsert, a schedule change or a pause makes of a row |
 
 **`travako-core/travako-core-tck`** (`io.arkitik.travako.store.tck`)
 
@@ -518,6 +519,9 @@ A schedule changed during a run decides the next fire however the run ends: a pe
 that passed while the old run held the job is due at once and is not a misfire. A changed `FixedRate` or `FixedDelay`
 schedule first fires `initialDelay` after the change, so it can run again right after the current run, as an idle job
 would.
+
+`reschedule` and `updateParams` each write only what they name (rule 16 of section 6.2). A schedule and params changed
+at the same time from two nodes are both kept, and a job cancelled meanwhile stays cancelled: the call returns null.
 Changes made on one node are seen by the others within one poll interval, because nodes read the row, not a cache.
 
 ### 5.5 Standalone use (no Spring)
@@ -688,6 +692,8 @@ interface MaintenanceStore {                 // recovery and cleanup
 
 interface JobStore {                         // job management, used by the facade
     fun upsertJob(job: NewJob): UpsertResult   // NewJob.onConflict = UPDATE | KEEP
+    fun updateSchedule(cluster: String, key: String, schedule: Schedule, nextFireAt: Instant): Boolean
+    fun updateParams(cluster: String, key: String, params: Map<String, String>): Boolean
     fun deleteJob(cluster: String, key: String): Boolean
     fun find(cluster: String, key: String): JobRecord?
     fun list(cluster: String, filter: JobFilter): List<JobRecord>
@@ -764,10 +770,15 @@ A store must guarantee, and the TCK verifies:
 11. Every method is individually atomic. The engine never needs a transaction across calls.
 
 **Rule 15, a schedule changed during a run wins** (rules 12 to 14 are in the store contract of spec 001). `upsertJob`
-with `UPDATE` and a schedule that differs from the running row's sets `next_fire_at` to the new first fire and `attempt`
+with `UPDATE`, or `updateSchedule`, and a schedule that differs from the running row's sets `next_fire_at` to the new first fire and `attempt`
 to 0. `complete` sees that the row's `next_fire_at` is no longer the claim's and keeps it, whatever the outcome: the job
 goes to WAITING at that time, or at `now` if it has passed. `Claim.job.nextFireAt` is the due time that was claimed, even
 if the store reads the row again after the claim.
+
+**Rule 16, a change of one part leaves the rest alone.** `updateSchedule` writes the schedule and the state that follows
+from it: a job that is not running is due at `nextFireAt` with `attempt` 0 (a PAUSED one stays PAUSED, a DONE or FAILED
+one becomes WAITING), and a running one follows rule 15. `updateParams` writes the params only. Neither creates a row;
+both return `false` when there is none. The caller must not read a job and write its whole spec back.
 
 ### 6.3 Writing a custom store
 

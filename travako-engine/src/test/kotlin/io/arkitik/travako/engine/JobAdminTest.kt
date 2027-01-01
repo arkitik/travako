@@ -2,6 +2,7 @@ package io.arkitik.travako.engine
 
 import io.arkitik.travako.store.NextFire
 import io.arkitik.travako.store.Outcome
+import io.arkitik.travako.InvalidJobSpec
 import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
 import io.arkitik.travako.Schedule
@@ -9,6 +10,7 @@ import io.arkitik.travako.jobSpec
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -66,6 +68,14 @@ internal class JobAdminTest {
         assertEquals(JobStatus.WAITING, admin.get("a")?.status)
         assertTrue(admin.cancel("a"))
         assertNull(admin.get("a"))
+    }
+
+    @Test
+    fun `an invalid change is rejected and changes nothing`() {
+        val before = admin.schedule(spec("a"))
+        assertFailsWith<InvalidJobSpec> { admin.reschedule("a", Schedule.cron("0 0 0 31 2 *")) }
+        assertFailsWith<InvalidJobSpec> { admin.updateParams("a", mapOf(" " to "1")) }
+        assertEquals(before, admin.get("a"))
     }
 
     @Test

@@ -29,11 +29,11 @@ on the claim, complete or heartbeat path.
 
 | Principle | Before research | After design |
 |---|---|---|
-| I. Small units | Pass | Pass. `InMemoryJobStore` would get 11 functions, so its row changes move to `JobChange`. `ExposedJobStore` reaches 10, the limit; the SQL goes to a new `JobChanges`. `JobRowMapper` has 9 functions, so writing the spec columns moves to a new `JobSpecColumns`. |
+| I. Small units | Pass | Pass. `InMemoryJobStore` would get 11 functions, so its row changes move to `JobChange`. `ExposedJobStore` reaches 10, the limit; the SQL goes to a new `JobChanges`. `JobRowMapper` has 9 functions, so writing the schedule columns moves to `ScheduleColumns`. |
 | II. Two layers, few interfaces | Pass | Pass. No new interface; two methods on the `JobStore` role. |
 | III. Framework-free core | Pass | Pass. |
 | IV. Correct under failure | Pass | Pass. Each change is one conditional write; release stays atomic with the pause. |
-| V. Test-first, contract-verified | Pass | Pass. Contract tests first; `JobChange`, `JobChanges` and `JobSpecColumns` get their own test classes. |
+| V. Test-first, contract-verified | Pass | Pass. Contract tests first; `JobChange` and `JobChanges` get their own test classes. |
 | Workflow gates | **Violated today**: nothing runs `mvn verify` before merge | Fixed by M9 |
 
 The `JobStore` change is public, so `docs/design/v4-design.md` and the release notes change in the same commit.
@@ -50,7 +50,7 @@ specs/005-ci-verify-safe-job-changes/
 .github/workflows/verify.yml      # new (M9)
 .github/workflows/compile-check.yml   # pushes only
 travako-core/travako-core-store/          JobStore.kt
-travako-core/travako-core-store-exposed/  ExposedJobStore, JobChanges (new), JobSpecColumns (new), JobRowMapper, JobUpserts, JobReleases, JobPauses, Won
+travako-core/travako-core-store-exposed/  ExposedJobStore, JobChanges (new), ScheduleColumns, JobRowMapper, JobUpserts, JobReleases, JobPauses, Won
 travako-core/travako-core-store-memory/   InMemoryJobStore, JobChange (new), InMemoryState, InMemoryClaimStore
 travako-core/travako-core-tck/            JobChangeContract (new), PauseReleaseContract (new)
 travako-engine/                           JobAdmin

@@ -31,6 +31,16 @@ abstract class TravakoStoreContract : StoreContract() {
     }
 
     @Nested
+    inner class JobChanges : JobChangeContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
+    inner class JobChangeRaces : JobChangeRaceContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
     inner class SpecUpdates : JobSpecUpdateContract() {
         override fun newStore(clock: MutableClock): TravakoStore = create(clock)
     }

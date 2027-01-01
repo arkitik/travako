@@ -24,13 +24,15 @@ internal class JobAdmin(
 
     fun scheduleIfAbsent(spec: JobSpec): Boolean = writer.upsert(spec, OnConflict.KEEP).created
 
-    fun reschedule(key: String, schedule: Schedule): JobView? = jobs.find(cluster, key)?.let {
-        writer.upsert(it.spec.copy(schedule = schedule), OnConflict.UPDATE).job.toView()
+    // The job is read only to know that it exists and to validate the change; what was read is never written back.
+    fun reschedule(key: String, schedule: Schedule): JobView? {
+        jobs.find(cluster, key) ?: return null
+        return if (jobs.updateSchedule(cluster, key, schedule, writer.firstFire(schedule))) get(key) else null
     }
 
-    fun updateParams(key: String, params: Map<String, String>): JobView? = jobs.find(cluster, key)?.let {
-        writer.updateSpec(it.spec.copy(params = params))
-        jobs.find(cluster, key)?.toView()
+    fun updateParams(key: String, params: Map<String, String>): JobView? {
+        val changed = jobs.find(cluster, key)?.spec?.copy(params = params) ?: return null
+        return if (jobs.updateParams(cluster, key, changed.params)) get(key) else null
     }
 
     fun pause(key: String): Boolean = jobs.setPaused(cluster, key, true)
@@ -53,7 +55,7 @@ internal class SpecWriter(
     private val clock: StoreClock,
 ) {
     fun upsert(spec: JobSpec, onConflict: OnConflict, at: Instant? = null, keepParams: Boolean = false): UpsertResult =
-        jobs.upsertJob(NewJob(cluster, spec, at ?: firstFire(spec), onConflict, keepParams))
+        jobs.upsertJob(NewJob(cluster, spec, at ?: firstFire(spec.schedule), onConflict, keepParams))
 
     /**
      * Changes the spec of an existing job and nothing else: its state and fire time stay (OnConflict.UPDATE_SPEC).
@@ -84,9 +86,8 @@ internal class SpecWriter(
         }
     }
 
-    private fun firstFire(spec: JobSpec): Instant =
-        NextFireCalculator.first(spec.schedule, clock.now())
-            ?: throw InvalidJobSpec("schedule never fires: ${spec.schedule}")
+    fun firstFire(schedule: Schedule): Instant =
+        NextFireCalculator.first(schedule, clock.now()) ?: throw InvalidJobSpec("schedule never fires: $schedule")
 }
 
 internal fun JobRecord.toView(): JobView = JobView(

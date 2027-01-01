@@ -51,13 +51,10 @@ internal class JobRowMapper(val jobs: JobTable, private val damaged: DamagedRows
     )
 
     private fun spec(row: ResultRow): JobSpec {
-        val columns = ScheduleColumns(
-            row[jobs.scheduleType], row[jobs.scheduleExpr], row[jobs.scheduleZone], row[jobs.initialDelayMs],
-        )
         return JobSpec(
             key = row[jobs.jobKey],
             handler = row[jobs.handler],
-            schedule = columns.toSchedule(),
+            schedule = ScheduleColumns.of(row, jobs).toSchedule(),
             params = ParamsJson.decode(row[jobs.params]),
             misfire = misfire(row[jobs.misfirePolicy]),
             maxAttempts = row[jobs.maxAttempts],
@@ -68,12 +65,8 @@ internal class JobRowMapper(val jobs: JobTable, private val damaged: DamagedRows
 
     /** Sets every spec column, or all but params; the same code serves an insert and an update. */
     fun fill(statement: UpdateBuilder<*>, spec: JobSpec, keepParams: Boolean = false) {
-        val columns = ScheduleColumns.of(spec.schedule)
         statement[jobs.handler] = spec.handler
-        statement[jobs.scheduleType] = columns.type
-        statement[jobs.scheduleExpr] = columns.expr
-        statement[jobs.scheduleZone] = columns.zone
-        statement[jobs.initialDelayMs] = columns.initialDelayMs
+        ScheduleColumns.of(spec.schedule).writeTo(statement, jobs)
         statement[jobs.misfirePolicy] = if (spec.misfire == JobSpec.Misfire.Skip) SKIP else FIRE_NOW
         statement[jobs.maxAttempts] = spec.maxAttempts
         statement[jobs.backoffMs] = spec.backoff.toMillis()

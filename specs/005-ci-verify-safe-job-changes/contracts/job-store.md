@@ -4,10 +4,10 @@ Breaking for custom stores (two new abstract methods). The public `Travako` API 
 
 ```kotlin
 /** Changes the schedule of an existing job and nothing else in its spec. False when there is no such job. */
-public fun updateSchedule(cluster: String, key: String, schedule: Schedule, nextFireAt: Instant): Boolean
+fun updateSchedule(cluster: String, key: String, schedule: Schedule, nextFireAt: Instant): Boolean
 
 /** Replaces the params of an existing job and nothing else. False when there is no such job. */
-public fun updateParams(cluster: String, key: String, params: Map<String, String>): Boolean
+fun updateParams(cluster: String, key: String, params: Map<String, String>): Boolean
 ```
 
 ## Rules the contract suite checks

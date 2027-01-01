@@ -9,7 +9,7 @@ Package `io.arkitik.travako.store`. Depends on `travako-protocol` only. Signatur
 | `StoreClock`       | `now()`                                                              | every engine class that needs time |
 | `RunnerStore`      | `registerRunner`, `heartbeat`, `runningOf`, `deregisterRunner`       | `HeartbeatLoop`, `LeaseSweep`, runtime start and close |
 | `MaintenanceStore` | `reclaimExpired`, `purge` (keeps the job keys it is given)           | `LeaseSweep`, `HousekeepingLoop` |
-| `JobStore`         | `upsertJob`, `deleteJob`, `find`, `list`, `setPaused`, `triggerNow`  | `JobAdmin` (facade)             |
+| `JobStore`         | `upsertJob`, `updateSchedule`, `updateParams`, `deleteJob`, `find`, `list`, `setPaused`, `triggerNow`  | `JobAdmin` (facade)             |
 | `ClaimStore`       | `claimDue`, `complete`                                               | `PollLoop`, `JobRunner`         |
 | `TravakoStore`     | composite of the five, no methods of its own                         | `EngineBuilder`                 |
 
@@ -34,6 +34,7 @@ Rule numbers are those of design section 6.2.
 | 13   | A retry claim carries the fire time of its first try as `scheduledAt` | `CompleteContract`                       | FR-005      |
 | 14   | A first try that is interrupted, reclaimed or released with its runner records `last_fire_at = next_fire_at`; a job moved onto its last fire time does not. A rescheduled time that is already due is recorded too | `InterruptedContract` | FR-008 |
 | 15   | A schedule changed during a run sets `next_fire_at` (attempt 0); `complete` keeps it (or `now` if passed); `Claim.job.nextFireAt` is the claimed due time | `RescheduleContract` | FR-012 |
+| 16   | `updateSchedule` and `updateParams` change only what they name and never create a job, also when raced with `deleteJob` or each other | `JobChangeContract`, `JobChangeRaceContract` | FR-012 |
 
 ## Contract suite usage (FR-019, spec 002 SC-006)
 

@@ -2,6 +2,7 @@ package io.arkitik.travako.store.exposed
 
 import io.arkitik.travako.JobFilter
 import io.arkitik.travako.JobStatus
+import io.arkitik.travako.Schedule
 import io.arkitik.travako.store.JobRecord
 import io.arkitik.travako.store.JobStore
 import io.arkitik.travako.store.NewJob
@@ -16,6 +17,7 @@ import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Instant
 
 /** The [JobStore] role over `travako_job`. */
 internal class ExposedJobStore(
@@ -25,9 +27,16 @@ internal class ExposedJobStore(
     private val clock: StoreClock,
 ) : JobStore {
     private val upserts = JobUpserts(tx, jobs, mapper, clock)
+    private val changes = JobChanges(tx, jobs, clock)
     private val pauses = JobPauses(tx, jobs, clock)
 
     override fun upsertJob(job: NewJob): UpsertResult = upserts.upsert(job)
+
+    override fun updateSchedule(cluster: String, key: String, schedule: Schedule, nextFireAt: Instant): Boolean =
+        changes.updateSchedule(cluster, key, schedule, nextFireAt)
+
+    override fun updateParams(cluster: String, key: String, params: Map<String, String>): Boolean =
+        changes.updateParams(cluster, key, params)
 
     override fun deleteJob(cluster: String, key: String): Boolean =
         tx.run { jobs.deleteWhere { (this.cluster eq cluster) and (jobKey eq key) } > 0 }

@@ -13,10 +13,17 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.update
+import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 private const val ATTEMPTS = 5
+
+/** Moving a job from [next] onto the time of its [last] fire is a new fire, not an interrupted one. */
+internal fun movesToLastFire(next: Instant?, last: Instant?, to: Instant): Boolean {
+    val at = to.truncatedTo(ChronoUnit.MILLIS)
+    return next != at && last == at
+}
 
 /** `upsertJob`: insert a new job, or change an existing one by [OnConflict] (store-spi rules 10 and 12). */
 internal class JobUpserts(
@@ -100,17 +107,11 @@ internal class JobUpserts(
             mapper.fill(it, job.spec, job.keepParams)
             it[this.status] = status.name
             it[nextFireAt] = job.nextFireAt
-            if (movesToLastFire(existing, job)) it[lastFireAt] = null
+            if (movesToLastFire(existing.nextFireAt, existing.lastFireAt, job.nextFireAt)) it[lastFireAt] = null
             it[attempt] = 0
             it[version] = version + 1
             it[updatedAt] = clock.now()
         } > 0
-    }
-
-    /** Moving a job onto the time of its last fire is a new fire, not an interrupted one. */
-    private fun movesToLastFire(existing: JobRecord, job: NewJob): Boolean {
-        val at = job.nextFireAt.truncatedTo(ChronoUnit.MILLIS)
-        return existing.nextFireAt != at && existing.lastFireAt == at
     }
 
     /**

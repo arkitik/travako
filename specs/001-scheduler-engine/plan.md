@@ -112,9 +112,9 @@ travako-core/                             # aggregator POM
 │           Outcome.kt  NextFire.kt  RunnerInfo.kt  HeartbeatResult.kt  PurgeResult.kt
 └── travako-core-tck/                     # io.arkitik.travako.store.tck (depends on travako-core-store, JUnit 5)
     └── src/main/kotlin/io/arkitik/travako/store/tck/
-        ├── JobStoreContract.kt  ClaimStoreContract.kt  RunnerStoreContract.kt  MaintenanceStoreContract.kt  JobSpecUpdateContract.kt  InterruptedContract.kt  RescheduleContract.kt
+        ├── JobStoreContract.kt  ClaimStoreContract.kt  RunnerStoreContract.kt  MaintenanceStoreContract.kt  JobSpecUpdateContract.kt  InterruptedContract.kt  RescheduleContract.kt  JobChangeContract.kt  JobChangeRaceContract.kt
         ├── ClaimRaceContract.kt  TravakoStoreContract.kt
-        ├── InMemoryStore.kt  InMemoryJobStore.kt  InMemoryClaimStore.kt  InMemoryRunnerStore.kt
+        ├── InMemoryStore.kt  InMemoryJobStore.kt  JobChange.kt  InMemoryClaimStore.kt  InMemoryRunnerStore.kt
         ├── InMemoryMaintenanceStore.kt  InMemoryState.kt  MutableClock.kt
     └── src/test/kotlin/io/arkitik/travako/store/tck/
         └── InMemoryStoreContractTest.kt  # runs the contract suite against InMemoryStore

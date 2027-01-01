@@ -2,6 +2,8 @@ package io.arkitik.travako.store.exposed
 
 import io.arkitik.travako.InvalidJobSpec
 import io.arkitik.travako.Schedule
+import org.jetbrains.exposed.v1.core.ResultRow
+import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
@@ -25,6 +27,14 @@ internal data class ScheduleColumns(
         throw damaged(e)
     }
 
+    /** Sets the four columns, for an insert or an update. */
+    fun writeTo(statement: UpdateBuilder<*>, jobs: JobTable) {
+        statement[jobs.scheduleType] = type
+        statement[jobs.scheduleExpr] = expr
+        statement[jobs.scheduleZone] = zone
+        statement[jobs.initialDelayMs] = initialDelayMs
+    }
+
     private fun build(): Schedule = when (type) {
         CRON -> Schedule.Cron(expr, ZoneId.of(checkNotNull(zone) { "no zone" }))
         FIXED_RATE -> Schedule.FixedRate(Duration.parse(expr), initial())
@@ -43,6 +53,10 @@ internal data class ScheduleColumns(
         private const val FIXED_RATE = "FIXED_RATE"
         private const val FIXED_DELAY = "FIXED_DELAY"
         private const val ONCE = "ONCE"
+
+        fun of(row: ResultRow, jobs: JobTable) = ScheduleColumns(
+            row[jobs.scheduleType], row[jobs.scheduleExpr], row[jobs.scheduleZone], row[jobs.initialDelayMs],
+        )
 
         fun of(schedule: Schedule): ScheduleColumns = when (schedule) {
             is Schedule.Cron -> ScheduleColumns(CRON, schedule.expression, schedule.zone.id, null)
