@@ -5,6 +5,7 @@ import io.arkitik.travako.JobStatus
 import io.arkitik.travako.engine.CLUSTER
 import io.arkitik.travako.engine.Recorder
 import io.arkitik.travako.engine.StoreKit
+import io.arkitik.travako.engine.captureLogs
 import io.arkitik.travako.engine.event.ListenerDispatcher
 import io.arkitik.travako.engine.spec
 import io.arkitik.travako.store.JobRecord
@@ -45,6 +46,15 @@ internal class HousekeepingLoopTest {
         loop().tick()
         assertEquals(JobStatus.WAITING, kit.store.find(CLUSTER, "job")?.status)
         assertEquals(emptyList(), recorder.events)
+    }
+
+    @Test
+    fun `an overdue job behind more healthy jobs than the limit is still reported`() {
+        kit.store.upsertJob(NewJob(CLUSTER, spec("z"), kit.clock.instant()))
+        kit.clock.advance(Duration.ofHours(1))
+        repeat(OVERDUE_SCAN_LIMIT + 1) { kit.store.upsertJob(NewJob(CLUSTER, spec("a$it"), kit.clock.instant())) }
+        val warned = captureLogs { loop().tick() }.filter { "is unclaimed" in it.formattedMessage }
+        assertEquals(listOf<Any?>("z"), warned.map { it.argumentArray.first() })
     }
 
     @Test

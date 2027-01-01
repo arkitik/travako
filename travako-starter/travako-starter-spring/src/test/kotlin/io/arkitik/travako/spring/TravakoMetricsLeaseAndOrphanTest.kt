@@ -1,5 +1,6 @@
 package io.arkitik.travako.spring
 
+import io.arkitik.travako.Job
 import io.arkitik.travako.Schedule
 import io.arkitik.travako.Travako
 import io.arkitik.travako.engine.TravakoEngine
@@ -83,6 +84,16 @@ internal class TravakoMetricsLeaseAndOrphanTest {
         metrics.onLeaseLost(ctx)
         metrics.onFailed(ctx, IllegalStateException("interrupted"), willRetry = false)
         assertEquals(0.0, activeGauge().value())
+    }
+
+    @Test
+    fun `an orphan behind more healthy jobs than a listing returns is counted`() {
+        metrics()
+        travako.registerHandler("known", Job { })
+        val hourly = Schedule.every(Duration.ofHours(1))
+        repeat(1_001) { travako.schedule(jobSpec("a$it", "known") { schedule(hourly) }) }
+        travako.schedule(jobSpec("z", "unknown") { schedule(hourly) })
+        assertEquals(1.0, registry.get("travako.jobs.orphaned").gauge().value())
     }
 
     @Test

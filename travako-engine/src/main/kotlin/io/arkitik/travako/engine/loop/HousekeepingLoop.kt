@@ -9,7 +9,7 @@ import io.arkitik.travako.store.StoreClock
 import org.slf4j.LoggerFactory
 import java.time.Duration
 
-/** How many waiting jobs the overdue scan looks at in one pass. */
+/** How many overdue jobs one pass reports at most. */
 internal const val OVERDUE_SCAN_LIMIT = 1000
 
 internal data class HousekeepingStores(val maintenance: MaintenanceStore, val jobs: JobStore)
@@ -62,12 +62,14 @@ internal class HousekeepingLoop(
 
     /**
      * Logs waiting jobs that are long overdue: no node claimed them, because none has a live handler for them or every
-     * worker is busy. Looks at the first [OVERDUE_SCAN_LIMIT] waiting jobs only.
+     * worker is busy. Reports [OVERDUE_SCAN_LIMIT] of them at most.
      */
     private fun warnOverdue() {
-        val limit = clock.now().minus(settings.overdueAfter)
-        stores.jobs.list(settings.cluster, JobFilter(status = setOf(JobStatus.WAITING), limit = OVERDUE_SCAN_LIMIT))
-            .filter { it.nextFireAt?.isBefore(limit) == true }
+        val overdue = JobFilter(
+            status = setOf(JobStatus.WAITING), limit = OVERDUE_SCAN_LIMIT,
+            dueBefore = clock.now().minus(settings.overdueAfter),
+        )
+        stores.jobs.list(settings.cluster, overdue)
             .forEach {
                 log.warn(
                     "Job {} (handler {}) was due at {} and is unclaimed (no live handler or busy)",

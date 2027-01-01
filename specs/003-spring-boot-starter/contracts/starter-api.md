@@ -80,7 +80,7 @@ The application may add any number of `TravakoListener` beans; the engine receiv
 | `travako.jobs.handler.missing`| counter | none                        | `onHandlerMissing`                                          |
 | `travako.store.errors`        | counter | `operation`                 | `onStoreError`                                              |
 | `travako.workers.active`      | gauge   | none                        | started minus finished runs                                 |
-| `travako.jobs.orphaned`       | gauge   | none                        | WAITING jobs with no handler on this node (cached 30 s)     |
+| `travako.jobs.orphaned`       | gauge   | none                        | WAITING jobs with no handler on this node (cached 30 s, at most 1,000) |
 
 No meter is tagged with the job key: keys are unbounded. For per-job numbers on a small, fixed set of keys, register
 your own `TravakoListener` bean.

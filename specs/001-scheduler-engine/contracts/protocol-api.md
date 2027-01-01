@@ -13,7 +13,7 @@ lists what is public, what each element promises, and what the tests assert. No 
 | `Travako`       | interface       | `schedule`, `scheduleIfAbsent`, `reschedule`, `updateParams`, `pause`, `resume`, `triggerNow`, `cancel`, `get`, `list`, `registerHandler` (two forms), `unregisterHandler`, `handlers`, `start`, `close` | FR-012, FR-013 |
 | `JobView`       | data class      | Read model of a job                                                                                  | FR-012         |
 | `JobStatus`     | enum            | `WAITING`, `RUNNING`, `PAUSED`, `DONE`, `FAILED`                                                     | data-model     |
-| `JobFilter`     | data class      | `status`, `handler`, `limit`                                                                         | FR-012         |
+| `JobFilter`     | data class      | `status`, `handler`, `limit`, `dueBefore`, `excludeHandlers`                                                                      | FR-012         |
 | `TravakoListener` | interface     | Default no-op methods: `onClaimed`, `onStarted`, `onSucceeded`, `onFailed`, `onSkipped`, `onLeaseLost`, `onHandlerMissing`, `onStoreError` | FR-020 |
 | `InvalidJobSpec`, `StoreFailure` | exceptions | Subtypes of `TravakoException`                                                         | FR-003         |
 

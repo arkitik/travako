@@ -82,7 +82,18 @@ abstract class JobStoreContract : StoreContract() {
         assertEquals(listOf("c"), store.list(CLUSTER, JobFilter(status = setOf(JobStatus.PAUSED))).map { it.spec.key })
         assertEquals(listOf("b"), store.list(CLUSTER, JobFilter(handler = "x")).map { it.spec.key })
         assertEquals(2, store.list(CLUSTER, JobFilter(limit = 2)).size)
+        val notH = JobFilter(excludeHandlers = setOf("h"), limit = 1)
+        assertEquals(listOf("b"), store.list(CLUSTER, notH).map { it.spec.key })
         assertTrue(store.list("other", JobFilter()).isEmpty())
+    }
+
+    @Test
+    fun `list filters by due time before it applies the limit, and the time itself is not before`() {
+        store.add("a", clock.instant().plusSeconds(60))
+        store.add("b", clock.instant())
+        store.add("c", clock.instant().minusSeconds(1))
+        val due = JobFilter(dueBefore = clock.instant(), limit = 1)
+        assertEquals(listOf("c"), store.list(CLUSTER, due).map { it.spec.key })
     }
 
     @Test

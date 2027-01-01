@@ -36,6 +36,7 @@ Rule numbers are those of design section 6.2.
 | 15   | A schedule changed during a run sets `next_fire_at` (attempt 0); `complete` keeps it (or `now` if passed); `Claim.job.nextFireAt` is the claimed due time | `RescheduleContract` | FR-012 |
 | 16   | `updateSchedule` and `updateParams` change only what they name and never create a job, also when raced with `deleteJob` or each other | `JobChangeContract`, `JobChangeRaceContract` | FR-012 |
 | 17   | A release (reclaim, deregister, register again) of a job with a pause request makes it `PAUSED`; claim, pause, resume and release clear the request | `PauseReleaseContract` | FR-012 |
+| 18   | `list` applies every criterion of the filter, also `dueBefore` and `excludeHandlers`, before the limit | `JobStoreContract` | FR-012 |
 
 ## Contract suite usage (FR-019, spec 002 SC-006)
 

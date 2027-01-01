@@ -13,9 +13,9 @@ private val REFRESH: Duration = Duration.ofSeconds(30)
 
 /**
  * WAITING jobs whose handler this node has not registered and cannot create from a class name (`resolves`, which does
- * not instantiate anything), up to the 1,000 that a listing returns, asked from the
- * facade at most every 30 seconds so that a metrics scrape does not become a store query. A failing store keeps the
- * last value: a gauge must not throw.
+ * not instantiate anything). The store leaves out the known handlers, so all of the 1,000 jobs that a listing returns
+ * are candidates; more are not counted. Asked from the facade at most every 30 seconds so that a metrics scrape does
+ * not become a store query. A failing store keeps the last value: a gauge must not throw.
  */
 internal class OrphanCount(
     private val facade: ObjectProvider<Travako>,
@@ -39,7 +39,7 @@ internal class OrphanCount(
         checkedAt = now
         try {
             val handlers = travako.handlers()
-            val waiting = travako.list(JobFilter(status = setOf(JobStatus.WAITING)))
+            val waiting = travako.list(JobFilter(status = setOf(JobStatus.WAITING), excludeHandlers = handlers))
             value = waiting.count { it.handler !in handlers && !resolvesByClass(it.handler) }
         } catch (_: RuntimeException) {
             // keep the last value

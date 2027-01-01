@@ -13,6 +13,8 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
+import org.jetbrains.exposed.v1.core.less
+import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.plus
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -56,6 +58,8 @@ internal class ExposedJobStore(
         var where: Op<Boolean> = jobs.cluster eq cluster
         if (filter.status.isNotEmpty()) where = where and (jobs.status inList filter.status.map { it.name })
         filter.handler?.let { where = where and (jobs.handler eq it) }
+        filter.dueBefore?.let { where = where and (jobs.nextFireAt less it) }
+        if (filter.excludeHandlers.isNotEmpty()) where = where and (jobs.handler notInList filter.excludeHandlers)
         return where
     }
 

@@ -43,6 +43,8 @@ internal class InMemoryJobStore(private val state: InMemoryState) : JobStore {
             .filter { it.cluster == cluster }
             .filter { filter.status.isEmpty() || it.status in filter.status }
             .filter { filter.handler == null || it.spec.handler == filter.handler }
+            .filter { filter.dueBefore == null || it.nextFireAt?.isBefore(filter.dueBefore) == true }
+            .filter { it.spec.handler !in filter.excludeHandlers }
             .sortedBy { it.spec.key }
             .take(filter.limit)
     }

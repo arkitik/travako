@@ -506,7 +506,9 @@ enum class JobStatus { WAITING, RUNNING, PAUSED, DONE, FAILED }
 data class JobFilter(
     val status: Set<JobStatus> = emptySet(),  // empty = any status
     val handler: String? = null,              // null = any handler
-    val limit: Int = 1000,                    // at least 1
+    val limit: Int = 1000,                    // at least 1; applied after the criteria
+    val dueBefore: Instant? = null,           // only jobs whose next fire is earlier
+    val excludeHandlers: Set<String> = emptySet(),
 )
 ```
 
@@ -785,6 +787,8 @@ both return `false` when there is none. The caller must not read a job and write
 **Rule 17, a requested pause applies however the run ends.** A release (`reclaimExpired`, `deregisterRunner`,
 `registerRunner` of the same id) makes a job with a pause request PAUSED instead of WAITING, in the same update that
 frees it. Claim, pause, resume and release clear the request, so that it pauses a job once.
+
+**Rule 18.** `list` applies every criterion of the filter before its limit.
 
 ### 6.3 Writing a custom store
 
@@ -1312,7 +1316,7 @@ caught and logged and the next listener is still called; it never affects schedu
 **Micrometer** (starter, optional): `travako.jobs.executions` (timer; tags `handler`, `outcome` =
 `success`/`retry`/`failure`), `travako.jobs.skipped` (counter), `travako.jobs.misfires` (counter, `onMisfire`), `travako.jobs.lease.lost` (counter, includes runs cancelled during a full outage), `travako.jobs.handler.missing` (counter),
 `travako.workers.active` (gauge, derived from the listener events, so approximate), `travako.store.errors` (counter; tag
-`operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler, refreshed at most every 30 s).
+`operation`), `travako.jobs.orphaned` (gauge: WAITING jobs with no live handler, refreshed at most every 30 s; it stops at 1,000).
 `travako.workers.queue` and `travako.poll.claimed` are not published: the listener SPI has no event for them (an engine
 hook would be needed).
 

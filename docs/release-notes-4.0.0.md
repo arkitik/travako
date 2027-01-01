@@ -43,6 +43,8 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 ## Modules
 
+- **Custom stores honour `JobFilter.dueBefore` and `JobFilter.excludeHandlers`**, and apply `limit` after them. The
+  overdue warning and the orphan gauge use them, so they also see a job behind 1,000 healthy ones.
 - **Custom stores accept any error text** in `complete`, also one with a NUL character, which PostgreSQL cannot store.
 - **Custom stores pause on release.** `reclaimExpired`, `deregisterRunner` and `registerRunner` put a job with a pause
   request to `PAUSED`, not `WAITING`, so a pause is no longer lost when the node that runs the job stops or crashes.

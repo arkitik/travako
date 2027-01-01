@@ -56,7 +56,8 @@ without `cluster`, lease and timestamps of bookkeeping.
 
 ### JobFilter (protocol)
 
-`JobFilter(status: Set<JobStatus> = empty, handler: String? = null, limit: Int = 1000)`; an empty filter lists all jobs of
+`JobFilter(status: Set<JobStatus> = empty, handler: String? = null, limit: Int = 1000, dueBefore: Instant? = null,
+excludeHandlers: Set<String> = empty)`; the limit counts jobs that pass every other criterion; an empty filter lists all jobs of
 the cluster. (Fields chosen in this plan; the design names the type but not its fields.)
 
 ## State transitions (job `status`)
