@@ -40,3 +40,4 @@ CLAUDE.md
 .archify/
 /out/
 .openidea/
+node_modules/

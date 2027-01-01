@@ -33,11 +33,8 @@ jobs:
           node-version: '22'
 
       - name: Install semantic-release
-        run: |
-          npm install -g semantic-release
-          npm install -g @semantic-release/git
-          npm install -g @semantic-release/changelog
-          npm install -g @semantic-release/exec
+        # Versions are fixed in .github/release/package-lock.json
+        run: npm ci --ignore-scripts --prefix .github/release
 
       - name: Import GPG key
         uses: crazy-max/ghaction-import-gpg@v6
@@ -92,4 +89,4 @@ jobs:
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx semantic-release
+        run: .github/release/node_modules/.bin/semantic-release
