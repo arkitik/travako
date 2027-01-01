@@ -3,6 +3,9 @@ name: Release Trigger
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   # Runs the tests without any secret
   verify:
@@ -12,10 +15,9 @@ jobs:
   release:
     needs: verify
     permissions:
-      contents: write
-      id-token: write
-      actions: write
-      pull-requests: write
+      contents: write # release commit, tag and GitHub release
+      issues: write # comments on released issues, and the issue opened when a release fails
+      pull-requests: write # comments and labels on released pull requests
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
