@@ -17,9 +17,11 @@ import kotlin.test.assertTrue
 private class PickyClaims(private val inner: ClaimStore) : ClaimStore by inner {
     var broken = false
     var maxError = 200
+    var asciiOnly = false
 
     override fun complete(claim: Claim, outcome: Outcome): Boolean {
         if (broken) error("always refused")
+        if (asciiOnly && outcome is Outcome.Failed && outcome.error.orEmpty().any { it !in ' '..'~' }) error("bad text")
         if (outcome is Outcome.Failed && (outcome.error?.length ?: 0) > maxError) error("value too long")
         return inner.complete(claim, outcome)
     }
@@ -79,6 +81,15 @@ internal class CompletionsTest {
         val row = kit.store.find("c", "job")!!
         assertEquals(JobStatus.WAITING to 1, row.status to row.attempt)
         assertEquals(200, row.lastError?.length)
+    }
+
+    @Test
+    fun `an error text with characters the store refuses is reduced to ASCII and stored with its retry kept`() {
+        claims.asciiOnly = true
+        completions.complete(kit.claim(), Outcome.Failed(retryAt, retry = true, error = "caf\u00e9 \u0000 end"))
+        flushTimes(COMPLETE_ATTEMPTS + 1, reachable = true)
+        assertEquals(0, completions.pending())
+        assertEquals("caf? ? end" to 1, kit.store.find("c", "job")!!.let { it.lastError to it.attempt })
     }
 
     @Test

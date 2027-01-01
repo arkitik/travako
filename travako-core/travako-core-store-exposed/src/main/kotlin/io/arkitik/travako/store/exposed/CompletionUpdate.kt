@@ -9,7 +9,7 @@ import java.time.Instant
 
 /**
  * The row after a fenced `complete` (data-model.md state transitions); the store writes it with a conditional update.
- * The error text is trimmed to the column size (`JobRecord.lastError`).
+ * The error text is trimmed to the column size (`JobRecord.lastError`) and loses its NULs, which PostgreSQL refuses.
  */
 internal object CompletionUpdate {
     fun apply(job: JobRecord, claim: Claim, outcome: Outcome, now: Instant): JobRecord {
@@ -43,7 +43,8 @@ internal object CompletionUpdate {
         }
 
     private fun failed(job: JobRecord, outcome: Outcome.Failed, claim: Claim): JobRecord {
-        val base = job.copy(lastError = outcome.error?.take(ERROR_LENGTH), lastFireAt = claim.scheduledAt)
+        val error = outcome.error?.replace("\u0000", "")?.take(ERROR_LENGTH)
+        val base = job.copy(lastError = error, lastFireAt = claim.scheduledAt)
         val next = outcome.next
         return when {
             next == null -> base.copy(status = JobStatus.FAILED, nextFireAt = null, attempt = 0)

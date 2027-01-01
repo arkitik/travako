@@ -43,6 +43,7 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 ## Modules
 
+- **Custom stores accept any error text** in `complete`, also one with a NUL character, which PostgreSQL cannot store.
 - **Custom stores pause on release.** `reclaimExpired`, `deregisterRunner` and `registerRunner` put a job with a pause
   request to `PAUSED`, not `WAITING`, so a pause is no longer lost when the node that runs the job stops or crashes.
 - **Custom stores add `JobStore.updateSchedule` and `JobStore.updateParams`.** `reschedule` and `updateParams` of the API

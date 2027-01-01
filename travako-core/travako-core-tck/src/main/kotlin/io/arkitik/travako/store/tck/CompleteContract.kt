@@ -40,12 +40,13 @@ abstract class CompleteContract : StoreContract() {
     }
 
     @Test
-    fun `a failure with retry keeps the job waiting and counts the attempt`() {
-        assertTrue(store.complete(running(), Outcome.Failed(NextFire(later()), retry = true, error = "boom")))
+    fun `a failure with retry keeps the job waiting and counts the attempt, whatever its error text holds`() {
+        val error = "boom, a NUL \u0000, an emoji \uD83D\uDE80 and half of one \uD83D"
+        assertTrue(store.complete(running(), Outcome.Failed(NextFire(later()), retry = true, error = error)))
         val row = store.row("a")
         assertEquals(JobStatus.WAITING, row.status)
         assertEquals(1, row.attempt)
-        assertEquals("boom", row.lastError)
+        assertTrue(row.lastError.orEmpty().startsWith("boom"))
         assertEquals(later(), row.nextFireAt)
     }
 

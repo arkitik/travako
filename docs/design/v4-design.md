@@ -300,7 +300,7 @@ consumer depends only on the role it uses.
 | `loop.PollWakeup`                                                    | The signal the facade uses to wake the poller                             |
 | `run.WorkerPool`                                                     | A bounded executor that reports its free slots                            |
 | `run.JobRunner`                                                      | Runs one claim from handler to completion                                 |
-| `run.Completions`                                                    | Keeps an outcome whose store write failed and retries it in the lease sweep that follows each successful heartbeat; never drops or rewrites it because of an outage; only a Failed outcome refused 3 times while the store answers gets a shortened error text |
+| `run.Completions`                                                    | Keeps an outcome whose store write failed and retries it in the lease sweep that follows each successful heartbeat; never drops or rewrites it because of an outage; only a Failed outcome refused 3 times while the store answers gets a shortened error text in plain ASCII |
 | `run.RunExecutor`                                                    | Calls the handler, catches what it throws, reports to the listeners       |
 | `run.TimeoutWatch`                                                   | Enforces `JobSpec.timeout`: interrupts the worker, sets `isCancelled`, the run counts as a failure |
 | `run.MisfireCheck`                                                   | Decides whether a claim is a misfire and what to do                       |
@@ -749,6 +749,7 @@ A store must guarantee, and the TCK verifies:
    `reclaimExpired` returns them to WAITING.
 3. **Fencing.** `complete(claim, ...)` applies only if the row still has `owner=claim.runnerId`,
    `version=claim.fence` and the claim's `createdAt` (a job created again under the same key is another job). Otherwise it changes nothing and returns `false` (the lease was lost).
+   It accepts any error text, and drops or replaces what it cannot store (PostgreSQL: NUL).
 4. **Scheduled time is preserved while RUNNING.** `next_fire_at` keeps the fire time of the claimed run, so a reclaimed
    job is immediately due again.
 5. **No overlap.** A RUNNING job is never returned by `claimDue`.

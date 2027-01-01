@@ -80,6 +80,11 @@ internal class CompletionUpdateTest {
     }
 
     @Test
+    fun `a NUL is removed from the error text, since PostgreSQL cannot store it`() {
+        assertEquals("ab", complete(Outcome.Failed(later, retry = false, error = "a\u0000b")).lastError)
+    }
+
+    @Test
     fun `a long error text is trimmed to the column size`() {
         val row = complete(Outcome.Failed(later, retry = false, error = "e".repeat(ERROR_LENGTH + 50)))
         assertEquals(ERROR_LENGTH, row.lastError?.length)

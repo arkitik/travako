@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 internal const val COMPLETE_ATTEMPTS = 3
 private const val FALLBACK_ERROR_LENGTH = 200
 private const val LOG_EVERY = 20
+private val NOT_ASCII = Regex("[^ -~]")
 
 /**
  * Stores the outcome of a run. When the store cannot be reached the outcome is kept and tried again on every
@@ -20,11 +21,11 @@ private const val LOG_EVERY = 20
  *
  * An outage never changes or drops an outcome: a Succeeded, Skipped, Released or Interrupted outcome is kept and
  * retried for as long as it takes (the log is throttled, every refusal is reported with `onStoreError`). Only a Failed
- * outcome can be poison, for example an error text longer than the column. A refusal counts towards that only in a beat
- * where the store answered the heartbeat (`storeReachable`); after [COMPLETE_ATTEMPTS] such refusals the error text is
- * cut short and tried again, keeping the retry and next-fire of the outcome. A refused entry does not hold back the
- * ones behind it while the store is reachable. Nothing is ever dropped because of a refusal: a dropped outcome would
- * leave the row RUNNING with a lease this node keeps extending.
+ * outcome can be poison, for example an error text the column cannot hold. A refusal counts towards that only in a
+ * beat where the store answered the heartbeat (`storeReachable`); after [COMPLETE_ATTEMPTS] such refusals the error
+ * text is cut short, reduced to ASCII and tried again, keeping the retry and next-fire of the outcome. A refused entry
+ * does not hold back the ones behind it while the store is reachable. Nothing is ever dropped because of a refusal: a
+ * dropped outcome would leave the row RUNNING with a lease this node keeps extending.
  */
 internal class Completions(private val claims: ClaimStore, private val events: ListenerDispatcher) {
     private val log = LoggerFactory.getLogger(Completions::class.java)
@@ -76,7 +77,7 @@ internal class Completions(private val claims: ClaimStore, private val events: L
         val outcome = pending.outcome
         if (!storeReachable || outcome !is Outcome.Failed || pending.shortened) return
         if (++pending.counted >= COMPLETE_ATTEMPTS) {
-            pending.outcome = outcome.copy(error = outcome.error?.take(FALLBACK_ERROR_LENGTH))
+            pending.outcome = outcome.copy(error = outcome.error?.take(FALLBACK_ERROR_LENGTH)?.replace(NOT_ASCII, "?"))
             pending.shortened = true
         }
     }
