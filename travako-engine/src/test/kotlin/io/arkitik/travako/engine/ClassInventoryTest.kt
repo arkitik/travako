@@ -27,7 +27,7 @@ internal class ClassInventoryTest {
     private val planned = mapOf(
         "io.arkitik.travako.engine" to
             ("TravakoEngine.kt EngineBuilder.kt EngineConfig.kt EngineSettings.kt EngineWiring.kt TravakoRuntime.kt " +
-                "TravakoFacade.kt JobAdmin.kt DeclaredJobSync.kt").files(),
+                "TravakoFacade.kt JobAdmin.kt DeclaredJobSync.kt HostName.kt").files(),
         "io.arkitik.travako.engine.loop" to
             ("Loop.kt LoopScheduler.kt TaskScheduler.kt PollLoop.kt HeartbeatLoop.kt HousekeepingLoop.kt " +
                 "PollWakeup.kt RunningWork.kt LeaseWatch.kt LeaseSweep.kt").files(),

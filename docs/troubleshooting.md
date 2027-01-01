@@ -94,6 +94,7 @@ It also ends slow queries of the application on the same `DataSource`. If those 
 2. Compare `travako.runner` and `travako.fence` in the log lines of both runs.
 3. `Job X was cut short`: the first run was stopped by shutdown or a lost lease and handed back.
 4. Two processes on one host with the same `runner-id`: the second releases the jobs of the first.
+   Both then log `Lease of job X was lost` again and again. Give each process its own id, or leave it unset.
 5. The same key in two clusters is two jobs.
 
 Delivery is at least once. A job whose effect must happen once should use `ctx.idempotencyKey`.

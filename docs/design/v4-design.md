@@ -292,6 +292,7 @@ consumer depends only on the role it uses.
 | `TravakoRuntime`                                                     | Start the loops, and stop gracefully (section 7.5)                        |
 | `DeclaredJobSync`                                                    | Applies the code-declared jobs at `start()` according to `sync` (`declared-wins`, `create-only`, `off`) |
 | `TravakoFacade`                                                      | Implements `Travako` by delegating to `JobAdmin`, `HandlerRegistry`, `TravakoRuntime` |
+| `HostName`                                                           | The name of this machine, for the runner row and the default runner id   |
 | `JobAdmin`                                                           | Job management over `JobStore` (schedule, reschedule, pause, cancel, ...) |
 | `loop.Loop`, `loop.LoopScheduler`                                    | A unit of periodic work (`tick(): Duration`), and what runs it again and again |
 | `loop.TaskScheduler`                                                 | Runs a task after a delay (`ExecutorTaskScheduler` in production; a manual one in tests moves virtual time) |
@@ -1260,7 +1261,7 @@ Prefix: `arkitik.travako`. Every key except `cluster` has a default.
 | Property                       | Default                                    | Meaning                                                                    |
 |--------------------------------|--------------------------------------------|----------------------------------------------------------------------------|
 | `cluster`                      | **required**                               | Name shared by all runners that run the same jobs (v3 `server-key`)        |
-| `runner-id`                    | `<hostname>-<8 random chars>`              | Unique per process; fixed ids enable fast restart recovery                 |
+| `runner-id`                    | `<hostname>-<6 random chars>`              | One id per process, never shared on a host; fixed ids enable fast restart recovery |
 | `workers`                      | `10`                                       | Worker threads for jobs                                                    |
 | `poll.max-interval`            | `5s`                                       | Upper bound between polls (also the cross-node change latency)             |
 | `poll.min-interval`            | `100ms`                                    | Lower bound (prevents hot loops)                                           |
@@ -1343,7 +1344,7 @@ thread's name ends with the job key. The messages and how to read them: [trouble
 | Handler missing on all nodes                      | Jobs stay WAITING, reported by the orphan gauge and the housekeeper log.                                                                                                                                                                                   |
 | Handler missing on this node only                 | This node never claims the job; another does.                                                                                                                                                                                                              |
 | Class handler claimed but not resolvable on this node | The claim is released unchanged, the handler is excluded locally for 1 minute (`class-handlers.negative-cache`), `onHandlerMissing` fires; another node with the class claims it. |
-| Two processes with the same `runner-id`           | Detected at registration when the other is UP and heartbeating (start fails with an explicit error). A restart of the same process is recognized by `started_at`/host and allowed.                                                                         |
+| Two processes with the same `runner-id`           | On two hosts: detected at registration while the other is UP and heartbeating (start fails with an explicit error). On one host it cannot be told from a restart and is allowed: the second process releases the jobs of the first, so they run twice. A machine whose name cannot be resolved counts as a host of its own. |
 | Many due jobs at once (thundering herd)           | Bounded by free worker slots and `batch-size`; the remainder stays WAITING and is claimed by other runners or on the next poll.                                                                                                                            |
 | Heavy backlog after a long outage                 | `FireNow` coalesces missed fires into one run per job; `Skip` drops them.                                                                                                                                                                                  |
 | Cancel/pause during a run                         | Applied when the run completes or is released (`pause`) or makes `complete` return `false` (`cancel`).                                                                                                                                                                    |

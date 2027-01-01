@@ -6,7 +6,6 @@ import io.arkitik.travako.Travako
 import io.arkitik.travako.TravakoListener
 import io.arkitik.travako.engine.handler.JobFactory
 import io.arkitik.travako.store.TravakoStore
-import java.net.InetAddress
 import java.time.Clock
 import java.util.UUID
 
@@ -67,12 +66,6 @@ class EngineBuilder internal constructor() {
         return EngineWiring(settings).assemble()
     }
 
-    private fun defaultRunnerId(): String {
-        val host = try {
-            InetAddress.getLocalHost().hostName
-        } catch (_: java.net.UnknownHostException) {
-            "node"
-        }
-        return host + "-" + UUID.randomUUID().toString().take(SUFFIX_LENGTH)
-    }
+    private fun defaultRunnerId(): String =
+        HostName.orElse("node") + "-" + UUID.randomUUID().toString().take(SUFFIX_LENGTH)
 }

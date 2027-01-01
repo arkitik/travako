@@ -30,7 +30,6 @@ import io.arkitik.travako.engine.run.RunningJobs
 import io.arkitik.travako.engine.run.TimeoutWatch
 import io.arkitik.travako.engine.run.WorkerPool
 import io.arkitik.travako.store.RunnerInfo
-import java.net.InetAddress
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,7 +40,9 @@ private const val LOOP_THREADS = 5
 private const val OVERDUE_LEASES = 2L
 
 /** Builds the object graph of one node from the validated settings. */
-internal class EngineWiring(private val settings: EngineSettings) {
+internal class EngineWiring(private val settings: EngineSettings, hostLookup: () -> String = HostName::local) {
+    // Read once: a node that registers again must still be the same host.
+    private val host = HostName.ofRunner(hostLookup)
     private val store = settings.store
     private val config = settings.config
     private val events = ListenerDispatcher(settings.listeners)
@@ -131,13 +132,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
 
     private fun runnerInfo(): RunnerInfo {
         val version = TravakoRuntime::class.java.`package`.implementationVersion ?: "dev"
-        return RunnerInfo(settings.cluster, settings.runnerId, hostName(), store.now(), version, config.lease)
-    }
-
-    private fun hostName(): String = try {
-        InetAddress.getLocalHost().hostName
-    } catch (_: java.net.UnknownHostException) {
-        "unknown"
+        return RunnerInfo(settings.cluster, settings.runnerId, host, store.now(), version, config.lease)
     }
 
     private fun daemonThreads(prefix: String): ThreadFactory {
