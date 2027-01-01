@@ -6,6 +6,7 @@ import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
 import io.arkitik.travako.store.ClaimStore
+import io.arkitik.travako.store.CompletedJob
 import io.arkitik.travako.store.JobRecord
 import io.arkitik.travako.store.Outcome
 import io.arkitik.travako.store.StoreClock
@@ -85,7 +86,7 @@ internal class ExposedClaimStore(
                 jobs.selectAll().where { at(claim.job) }.singleOrNull()?.let { Stored(it[jobs.id], mapper.record(it)) }
             }
             if (row == null || !owns(row.record, claim)) return false
-            if (write(row, CompletionUpdate.apply(row.record, claim, outcome, clock.now()), claim)) return true
+            if (write(row, CompletedJob.apply(row.record, claim, outcome, clock.now()), claim)) return true
         }
         throw StoreFailure("job '${claim.job.spec.key}' kept changing while its outcome was stored")
     }
@@ -108,7 +109,8 @@ internal class ExposedClaimStore(
             it[nextFireAt] = next.nextFireAt
             it[lastFireAt] = next.lastFireAt
             it[attempt] = next.attempt
-            it[lastError] = next.lastError
+            // PostgreSQL refuses a NUL.
+            it[lastError] = next.lastError?.replace("\u0000", "")?.take(ERROR_LENGTH)
             it[pauseRequested] = flag(next.pauseRequested)
             it[updatedAt] = next.updatedAt
         } > 0

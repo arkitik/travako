@@ -1,14 +1,13 @@
-package io.arkitik.travako.store.memory
+package io.arkitik.travako.store
 
 import io.arkitik.travako.JobStatus
-import io.arkitik.travako.store.Claim
-import io.arkitik.travako.store.JobRecord
-import io.arkitik.travako.store.NextFire
-import io.arkitik.travako.store.Outcome
 import java.time.Instant
 
-/** The row after a fenced `complete` (data-model.md state transitions). */
-internal object CompletedJob {
+/**
+ * The row after a fenced [ClaimStore.complete] (data-model.md state transitions). Every store uses it. It keeps the
+ * error text as it is: a store that cannot hold all of it cuts it when it writes the row.
+ */
+object CompletedJob {
     fun apply(job: JobRecord, claim: Claim, outcome: Outcome, now: Instant): JobRecord {
         val base = job.copy(owner = null, leaseUntil = null, updatedAt = now)
         // A schedule change during the run left its first fire on the row; it wins over the old schedule's next fire.
@@ -18,11 +17,15 @@ internal object CompletedJob {
             is Outcome.Failed -> failed(base, outcome, claim)
             is Outcome.Skipped -> finished(base, outcome.next, JobStatus.DONE)
             Outcome.Released -> base.copy(status = JobStatus.WAITING)
-            Outcome.Interrupted -> (if (rescheduled) base else base.started(now)).copy(status = JobStatus.WAITING)
+            Outcome.Interrupted -> (if (rescheduled) base else started(base)).copy(status = JobStatus.WAITING)
         }
         val kept = if (rescheduled) rescheduledRow(next, job, now) else next
         return pauseIfRequested(kept)
     }
+
+    /** On a first try, records that the fire was started (see [Outcome.Interrupted]). */
+    private fun started(job: JobRecord): JobRecord =
+        if (job.attempt == 0) job.copy(lastFireAt = job.nextFireAt) else job
 
     /** A new fire time that passed while the old run held the row is due now, so it is not a misfire. */
     private fun rescheduledRow(next: JobRecord, job: JobRecord, now: Instant): JobRecord =

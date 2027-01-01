@@ -34,7 +34,7 @@ fields of `RunnerInfo` plus `state` and `last_heartbeat`.
 
 ## State transitions (complete)
 
-Identical to the reference `CompletedJob` and to spec 001 `data-model.md`: Succeeded with next gives WAITING (attempt 0),
+`CompletedJob` of core-store, shared by every store, as in spec 001 `data-model.md`: Succeeded with next gives WAITING (attempt 0),
 without next DONE; Failed with next and retry gives WAITING and `attempt + 1`, with next and no retry WAITING and
 attempt 0, without next FAILED; Skipped like Succeeded (no `lastFireAt` change); Released gives WAITING unchanged; a
 pending pause request turns a resulting WAITING into PAUSED and is cleared. Every transition is applied only while the

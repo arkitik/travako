@@ -37,7 +37,7 @@ internal class InMemoryState(private val clock: Clock) : StoreClock {
  * On a first try, records that the fire was started (see `Outcome.Interrupted`). A next fire after [now] was set by a
  * reschedule during the run and has not started.
  */
-internal fun JobRecord.started(now: Instant): JobRecord =
+private fun JobRecord.started(now: Instant): JobRecord =
     if (attempt == 0 && nextFireAt?.isAfter(now) != true) copy(lastFireAt = nextFireAt) else this
 
 /** The row after its owner stops running it: WAITING, or PAUSED if that was requested; no owner or lease. */

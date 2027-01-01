@@ -243,6 +243,7 @@ consumer depends only on the role it uses.
 | `MaintenanceStore`                                                                                                                | Reclaim expired leases, purge old rows               |
 | `TravakoStore`                                                                                                                    | Composite of the five roles; adds no methods         |
 | `JobRecord`, `NewJob`, `UpsertResult`, `ClaimRequest`, `ClaimResult`, `Claim`, `Outcome`, `NextFire`, `RunnerInfo`, `RunningRow`, `PurgeResult` | Immutable records, one file each                     |
+| `CompletedJob`                                                                                                                    | The row after a `complete`; every store uses it      |
 
 **`travako-core/travako-core-store-exposed`** (`io.arkitik.travako.store.exposed`)
 
@@ -254,7 +255,7 @@ consumer depends only on the role it uses.
 | `StoreParts`                                                        | Builds the roles over one `DataSource` and applies the schema mode     |
 | `Transactions`, `JobUpserts`, `JobChanges`, `JobPauses`, `JobReleases`, `DamagedRows` | One short transaction per call; the upsert, schedule or params change, pause and release statements; the quarantine of unreadable rows |
 | `ClaimQuery`, `PortableWinner`                                      | Candidate query; the claim                                             |
-| `CompletionUpdate`, `SchemaCheck`                                   | The state a completion produces; schema modes none, validate, create   |
+| `SchemaCheck`                                                       | Schema modes none, validate, create                                    |
 | `JobTable`, `RunnerTable`                                           | Table definitions (prefix applied)                                     |
 | `JobRowMapper`                                                      | Row ↔ `JobRecord`                                                      |
 | `ScheduleColumns`                                                   | `Schedule` ↔ its columns                                               |
@@ -269,7 +270,6 @@ consumer depends only on the role it uses.
 | `InMemoryStore`                                                                          | Assembles the in-memory role classes                        |
 | `InMemoryJobStore`, `InMemoryClaimStore`, `InMemoryRunnerStore`, `InMemoryMaintenanceStore` | One role each, over `InMemoryState`                     |
 | `InMemoryState`                                                                          | The shared maps and their locking                           |
-| `CompletedJob`                                                                           | The state transition of a `complete`                        |
 | `JobChange`                                                                              | What an upsert, a schedule change or a pause makes of a row |
 
 **`travako-core/travako-core-tck`** (`io.arkitik.travako.store.tck`)
@@ -754,6 +754,7 @@ A store must guarantee, and the TCK verifies:
 3. **Fencing.** `complete(claim, ...)` applies only if the row still has `owner=claim.runnerId`,
    `version=claim.fence` and the claim's `createdAt` (a job created again under the same key is another job). Otherwise it changes nothing and returns `false` (the lease was lost).
    It accepts any error text, and drops or replaces what it cannot store (PostgreSQL: NUL).
+   `CompletedJob.apply` gives the new row, so a store only has to write it.
 4. **Scheduled time is preserved while RUNNING.** `next_fire_at` keeps the fire time of the claimed run, so a reclaimed
    job is immediately due again.
 5. **No overlap.** A RUNNING job is never returned by `claimDue`.

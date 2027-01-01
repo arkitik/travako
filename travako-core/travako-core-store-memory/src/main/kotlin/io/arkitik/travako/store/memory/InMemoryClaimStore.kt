@@ -5,6 +5,7 @@ import io.arkitik.travako.store.Claim
 import io.arkitik.travako.store.ClaimRequest
 import io.arkitik.travako.store.ClaimResult
 import io.arkitik.travako.store.ClaimStore
+import io.arkitik.travako.store.CompletedJob
 import io.arkitik.travako.store.JobRecord
 import io.arkitik.travako.store.Outcome
 import java.time.Instant

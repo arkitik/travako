@@ -36,4 +36,12 @@ internal class ExposedClaimStoreTest {
         assertFalse(store.complete(claim, Outcome.Failed(null, false, "late")))
         assertEquals(JobStatus.DONE, store.find("c", "a")?.status)
     }
+
+    @Test
+    fun `an error text loses its NULs, which PostgreSQL refuses, and is then cut to the column size`() {
+        store.upsertJob(db.job("a"))
+        val claim = store.claimDue(db.request()).claims.single()
+        assertTrue(store.complete(claim, Outcome.Failed(null, false, "a\u0000" + "b".repeat(ERROR_LENGTH))))
+        assertEquals("a" + "b".repeat(ERROR_LENGTH - 1), store.find("c", "a")?.lastError)
+    }
 }

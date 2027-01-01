@@ -48,8 +48,8 @@ that the spec left to the plan and the facts checked before coding.
 
 ## R5. Complete
 
-- **Decision**: read the row by key, compute the new state in Kotlin (`CompletionUpdate`, the same transitions as the
-  reference `CompletedJob`: retry attempt, pause request, `lastFireAt`, DONE/FAILED), and write it with
+- **Decision**: read the row by key, compute the new state in Kotlin (`CompletedJob` of core-store, which every
+  store shares: retry attempt, pause request, `lastFireAt`, DONE/FAILED), and write it with
   `UPDATE ... WHERE cluster AND job_key AND owner=:o AND version=:fence AND pause_requested=:read AND updated_at=:read`.
   The status is checked in Kotlin (`RUNNING`), and the fence (owner and version) already implies it. Zero rows means
   either the claim is stale (the row is read again, is not owned any more, and the call returns `false`) or a pause

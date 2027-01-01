@@ -21,7 +21,7 @@ A test for this is in `RecreatedJobContract` (store contract, runs against every
 
 ## Where
 
-A new row restarts its version at 1, so the old claim's fence still matches. `complete` checks cluster, key, owner and version only (`travako-core/travako-core-store-exposed/src/main/kotlin/io/arkitik/travako/store/exposed/CompletionUpdate.kt` and the job store that applies it).
+A new row restarts its version at 1, so the old claim's fence still matches. `complete` checks cluster, key, owner and version only (`travako-core/travako-core-store/src/main/kotlin/io/arkitik/travako/store/CompletedJob.kt` and the job store that applies it).
 
 ## Stack trace
 

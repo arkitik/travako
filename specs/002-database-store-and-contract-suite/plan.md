@@ -78,11 +78,11 @@ travako-core/travako-core-store-exposed/            # io.arkitik.travako.store.e
     │   ├── ExposedStore.kt  ExposedStoreConfig.kt          # public: assembly (delegation) and configuration
     │   ├── ExposedJobStore.kt  ExposedClaimStore.kt  ExposedRunnerStore.kt  ExposedMaintenanceStore.kt
     │   ├── DbClock.kt  DatabaseTime.kt  Tables.kt  JobRowMapper.kt  ScheduleColumns.kt  ParamsJson.kt
-    │   ├── CompletionUpdate.kt  ClaimQuery.kt  Won.kt  PortableWinner.kt
+    │   ├── ClaimQuery.kt  Won.kt  PortableWinner.kt
     │   ├── JobUpserts.kt  JobChanges.kt  JobRepairs.kt  JobPauses.kt  JobReleases.kt  DamagedRows.kt  SchemaCheck.kt  StoreParts.kt  Transactions.kt
     └── test/kotlin/io/arkitik/travako/store/exposed/
         ├── ExposedStoreContractTest.kt (H2) + one subclass per container database
-        ├── DbClockTest.kt  JobRowMapperTest.kt  ScheduleColumnsTest.kt  ParamsJsonTest.kt  CompletionUpdateTest.kt
+        ├── DbClockTest.kt  JobRowMapperTest.kt  ScheduleColumnsTest.kt  ParamsJsonTest.kt
         ├── ClaimQueryTest.kt  SchemaCheckTest.kt  ExposedStoreConfigTest.kt  PackageRulesTest.kt
         ├── SharedDatabase.kt  ContainerStoreContractTest.kt  Exposed{Postgres,Mysql,Oracle}ContractTest.kt
         ├── TestTarget.kt  HookedDataSource.kt  ScenarioBase.kt  TimeZoneRoundTrip.kt  DamagedRowsTest.kt  JobChangesTest.kt
@@ -99,7 +99,7 @@ third-party use (SC-006); its code needs no change unless a contract proves data
 1. **Module and tooling**: POM, Enforcer, detekt, ArchUnit, the engine-does-not-depend-on-a-store ban, H2 smoke test.
 2. **Tables, mapping, clock, config**: `Tables`, `JobRowMapper`, `ScheduleColumns`, `ParamsJson`, `DbClock`,
    `ExposedStoreConfig`, `Transactions`, with unit tests first.
-3. **Roles**: job, runner, maintenance, then claim and complete (`ClaimQuery`, `CompletionUpdate`), each driven by the
+3. **Roles**: job, runner, maintenance, then claim and complete (`ClaimQuery`, and `CompletedJob` of core-store), each driven by the
    contract on H2.
 4. **Schema modes and prefix**: `SchemaCheck` (none, validate, create), prefix validation.
 5. **Real databases**: PostgreSQL, MySQL, Oracle containers; fix dialect problems without database-specific branches
