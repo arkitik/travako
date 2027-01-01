@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 
+# One release at a time; a second one waits
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   # Runs the tests without any secret
   verify:
@@ -20,6 +25,7 @@ jobs:
       pull-requests: write # comments and labels on released pull requests
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7.0.1
         with:
