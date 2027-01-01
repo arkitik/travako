@@ -1,5 +1,6 @@
 package io.arkitik.travako.engine.schedule
 
+import io.arkitik.travako.Schedule
 import java.time.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,5 +36,20 @@ internal class CronParserTest {
     fun `out of range and malformed values are rejected`() {
         assertFailsWith<IllegalArgumentException> { parser.parse("0 0 25 * * *") }
         assertFailsWith<IllegalArgumentException> { parser.parse("0 0 * * *") }
+    }
+
+    @Test
+    fun `it reads every expression a schedule accepts and refuses the values a schedule refuses`() {
+        val names = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC SUN MON TUE WED THU FRI SAT".split(' ')
+        val values = (0..60).map { it.toString() } + names
+        val forms = listOf("*", "?", "*/2", "3/2", "1-5", "1-5/2", "1,3", "mon", "MON-FRI", "JAN-MAR/2", "FEB,5")
+        repeat(6) { field ->
+            (values + forms).forEach { text ->
+                val cron = List(6) { if (it == field) text else "*" }.joinToString(" ")
+                val accepted = runCatching { Schedule.cron(cron) }.isSuccess
+                val read = runCatching { parser.parse(cron) }.isSuccess
+                if (accepted || text in values) assertEquals(accepted, read, cron)
+            }
+        }
     }
 }

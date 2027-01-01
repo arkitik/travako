@@ -18,7 +18,10 @@ private val QUESTION_FIELDS = setOf("day", "weekday")
 
 private val WHITESPACE = Regex("\\s+")
 
-/** Checks the six-field cron format (`second minute hour day month weekday`) at job creation. */
+/**
+ * Checks the six-field cron format (`second minute hour day month weekday`) at job creation. The engine's `CronParser`
+ * reads the same format; its test fails if the two stop agreeing.
+ */
 internal object CronSyntax {
     fun check(expression: String) {
         val parts = expression.trim().split(WHITESPACE)
