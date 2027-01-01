@@ -39,7 +39,8 @@ Defaults and meaning are design 10, repeated here as the source for tests (`Trav
 | `Job` singleton bean `b`    | `b` and `class:` + user class name of the bean    |
 | Class handler in stored data | resolved by `BeanJobFactory` (R7)                 |
 
-Rule: no handler name may be registered twice (FR-013); the failure names the two beans.
+Rule: no handler name may be registered twice (FR-013); the failure names the two beans. Beans that share a
+class are registered by bean name only, with a WARN.
 
 ## Sync modes
 

@@ -56,7 +56,9 @@ confirmation and can change without changing the rest.
 - **Decision**: `Job` singleton beans become handlers under the **bean name** and `class:<user class FQCN>` (proxies
   are unwrapped with `ClassUtils.getUserClass`). `JobSpec` beans (any number, any configuration class) and the elements of `List<JobSpec>` / `Set<JobSpec>` beans
   are passed to the builder's `job(spec)`; the engine syncs them according to `sync`. Specs are read in bean-registration order, single beans first, then collection entries. **One key is one job** (round 3): the same spec declared twice is merged with a WARN naming the key; different specs with one key fail the start naming the key and both beans. Arrays, maps and untyped collections are not read: a WARN names the bean.
-- **Duplicates (FR-013)**: two beans of one class give the same `class:` name; startup fails naming both bean names.
+- **Duplicates (FR-013)**: two beans of one class are handlers by bean name only; a WARN names them and the class name
+  that is not registered (until 2027-01-01 the start failed). A bean named like the `class:` name of another bean fails
+  the start, naming both.
   Two beans with one bean name is rejected by Spring itself (bean definition overriding is off by default in Boot); the
   test asserts the failure names both definitions.
 - **Non-singleton Job beans (**owner**)**: skipped with a WARN that names the bean and says prototypes are unsupported,

@@ -25,7 +25,8 @@ internal class BeanJobFactory(
 
     /**
      * Whether [create] would give a job for [jobClassName], found out without creating one: the class is loaded
-     * without being initialized, and a bean is only counted, never fetched (so a lazy bean is not built).
+     * without being initialized, and a bean is only counted, never fetched (so a lazy bean is not built). Of several
+     * beans [create] gives the `@Primary` one, which this does not see: the orphan gauge then counts a job that runs.
      */
     fun resolves(jobClassName: String): Boolean {
         val type = jobClass(jobClassName) ?: return false

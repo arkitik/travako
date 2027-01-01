@@ -64,7 +64,7 @@ The application may add any number of `TravakoListener` beans; the engine receiv
 | any other invalid setting                      | context fails; names the key and the value                                               |
 | several `DataSource` beans, none chosen        | context fails; names the beans and `store.exposed.data-source-bean`                      |
 | no `DataSource` and no `TravakoStore`          | context fails; says to add a data source, the dedicated `datasource.url`, or a store     |
-| two job beans, one class                       | context fails; names both beans                                                          |
+| two job beans, one class                       | WARN naming both; registered by bean name only; the application starts                   |
 | non-singleton job bean                         | WARN naming the bean; not registered; the application starts                             |
 | job spec whose handler no bean provides        | job is created; the engine reports it; the application starts                            |
 | class handler not a bean, not allow-listed     | handed back and reported by the engine (`onHandlerMissing`)                              |

@@ -562,7 +562,8 @@ travako.schedule(JobSpec.builder("nightly", "daily-report")
 
 There is **no annotation** and no annotation processing. The starter discovers plain beans:
 
-- Every `Job` bean is registered as a handler under its bean name **and** under `class:<FQCN>`.
+- Every `Job` bean is registered as a handler under its bean name **and** under `class:<FQCN>`. Beans that
+  share a class get their bean names only, with a WARN: schedule their jobs by bean name.
 - Every `JobSpec` bean, and every element of a `List<JobSpec>` or `Set<JobSpec>` bean, is a declared job, synced at
   startup according to `sync` (section 8). One key is one job: the same spec twice is merged with a WARN, two different
   specs with one key fail the start; arrays, maps and untyped collections are not read (a WARN names the bean).

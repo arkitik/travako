@@ -160,10 +160,10 @@ internal class TravakoAutoConfigurationTest {
     }
 
     @Test
-    fun `two beans of one job class fail the start and name both`() {
+    fun `two beans of one job class start and are handlers by bean name`() {
         memoryRunner().withBean("one", CleanupJob::class.java).withBean("two", CleanupJob::class.java).run { ctx ->
-            assertTrue(messages(ctx.startupFailure).contains("'one'"), messages(ctx.startupFailure))
-            assertTrue(messages(ctx.startupFailure).contains("'two'"), messages(ctx.startupFailure))
+            assertNull(ctx.startupFailure)
+            assertEquals(setOf("one", "two"), ctx.getBean(Travako::class.java).handlers())
         }
     }
 }

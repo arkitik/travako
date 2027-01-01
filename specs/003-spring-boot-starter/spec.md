@@ -152,7 +152,8 @@ its jobs being taken over.
   without it.
 - **FR-011**: The starter MUST contain only wiring: no scheduling logic, no store logic.
 - **FR-012**: The project MUST include a sample application and a guide for running three instances.
-- **FR-013**: The starter MUST detect duplicate handler names at startup and fail with a message that names them.
+- **FR-013**: The starter MUST detect duplicate handler names at startup and fail with a message that names them. Beans that share a
+  class are not duplicates: they are handlers by bean name only, and a warning names them (changed 2027-01-01).
 
 ### Key Entities
 

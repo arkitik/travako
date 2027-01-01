@@ -7,6 +7,8 @@ import io.arkitik.travako.spring.fixtures.`ReportJob$$SpringCGLIB$$0`
 import org.springframework.beans.factory.BeanInitializationException
 import org.springframework.beans.factory.support.DefaultListableBeanFactory
 import org.springframework.beans.factory.support.RootBeanDefinition
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -35,12 +37,25 @@ internal class JobBeansTest {
     }
 
     @Test
-    fun `two beans of one class fail the start and both bean names are in the message`() {
+    fun `two beans of one class are handlers by bean name only and a warning names both`() {
         beans.registerSingleton("first", ReportJob())
-        beans.registerSingleton("second", ReportJob())
+        beans.registerSingleton("second", `ReportJob$$SpringCGLIB$$0`())
+        val logged = ByteArrayOutputStream()
+        val stderr = System.err
+        System.setErr(PrintStream(logged))
+        val handlers = try { JobBeans(beans).handlers() } finally { System.setErr(stderr) }
+        assertEquals(setOf("first", "second"), handlers.keys)
+        val warning = logged.toString().lines().single { "WARN" in it }
+        listOf("first", "second", reportClass).forEach { assertTrue(it in warning, warning) }
+    }
+
+    @Test
+    fun `a bean named like the class handler of another bean fails the start and both are named`() {
+        beans.registerSingleton("report", ReportJob())
+        beans.registerSingleton(reportClass, CleanupJob())
         val failure = assertFailsWith<BeanInitializationException> { JobBeans(beans).handlers() }
-        assertTrue(failure.message.orEmpty().contains("'first'") && failure.message.orEmpty().contains("'second'"))
-        assertTrue(failure.message.orEmpty().contains(reportClass), failure.message)
+        assertTrue("'report'" in failure.message.orEmpty(), failure.message)
+        assertTrue("'$reportClass'" in failure.message.orEmpty(), failure.message)
     }
 
     @Test
