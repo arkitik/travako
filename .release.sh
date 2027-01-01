@@ -19,11 +19,13 @@ echo "Releasing version: $VERSION"
 
 # The POMs keep ${revision}; the version is passed to the build, so nothing in them is edited or committed.
 # The release-sign-artifacts profile (performRelease) signs at verify, after the POMs are flattened.
+# The workflow's verify job has already run the tests.
 mvn -q -DperformRelease=true \
           -Drevision="$VERSION" \
           -Dcentral.username="${CENTRAL_USERNAME}" \
           -Dcentral.password="${CENTRAL_TOKEN}" \
           -Dgpg.passphrase="${GPG_PASSPHRASE}" \
+          -DskipTests \
           dokka:javadocJar deploy
 
 # Show the released version in the README

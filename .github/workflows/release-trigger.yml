@@ -4,7 +4,13 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Runs the tests without any secret
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/verify.yml
+
   release:
+    needs: verify
     permissions:
       contents: write
       id-token: write
