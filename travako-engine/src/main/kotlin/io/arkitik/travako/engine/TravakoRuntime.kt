@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory
 import java.time.Duration
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /** Everything the runtime starts and stops. */
 internal data class RuntimeParts(
@@ -31,16 +32,20 @@ internal data class RuntimeParts(
     val running: RunningJobs,
     val completions: Completions,
     val shutdownTimeout: Duration,
+    val lease: Duration,
     val executors: List<ExecutorService>,
     /** What this node will run, for the start log line. */
     val summary: () -> String,
 )
 
 private val CANCEL_GRACE: Duration = Duration.ofSeconds(2)
+private val MAX_STORE_WAIT: Duration = Duration.ofSeconds(5)
 
 /** The lifecycle of one node: start registers the runner and the poller, close shuts down gracefully (7.5). */
 internal class TravakoRuntime(private val parts: RuntimeParts) {
     private val log = LoggerFactory.getLogger(TravakoRuntime::class.java)
+    /** How long close() waits, three times at most, for a store that does not answer. */
+    private val storeWait = minOf(MAX_STORE_WAIT, parts.lease)
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private var poller: LoopHandle? = null
@@ -64,11 +69,10 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
     fun close() {
         if (!closed.compareAndSet(false, true)) return
         registered?.let { log.info("Travako runner {} stopping, {} jobs running", it.runnerId, parts.running.count()) }
-        poller?.stop()
+        stop(listOfNotNull(poller))
         drain()
-        backgroundHandles.forEach { it.stop() }
-        parts.completions.flush(storeReachable = false)
-        registered?.let { deregister(it) }
+        stop(backgroundHandles)
+        registered?.let { signOff(it) }
         parts.executors.forEach { it.shutdownNow() }
         registered?.let { log.info("Travako runner {} stopped", it.runnerId) }
     }
@@ -78,6 +82,26 @@ internal class TravakoRuntime(private val parts: RuntimeParts) {
         log.warn("{} jobs still running after {}; cancelling them", parts.running.count(), parts.shutdownTimeout)
         parts.running.cancelAll()
         parts.pool.awaitIdle(CANCEL_GRACE)
+    }
+
+    /** Stops [loops] and waits at most [storeWait] for all their running ticks together. */
+    private fun stop(loops: List<LoopHandle>) {
+        loops.forEach { it.stop() }
+        val end = System.nanoTime() + storeWait.toNanos()
+        val stuck = loops.count { !it.awaitStopped(Duration.ofNanos((end - System.nanoTime()).coerceAtLeast(0))) }
+        if (stuck > 0) log.warn("{} loops still wait for the store after {}; closing without them", stuck, storeWait)
+    }
+
+    /** The last store calls, on their own thread: a database that does not answer must not hold up the shutdown. */
+    private fun signOff(runner: RunnerInfo) {
+        val last = thread(isDaemon = true, name = "travako-close") {
+            parts.completions.flush(storeReachable = false)
+            deregister(runner)
+        }
+        last.join(storeWait.toMillis())
+        if (last.isAlive) {
+            log.warn("No answer from the store in {}; the jobs of this node are free when their leases end", storeWait)
+        }
     }
 
     // Suppressed on purpose: shutdown must finish even if the store is down; the lease expiry then frees the jobs.

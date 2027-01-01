@@ -32,6 +32,7 @@ All loggers are under `io.arkitik.travako`. Set it to `DEBUG` to see every claim
 | INFO | `Job X was cut short` | Shutdown or a lost lease stopped the run; it will run again |
 | WARN | `The store refused the outcome of job X` | The run ended but its result cannot be saved yet |
 | WARN | `N jobs still running after` | Shutdown timeout passed; the runs were cancelled |
+| WARN | `N loops still wait for the store`, `No answer from the store in` | The database did not answer during shutdown; the node stopped without it |
 | ERROR | `Skipping the damaged job row` | The row cannot be read and is left alone for a while |
 | INFO | `Job X skipped the fire at` | Misfire policy `Skip` |
 | INFO | `Reclaimed N jobs` | Expired leases were taken back |
@@ -69,6 +70,21 @@ SELECT runner_id, host, runner_state, started_at, last_heartbeat
 4. `WAITING` with `next_fire_at` in the future: not due yet; after a failure this is the retry delay.
 5. `WAITING` and overdue: look for store failures, `No handler`, or a damaged row. All workers may be busy.
 6. No runner row with state `UP` and a recent `last_heartbeat`: no node is alive.
+
+## The database hangs
+
+Travako sets no query timeout of its own. Without a socket timeout a call to a database that stops answering (a lost
+network, a hung server) blocks its thread until the operating system gives up. Running jobs are still cancelled in time
+and `close()` still returns, but the node cannot work until then. Give the `DataSource` a socket timeout below `lease`:
+
+| Driver | Property | Unit | For 20 s |
+|---|---|---|---|
+| PostgreSQL | `socketTimeout` | seconds | `20` |
+| MySQL, MariaDB | `socketTimeout` | milliseconds | `20000` |
+| Oracle | `oracle.jdbc.ReadTimeout` | milliseconds | `20000` |
+
+It also ends slow queries of the application on the same `DataSource`. If those need longer, give Travako its own pool
+(`store.exposed.datasource.*`).
 
 ## A job ran twice
 

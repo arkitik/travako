@@ -3,9 +3,12 @@ package io.arkitik.travako.engine.loop
 import io.arkitik.travako.engine.captureLogs
 import io.arkitik.travako.store.tck.MutableClock
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 internal class LoopSchedulerTest {
@@ -46,6 +49,20 @@ internal class LoopSchedulerTest {
         manual.advance(Duration.ofSeconds(60))
         assertEquals(listOf(0L), ticks)
         assertEquals(0, manual.pending())
+    }
+
+    @Test
+    fun `waiting for a stopped loop ends at its bound while a tick hangs, and succeeds once the tick is over`() {
+        val hang = CountDownLatch(1)
+        val ticking = CountDownLatch(1)
+        val handle = scheduler.start(Loop { ticking.countDown(); hang.await(); Duration.ZERO })
+        val tick = thread { manual.advance(Duration.ZERO) }
+        ticking.await()
+        handle.stop()
+        assertFalse(handle.awaitStopped(Duration.ofMillis(50)))
+        hang.countDown()
+        assertTrue(handle.awaitStopped(Duration.ofSeconds(10)))
+        tick.join()
     }
 
     @Test

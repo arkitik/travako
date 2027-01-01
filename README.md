@@ -22,6 +22,8 @@ The build (`mvn verify`) enforces the code rules: detekt limits (`config/detekt/
 dependency bans (no Spring, Exposed or radix in the core modules) and ArchUnit package rules. The design is in
 [docs/design/v4-design.md](docs/design/v4-design.md).
 
+Give the `DataSource` a socket timeout below `lease` (see [the database hangs](docs/troubleshooting.md#the-database-hangs)).
+
 Something not behaving? See [troubleshooting](docs/troubleshooting.md).
 
 ## Quick start (Spring Boot 4)

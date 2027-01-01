@@ -2,6 +2,7 @@ package io.arkitik.travako.engine.loop
 
 import org.slf4j.LoggerFactory
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -38,14 +39,23 @@ internal class LoopHandle(private val loop: Loop, private val scheduler: TaskSch
         if (ticking) wakeAgain = true else scheduleIn(Duration.ZERO)
     }
 
-    /** Stops the loop and waits for a tick that is already running, so no store call follows the return. */
+    /** Plans no further tick; one that is already running goes on, see [awaitStopped]. */
     fun stop() {
         stopped = true
         scheduleLock.withLock {
             pending?.cancel()
             pending = null
         }
-        tickLock.withLock { }
+    }
+
+    /**
+     * Waits for a tick that is already running; false if it still runs after [wait], for example because the database
+     * does not answer. Only after true does no store call of this loop follow.
+     */
+    fun awaitStopped(wait: Duration): Boolean {
+        if (!tickLock.tryLock(wait.toMillis(), TimeUnit.MILLISECONDS)) return false
+        tickLock.unlock()
+        return true
     }
 
     private fun scheduleIn(delay: Duration) {

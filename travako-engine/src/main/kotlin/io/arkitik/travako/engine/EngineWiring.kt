@@ -85,6 +85,7 @@ internal class EngineWiring(private val settings: EngineSettings) {
         running = running,
         completions = completions,
         shutdownTimeout = config.shutdownTimeout,
+        lease = config.lease,
         executors = listOf(workerExecutor, schedulerExecutor, timeoutExecutor),
         summary = ::summary,
     )

@@ -20,6 +20,27 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** Once [hang] is set every store call of a shutdown waits for [release], like a database that stops answering. */
+private class HungStore(private val inner: TravakoStore) : TravakoStore by inner {
+    val release = CountDownLatch(1)
+
+    @Volatile
+    var hang = false
+
+    private fun <T> answer(call: () -> T): T {
+        if (hang) release.await()
+        return call()
+    }
+
+    override fun claimDue(request: ClaimRequest) = answer { inner.claimDue(request) }
+
+    override fun heartbeat(cluster: String, runnerId: String, leaseUntil: Instant) =
+        answer { inner.heartbeat(cluster, runnerId, leaseUntil) }
+
+    override fun deregisterRunner(cluster: String, runnerId: String) =
+        answer { inner.deregisterRunner(cluster, runnerId) }
+}
+
 /** Graceful shutdown and restart (design 7.5), on real threads with short timeouts. */
 internal class ShutdownTest {
     private val store = InMemoryStore()
@@ -83,6 +104,20 @@ internal class ShutdownTest {
         restarted.start()
         assertTrue(ran.await(10, TimeUnit.SECONDS))
         restarted.close()
+    }
+
+    @Test
+    fun `close returns although the database does not answer`() {
+        val hung = HungStore(store)
+        val node = node(Duration.ofMillis(100), Job { }, hung)
+        node.start()
+        hung.hang = true
+        Thread.sleep(200)
+        val closing = Thread { node.close() }.apply { isDaemon = true; start() }
+        closing.join(5_000)
+        val closed = !closing.isAlive
+        hung.release.countDown()
+        assertTrue(closed, "close() still waits for the database")
     }
 
     @Test

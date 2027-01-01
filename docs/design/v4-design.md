@@ -1067,6 +1067,12 @@ heartbeat traffic.
    another node immediately), or to PAUSED if a pause was requested.
 5. Stop the scheduler threads and the worker pool.
 
+A database that does not answer cannot hold up the shutdown: the poller, the background loops and the last store calls
+(step 4 and outcomes not yet stored) are each waited for at most 5 s, or one `lease` if that is shorter, with a WARN.
+A store call left behind may still finish later. A claim it returns after that is not run, and its lease expires. With a fixed
+`runner-id` and a new engine started in the same process, a late `deregisterRunner` could release the jobs of the new
+one; a socket timeout on the `DataSource` prevents that.
+
 **Startup**: `registerRunner` is an upsert. Jobs left RUNNING by a previous process with the same runner id (an unclean
 restart) are released in the same call, so they do not wait for the lease to expire.
 
