@@ -107,6 +107,9 @@ Delivery is at least once. A job whose effect must happen once should use `ctx.i
 2. `RUNNING` and `lease_until` in the past: no live node of the cluster is reclaiming it.
 3. `The store refused the outcome`: fix the database error printed with it.
 4. To free a hung job, restart its node: shutdown hands its jobs back.
+5. `RUNNING`, `lease_until` keeps moving, but its node is not running it: the node has a fixed `runner-id`, crashed, and
+   its `travako_runner` row was deleted by hand before the restart. Never delete that row: the restart uses it to hand
+   the old jobs back. To repair it, stop the node normally and start it again.
 
 ## A job keeps taking nodes down
 
