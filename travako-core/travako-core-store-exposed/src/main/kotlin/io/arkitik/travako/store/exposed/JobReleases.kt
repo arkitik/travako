@@ -3,10 +3,12 @@ package io.arkitik.travako.store.exposed
 import io.arkitik.travako.JobStatus
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.case
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.plus
+import org.jetbrains.exposed.v1.core.stringLiteral
 import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
@@ -28,9 +30,9 @@ internal fun JobTable.idsWhere(selector: Op<Boolean>): List<List<String>> =
     select(id).where { selector }.map { it[id] }.sorted().chunked(IN_LIST_LIMIT)
 
 /**
- * Puts the jobs that [selector] finds and [guard] still holds for back to WAITING without owner or lease and grows
- * their version; returns how many. A first try is first marked as started (see `Outcome.Interrupted`); all of it runs
- * in the caller's transaction.
+ * Takes the jobs that [selector] finds and [guard] still holds for from their runner: back to WAITING, or to PAUSED if
+ * a pause was requested, without owner or lease and with a grown version; returns how many. A first try is first
+ * marked as started (see `Outcome.Interrupted`); all of it runs in the caller's transaction.
  */
 internal fun JobTable.release(selector: Op<Boolean>, guard: Op<Boolean>, now: Instant): Int =
     idsWhere(selector).sumOf { ids ->
@@ -39,7 +41,10 @@ internal fun JobTable.release(selector: Op<Boolean>, guard: Op<Boolean>, now: In
         // already due cannot be told apart from the claimed one, so it is marked too: the job then runs, not skips.
         update({ where and (attempt eq 0) and (nextFireAt lessEq now) }) { it[lastFireAt] = nextFireAt }
         update({ where }) {
-            it[status] = JobStatus.WAITING.name
+            // Before the request is cleared: MySQL assigns from left to right, so the CASE would no longer see it.
+            it[status] = case().When(pauseRequested eq 1.toShort(), stringLiteral(JobStatus.PAUSED.name))
+                .Else(stringLiteral(JobStatus.WAITING.name))
+            it[pauseRequested] = 0.toShort()
             it[owner] = null
             it[leaseUntil] = null
             it[version] = version + 1

@@ -4,7 +4,7 @@ import java.time.Instant
 
 /** Recovery and cleanup. Every method is idempotent and safe to run on every node at once. */
 interface MaintenanceStore {
-    /** RUNNING jobs whose lease expired go back to WAITING; returns how many. */
+    /** RUNNING jobs whose lease expired go back to WAITING, or to PAUSED if a pause was requested; returns how many. */
     fun reclaimExpired(cluster: String): Int
 
     /**

@@ -45,6 +45,7 @@ internal class InMemoryClaimStore(private val state: InMemoryState) : ClaimStore
     private fun claim(job: JobRecord, request: ClaimRequest, now: Instant): Claim {
         val running = job.copy(
             status = JobStatus.RUNNING,
+            pauseRequested = false,
             owner = request.runnerId,
             leaseUntil = now.plus(request.leaseDuration),
             version = job.version + 1,

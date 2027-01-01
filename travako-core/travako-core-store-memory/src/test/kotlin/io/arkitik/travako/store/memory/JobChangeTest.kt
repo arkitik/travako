@@ -45,4 +45,11 @@ internal class JobChangeTest {
         assertEquals(JobStatus.PAUSED, JobChange.pausedState(waiting, true)?.status)
         assertNull(JobChange.pausedState(waiting, false))
     }
+
+    @Test
+    fun `switching an idle job drops a pause request left on it`() {
+        val stale = waiting.copy(pauseRequested = true)
+        assertEquals(false, JobChange.pausedState(stale, true)?.pauseRequested)
+        assertEquals(false, JobChange.pausedState(stale.copy(status = JobStatus.PAUSED), false)?.pauseRequested)
+    }
 }

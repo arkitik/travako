@@ -65,16 +65,16 @@ No foundational tasks: the three stories need no shared groundwork.
 
 ### Tests
 
-- [ ] T017 [US3] Write `TCK/PauseReleaseContract.kt`: for reclaim, deregister and register-again, a requested pause gives `PAUSED` with the flag cleared, and no request gives `WAITING`; for `complete` with success, retry and skip that leave a next run it gives `PAUSED`, and with no next run it gives `DONE` or `FAILED` with the flag cleared; resume then one run ends `WAITING`; pause then resume during a run then release ends `WAITING`; a released `Once` or `Skip` job still runs after resume; register it in `TCK/TravakoStoreContract.kt`
-- [ ] T018 [US3] In `EXP-TEST/RepairStateScenarios.kt` and `MEM-TEST/JobChangeTest.kt` add: a row seeded with `pause_requested = 1` while `WAITING` or `PAUSED` (as an earlier build left it) is not paused again after resume and one run
+- [X] T017 [US3] Write `TCK/PauseReleaseContract.kt`: for reclaim, deregister and register-again, a requested pause gives `PAUSED` with the flag cleared, and no request gives `WAITING`; for `complete` with success, retry and skip that leave a next run it gives `PAUSED`, and with no next run it gives `DONE` or `FAILED` with the flag cleared; resume then one run ends `WAITING`; pause then resume during a run then release ends `WAITING`; a released `Once` or `Skip` job still runs after resume; register it in `TCK/TravakoStoreContract.kt`
+- [X] T018 [US3] In `EXP-TEST/RepairStateScenarios.kt` and `MEM-TEST/JobChangeTest.kt` add: a row seeded with `pause_requested = 1` while `WAITING` or `PAUSED` (as an earlier build left it) is not paused again after resume and one run
 
 ### Implementation
 
-- [ ] T019 [P] [US3] In `EXP/JobReleases.kt` set `status` with a `CASE` on `pause_requested` (`PAUSED` or `WAITING`), assigned before the flag is set to 0, in the same update (research.md R5)
-- [ ] T020 [P] [US3] Set `pause_requested = 0` in the claim update in `EXP/Won.kt` and in the direct switch in `EXP/JobPauses.kt`
-- [ ] T021 [P] [US3] Apply the same three rules in `MEM/InMemoryState.kt` (`released`), `MEM/InMemoryClaimStore.kt` (`claim`) and `MEM/JobChange.kt` (switch)
-- [ ] T022 [US3] State the pause rules of data-model.md "Pause transitions" in `docs/design/v4-design.md` (state diagram text and `pause_requested` column)
-- [ ] T023 [US3] Run `mvn -B verify` with the shared databases; commit as `fix(store):`
+- [X] T019 [P] [US3] In `EXP/JobReleases.kt` set `status` with a `CASE` on `pause_requested` (`PAUSED` or `WAITING`), assigned before the flag is set to 0, in the same update (research.md R5)
+- [X] T020 [P] [US3] Set `pause_requested = 0` in the claim update in `EXP/Won.kt` and in the direct switch in `EXP/JobPauses.kt`
+- [X] T021 [P] [US3] Apply the same three rules in `MEM/InMemoryState.kt` (`released`), `MEM/InMemoryClaimStore.kt` (`claim`) and `MEM/JobChange.kt` (switch)
+- [X] T022 [US3] State the pause rules of data-model.md "Pause transitions" in `docs/design/v4-design.md` (state diagram text and `pause_requested` column)
+- [X] T023 [US3] Run `mvn -B verify` with the shared databases; commit as `fix(store)!:` (custom stores must pause on release)
 
 ## Phase 5: Polish
 

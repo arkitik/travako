@@ -43,6 +43,8 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 ## Modules
 
+- **Custom stores pause on release.** `reclaimExpired`, `deregisterRunner` and `registerRunner` put a job with a pause
+  request to `PAUSED`, not `WAITING`, so a pause is no longer lost when the node that runs the job stops or crashes.
 - **Custom stores add `JobStore.updateSchedule` and `JobStore.updateParams`.** `reschedule` and `updateParams` of the API
   use them, so they no longer overwrite a change made on another node at the same time or bring back a cancelled job.
 - **Custom stores honour `NewJob.keepParams`** (leave the params of an existing row alone), so that a start-up sync

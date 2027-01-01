@@ -80,6 +80,16 @@ internal abstract class RaceWindowScenarios(
     }
 
     @Test
+    fun `a pause requested while the job is released is not lost`() {
+        node.upsertJob(job("a"))
+        node.claimDue(request())
+        clock.advance(Duration.ofMinutes(1))
+        hooked.before({ it.startsWith("UPDATE", true) }) { assertTrue(other.setPaused("c", "a", true)) }
+        assertEquals(1, node.reclaimExpired("c"))
+        assertEquals(JobStatus.PAUSED, other.find("c", "a")!!.status)
+    }
+
+    @Test
     fun `a resume requested while a run completes is not lost`() {
         node.upsertJob(job("a"))
         val claim = node.claimDue(request()).claims.single()

@@ -21,6 +21,7 @@ internal fun JdbcTransaction.markRunning(
 ): Int =
     jobs.update({ where }) {
         it[status] = JobStatus.RUNNING.name
+        it[pauseRequested] = 0.toShort()
         it[owner] = request.runnerId
         it[leaseUntil] = now.plus(request.leaseDuration)
         it[version] = version + 1

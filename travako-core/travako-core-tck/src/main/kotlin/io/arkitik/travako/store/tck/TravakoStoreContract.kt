@@ -97,6 +97,11 @@ abstract class TravakoStoreContract : StoreContract() {
     }
 
     @Nested
+    inner class PauseReleases : PauseReleaseContract() {
+        override fun newStore(clock: MutableClock): TravakoStore = create(clock)
+    }
+
+    @Nested
     inner class Interruptions : InterruptedContract() {
         override fun newStore(clock: MutableClock): TravakoStore = create(clock)
     }

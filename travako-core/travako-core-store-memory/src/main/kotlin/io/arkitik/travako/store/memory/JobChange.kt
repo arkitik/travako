@@ -46,11 +46,11 @@ internal object JobChange {
         return withSpec.copy(status = status, nextFireAt = nextFireAt, lastFireAt = lastFireAt, attempt = 0)
     }
 
-    /** WAITING and PAUSED switch directly; a RUNNING job records the request, which `complete` applies. */
+    /** WAITING and PAUSED switch directly; a RUNNING job records the request for the end of the run. */
     fun pausedState(job: JobRecord, paused: Boolean): JobRecord? = when {
         job.status == JobStatus.RUNNING -> job.copy(pauseRequested = paused)
-        paused && job.status == JobStatus.WAITING -> job.copy(status = JobStatus.PAUSED)
-        !paused && job.status == JobStatus.PAUSED -> job.copy(status = JobStatus.WAITING)
+        paused && job.status == JobStatus.WAITING -> job.copy(status = JobStatus.PAUSED, pauseRequested = false)
+        !paused && job.status == JobStatus.PAUSED -> job.copy(status = JobStatus.WAITING, pauseRequested = false)
         else -> null
     }
 }

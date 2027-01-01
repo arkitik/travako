@@ -1,7 +1,9 @@
 package io.arkitik.travako.store.exposed
 
 import io.arkitik.travako.JobStatus
+import io.arkitik.travako.store.NextFire
 import io.arkitik.travako.store.OnConflict
+import io.arkitik.travako.store.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -59,6 +61,18 @@ internal abstract class RepairStateScenarios(target: TestTarget) : ScenarioBase(
                 val expected = if (mode == OnConflict.UPDATE_SPEC) JobStatus.valueOf(state) else JobStatus.WAITING
                 assertEquals(expected, redeclare(key, mode).job.status, "$state $mode")
             }
+        }
+    }
+
+    @Test
+    fun `a pause request left on an idle row by an earlier build does not pause the job again`() {
+        for (state in listOf(JobStatus.WAITING, JobStatus.PAUSED)) {
+            store.upsertJob(job("$state"))
+            target.sql("UPDATE travako_job SET status = '$state', pause_requested = 1 WHERE job_key = '$state'")
+            store.setPaused("c", "$state", false)
+            val claim = store.claimDue(request()).claims.single()
+            store.complete(claim, Outcome.Succeeded(NextFire(clock.instant().plusSeconds(60))))
+            assertEquals(JobStatus.WAITING, store.find("c", "$state")?.status, "$state")
         }
     }
 }

@@ -18,6 +18,9 @@ interface RunnerStore {
      */
     fun runningOf(cluster: String, runnerId: String): List<RunningRow>
 
-    /** Marks the runner DOWN and releases its RUNNING jobs; returns the number of jobs released. */
+    /**
+     * Marks the runner DOWN and releases its RUNNING jobs: PAUSED if a pause was requested, else WAITING. Returns the
+     * number of jobs released.
+     */
     fun deregisterRunner(cluster: String, runnerId: String): Int
 }

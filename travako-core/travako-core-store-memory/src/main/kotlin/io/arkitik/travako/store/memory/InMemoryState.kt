@@ -1,5 +1,6 @@
 package io.arkitik.travako.store.memory
 
+import io.arkitik.travako.JobStatus
 import io.arkitik.travako.store.JobRecord
 import io.arkitik.travako.store.RunnerInfo
 import io.arkitik.travako.store.StoreClock
@@ -24,7 +25,7 @@ internal class InMemoryState(private val clock: Clock) : StoreClock {
 
     fun <T> atomically(block: () -> T): T = lock.withLock(block)
 
-    /** Puts every RUNNING job owned by [runnerId] back to WAITING (its fire time is unchanged); returns the count. */
+    /** Releases every job owned by [runnerId] (its fire time is unchanged); returns the count. */
     fun releaseJobsOf(cluster: String, runnerId: String): Int {
         val owned = jobs.values.filter { it.cluster == cluster && it.owner == runnerId }
         owned.forEach { jobs[it.cluster to it.spec.key] = it.released(now()) }
@@ -39,9 +40,10 @@ internal class InMemoryState(private val clock: Clock) : StoreClock {
 internal fun JobRecord.started(now: Instant): JobRecord =
     if (attempt == 0 && nextFireAt?.isAfter(now) != true) copy(lastFireAt = nextFireAt) else this
 
-/** The row after its owner stops running it: WAITING, no owner or lease, the version grown by one. */
+/** The row after its owner stops running it: WAITING, or PAUSED if that was requested; no owner or lease. */
 internal fun JobRecord.released(now: Instant): JobRecord = started(now).copy(
-    status = io.arkitik.travako.JobStatus.WAITING,
+    status = if (pauseRequested) JobStatus.PAUSED else JobStatus.WAITING,
+    pauseRequested = false,
     owner = null,
     leaseUntil = null,
     version = version + 1,

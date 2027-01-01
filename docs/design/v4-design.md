@@ -277,7 +277,7 @@ consumer depends only on the role it uses.
 | Class                                                                                    | Responsibility                                              |
 |------------------------------------------------------------------------------------------|-------------------------------------------------------------|
 | `JobStoreContract`, `ClaimStoreContract`, `RunnerStoreContract`, `MaintenanceStoreContract`, `ClaimRaceContract` | One abstract contract test class per role, plus the race test |
-| `ClaimFilterContract`, `CompleteContract`, `JobStateContract`, `JobSpecUpdateContract`    | Further per-role contracts (claim filters, `complete`, job state rules) that `TravakoStoreContract` also runs |
+| `ClaimFilterContract`, `CompleteContract`, `JobStateContract`, `JobSpecUpdateContract`, `PauseReleaseContract` | Further per-role contracts (claim filters, `complete`, job state rules) that `TravakoStoreContract` also runs |
 | `StoreContract`, `ContractFixtures`                                                       | The base class every contract extends and shared test data |
 | `TravakoStoreContract`                                                                   | Composes the role contracts for a complete store; `callerStores` is its hook for stores with several instances over one backing |
 | `MutableClock`                                                                           | A clock tests can advance                                   |
@@ -757,7 +757,8 @@ A store must guarantee, and the TCK verifies:
 7. **`heartbeat`** sets `last_heartbeat` and extends `lease_until` for the runner's RUNNING jobs only. It reports
    `runnerKnown=false` if the runner row is gone (the engine re-registers). **`runningOf`** returns key, version and
    `createdAt` of those rows in one read, without spec or params, so a damaged row cannot fail it.
-8. **`reclaimExpired`** is idempotent and safe to run on every node at once.
+8. **`reclaimExpired`** is idempotent and safe to run on every node at once. It counts every job it releases, also one
+   that becomes PAUSED (rule 17).
 9. **`now()`** is monotonic enough for lease math. A store should prefer a single clock for the whole cluster (the DB
    clock). It may throw when the store cannot be reached: a run that has started then uses the time it read at its
    start plus the time elapsed (section 8); claims and leases never do.
@@ -779,6 +780,10 @@ if the store reads the row again after the claim.
 from it: a job that is not running is due at `nextFireAt` with `attempt` 0 (a PAUSED one stays PAUSED, a DONE or FAILED
 one becomes WAITING), and a running one follows rule 15. `updateParams` writes the params only. Neither creates a row;
 both return `false` when there is none. The caller must not read a job and write its whole spec back.
+
+**Rule 17, a requested pause applies however the run ends.** A release (`reclaimExpired`, `deregisterRunner`,
+`registerRunner` of the same id) makes a job with a pause request PAUSED instead of WAITING, in the same update that
+frees it. Claim, pause, resume and release clear the request, so that it pauses a job once.
 
 ### 6.3 Writing a custom store
 
@@ -1003,13 +1008,14 @@ stateDiagram-v2
     RUNNING --> FAILED: Once failed after maxAttempts
     WAITING --> PAUSED: pause
     PAUSED --> WAITING: resume
-    RUNNING --> PAUSED: pause (takes effect after the run completes)
+    RUNNING --> PAUSED: pause (takes effect when the run ends or is released)
     DONE --> [*]: purge
     FAILED --> [*]: purge
     WAITING --> [*]: cancel
 ```
 
-`pause` on a RUNNING job is recorded and applied by `complete` (the next state is `PAUSED` instead of `WAITING`).
+`pause` on a RUNNING job is recorded and applied when the run ends: by `complete`, or by the release of a node that
+crashed or stopped (rule 17). The next state is `PAUSED` instead of `WAITING`.
 `cancel` of a RUNNING job deletes the row; the running task's `complete` then returns `false` and the engine logs "job
 removed during run".
 
@@ -1058,7 +1064,7 @@ heartbeat traffic.
 3. Set `isCancelled` on jobs still running and interrupt their threads; wait briefly.
    A run cancelled this way is handed back (`Interrupted`) however it ends.
 4. One `deregisterRunner` call marks the runner DOWN and releases any job it still owns back to WAITING (they re-run on
-   another node immediately).
+   another node immediately), or to PAUSED if a pause was requested.
 5. Stop the scheduler threads and the worker pool.
 
 **Startup**: `registerRunner` is an upsert. Jobs left RUNNING by a previous process with the same runner id (an unclean
@@ -1173,7 +1179,7 @@ In a cluster, the last node to start wins under `declared-wins`; keep declaratio
 | `schedule_zone`            | `VARCHAR(64)`     | for `CRON`; null otherwise                               |
 | `initial_delay_ms`         | `BIGINT`          | null for CRON/ONCE                                       |
 | `status`                   | `VARCHAR(16)`     | `WAITING`, `RUNNING`, `PAUSED`, `DONE`, `FAILED`         |
-| `pause_requested`          | `SMALLINT`        | 0/1, applied at completion of a running job              |
+| `pause_requested`          | `SMALLINT`        | 0/1, applied when the run ends or is released; else 0     |
 | `next_fire_at`             | `BIGINT` (epoch ms)| null when `DONE`/`FAILED`/`PAUSED` without a time        |
 | `last_fire_at`             | `BIGINT` (epoch ms)       | Fire time of the last started run (7.3, misfire)         |
 | `owner`                    | `VARCHAR(190)`    | runner id while `RUNNING`                                |
@@ -1325,7 +1331,7 @@ thread's name ends with the job key. The messages and how to read them: [trouble
 | Two processes with the same `runner-id`           | Detected at registration when the other is UP and heartbeating (start fails with an explicit error). A restart of the same process is recognized by `started_at`/host and allowed.                                                                         |
 | Many due jobs at once (thundering herd)           | Bounded by free worker slots and `batch-size`; the remainder stays WAITING and is claimed by other runners or on the next poll.                                                                                                                            |
 | Heavy backlog after a long outage                 | `FireNow` coalesces missed fires into one run per job; `Skip` drops them.                                                                                                                                                                                  |
-| Cancel/pause during a run                         | Applied when the run completes (`pause`) or makes `complete` return `false` (`cancel`).                                                                                                                                                                    |
+| Cancel/pause during a run                         | Applied when the run completes or is released (`pause`) or makes `complete` return `false` (`cancel`).                                                                                                                                                                    |
 
 ## 13. Performance and footprint targets
 

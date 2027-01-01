@@ -17,7 +17,7 @@ internal class JobPauses(
     private val jobs: JobTable,
     private val clock: StoreClock,
 ) {
-    /** WAITING and PAUSED switch directly; a RUNNING job records the request for `complete` to apply. */
+    /** WAITING and PAUSED switch directly; a RUNNING job records the request, which the end of the run applies. */
     fun setPaused(cluster: String, key: String, paused: Boolean): Boolean {
         val from = if (paused) JobStatus.WAITING else JobStatus.PAUSED
         val to = if (paused) JobStatus.PAUSED else JobStatus.WAITING
@@ -35,6 +35,7 @@ internal class JobPauses(
     private fun switch(cluster: String, key: String, from: JobStatus, to: JobStatus): Boolean = tx.run {
         jobs.update({ at(cluster, key) and (jobs.status eq from.name) }) {
             it[status] = to.name
+            it[pauseRequested] = 0.toShort()
             it[version] = version + 1
             it[updatedAt] = clock.now()
         } > 0
