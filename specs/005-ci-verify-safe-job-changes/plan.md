@@ -48,7 +48,7 @@ specs/005-ci-verify-safe-job-changes/
 └── tasks.md                      # /speckit-tasks
 
 .github/workflows/verify.yml      # new (M9)
-.github/workflows/compile-check.yml   # pushes only
+.github/workflows/compile-check.yml   # deleted, replaced by verify.yml
 travako-core/travako-core-store/          JobStore.kt
 travako-core/travako-core-store-exposed/  ExposedJobStore, JobChanges (new), ScheduleColumns, JobRowMapper, JobUpserts, JobReleases, JobPauses, Won
 travako-core/travako-core-store-memory/   InMemoryJobStore, JobChange (new), InMemoryState, InMemoryClaimStore

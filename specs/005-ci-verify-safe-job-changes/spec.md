@@ -142,7 +142,7 @@ resume it, let it run, and check it is waiting for its next run.
   is not yet known.
 - The tests have so far run against shared databases. Starting databases during the check has not been tried yet and
   may need fixes to the tests.
-- The check on pushes to branches may stay as it is; this feature concerns pull requests.
+- Pushes to branches are not checked; this feature concerns pull requests.
 - Tests marked as slow (today one large migration test) are not part of the default verification and stay out of the
   check.
 - The release workflow (finding M10) is unchanged.

@@ -17,8 +17,13 @@ use only if the 30 minutes are exceeded).
 
 ## R2. Workflow file
 
-**Decision**: new `verify.yml` on `pull_request`; `compile-check.yml` keeps only `push`.
-**Alternative**: change the compile job for both (every push would then start three databases).
+**Decision**: new `verify.yml` on `pull_request`, also called by `release-trigger.yml` before the job that holds the
+secrets; `compile-check.yml` is deleted.
+
+**Rationale**: `compile-check.yml` has only `tags-ignore` under `push`, so GitHub never runs it for branch pushes.
+Without `pull_request` it would run for tags only.
+
+**Alternative**: also verify every branch push (every push would then start three databases).
 
 ## R3. How a change stays narrow (M1)
 

@@ -26,8 +26,8 @@ No foundational tasks: the three stories need no shared groundwork.
 **Goal**: every pull request runs the full default verification.
 **Independent test**: quickstart.md "M9".
 
-- [ ] T002 [US1] Create `.github/workflows/verify.yml`: on `pull_request`; `permissions: contents: read`; concurrency group per ref with cancel-in-progress; one `ubuntu-latest` job with `timeout-minutes: 30`; checkout, Temurin JDK 21 with Maven cache (same actions as compile-check.yml); `mvn -B --fail-at-end verify` with no `TRAVAKO_TEST_*` variables; upload `**/target/surefire-reports/` when it fails (research.md R1, R2)
-- [ ] T003 [US1] Remove the `pull_request` trigger from `.github/workflows/compile-check.yml`
+- [X] T002 [US1] Create `.github/workflows/verify.yml`: on `pull_request`; `permissions: contents: read`; concurrency group per ref with cancel-in-progress; one `ubuntu-latest` job with `timeout-minutes: 30`; checkout, Temurin JDK 21 with Maven cache; `mvn -B --fail-at-end verify` with no `TRAVAKO_TEST_*` variables; upload `**/target/surefire-reports/` when it fails (research.md R1, R2)
+- [X] T003 [US1] Delete `.github/workflows/compile-check.yml`: without `pull_request` it would run for tag pushes only (research.md R2)
 - [ ] T004 [US1] With approval, commit as `ci:`, push and open the pull request; read the run's log, confirm no database is `SKIPPED` and note its duration in `specs/005-ci-verify-safe-job-changes/quickstart.md`
 - [ ] T005 [US1] Fix what fails only with test-started containers (likely `EXP-TEST/SharedDatabase.kt`, `EXP-TEST/ExposedOracleContractTest.kt`, `travako-liquibase/src/test/kotlin/io/arkitik/travako/liquibase/MigrationTargets.kt`) until the check passes; if it exceeds 30 minutes, tell the owner before splitting the job
 - [ ] T006 [US1] With approval, on a throwaway branch: break one assertion, then exceed the function size limit; confirm each run fails and names the test or rule; delete the branch
