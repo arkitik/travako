@@ -65,6 +65,43 @@ internal class CronNextFireTest {
         assertEquals(Instant.parse("2026-11-02T06:30:00Z"), next("0 30 1 * * *", first.toString(), "America/New_York"))
     }
 
+    private fun fires(expr: String, zone: String, from: String, count: Int): List<Instant> =
+        generateSequence(next(expr, from, zone)) { next(expr, it.toString(), zone) }.take(count).toList()
+
+    private fun every(minutes: Long, first: String, count: Int): List<Instant> =
+        List(count) { Instant.parse(first).plusSeconds(it * minutes * 60) }
+
+    @Test
+    fun `a job of every hour keeps its rhythm through the repeated hour`() {
+        val newYork = "America/New_York"
+        val berlin = "Europe/Berlin"
+        assertEquals(every(20, "2026-11-01T05:00:00Z", 9), fires("0 */20 * * * *", newYork, "2026-11-01T04:59:00Z", 9))
+        assertEquals(every(60, "2026-11-01T04:00:00Z", 5), fires("0 0 * * * *", newYork, "2026-11-01T03:59:00Z", 5))
+        assertEquals(every(20, "2026-10-25T00:00:00Z", 9), fires("0 */20 * * * *", berlin, "2026-10-24T23:59:00Z", 9))
+        assertEquals(every(60, "2026-10-24T23:00:00Z", 5), fires("0 0 0-23 * * *", berlin, "2026-10-24T22:59:00Z", 5))
+    }
+
+    @Test
+    fun `the next fire is right from inside either pass of the repeated hour`() {
+        val zone = "America/New_York"
+        assertEquals(Instant.parse("2026-11-01T06:00:00Z"), next("0 */20 * * * *", "2026-11-01T05:45:00Z", zone))
+        assertEquals(Instant.parse("2026-11-01T06:20:00Z"), next("0 */20 * * * *", "2026-11-01T06:05:00Z", zone))
+    }
+
+    @Test
+    fun `a change of half an hour repeats only that half hour`() {
+        val expected = listOf("2026-04-04T14:40:00Z", "2026-04-04T15:10:00Z", "2026-04-04T15:30:00Z")
+        val fires = fires("0 */20 * * * *", "Australia/Lord_Howe", "2026-04-04T14:30:00Z", 3)
+        assertEquals(expected.map(Instant::parse), fires)
+    }
+
+    @Test
+    fun `a job of every second hour still fires once in an overlap`() {
+        val fires = fires("0 0 */2 * * *", "Europe/Berlin", "2026-10-24T21:59:00Z", 3)
+        val expected = listOf("2026-10-24T22:00:00Z", "2026-10-25T00:00:00Z", "2026-10-25T03:00:00Z")
+        assertEquals(expected.map(Instant::parse), fires)
+    }
+
     @Test
     fun `the default zone is UTC`() {
         val schedule = Schedule.Cron("0 0 2 * * *")

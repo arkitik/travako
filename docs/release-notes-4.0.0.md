@@ -11,6 +11,8 @@ starter, and a Liquibase migration from v3. The upgrade steps are in [upgrade-v3
 
 - **Cron time zone.** Cron expressions default to UTC rather than the JVM zone. Set the zone explicitly to keep a local
   schedule.
+- **Cron when the clocks go back.** A job that runs every hour or more often also runs in the repeated hour, as in v3. A
+  job at a fixed time in that hour runs once, where v3 could run it twice.
 - **Missed fires are coalesced.** After downtime a job fires once (`FireNow`) instead of replaying every missed fire.
 - **One-time jobs stop.** A one-time job now stops after `maxAttempts` instead of retrying forever.
 - **No overlap.** A job cannot run twice at the same time, on one node or across nodes.

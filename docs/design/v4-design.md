@@ -1126,7 +1126,8 @@ poll, so late joiners never miss a registration (v3's event handling could miss 
 - The engine computes `next` after a run and passes it to `complete`. Computation is pure and unit-tested with a fake
   clock.
 - `Cron`: the first match strictly after `max(scheduledAt, now)` in the schedule's zone, converted to a UTC instant. DST
-  gaps skip to the next valid time; overlaps fire once.
+  gaps skip to the next valid time; overlaps fire once, except for expressions whose hour field accepts every hour:
+  those follow real time and also fire in the repeated hour.
 - `FixedRate`: `scheduledAt + k*period` for the smallest `k` that is after `now` (no catch-up burst).
 - `FixedDelay`: `completionTime + delay`.
 - `Once`: no next fire.

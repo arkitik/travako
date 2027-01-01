@@ -10,12 +10,16 @@ private const val DAY = 3
 private const val MONTH = 4
 private const val WEEKDAY = 5
 private const val DAYS_IN_WEEK = 7
+private const val HOURS_IN_DAY = 24
 
 /** A parsed six-field cron expression (`fields` in cron order); day of month and weekday must both match. */
 internal class CronExpression(private val fields: List<CronField>) {
     init {
         require(fields.size == WEEKDAY + 1) { "a cron expression has 6 fields" }
     }
+
+    /** The hour field accepts every hour. */
+    val everyHour: Boolean get() = fields[HOUR].size == HOURS_IN_DAY
 
     /** Null when [time] matches, otherwise the next local time worth examining (never later than the next match). */
     fun jumpFrom(time: LocalDateTime): LocalDateTime? = when {
