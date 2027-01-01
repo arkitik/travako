@@ -15,7 +15,6 @@ import org.jetbrains.exposed.v1.core.notInList
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.selectAll
-import java.time.Instant
 
 /** Step 1 of the claim (design 6.4): the waiting jobs this node may run, earliest first, one more than the limit. */
 internal class ClaimQuery(private val jobs: JobTable, private val damaged: DamagedRows) {
@@ -30,22 +29,9 @@ internal class ClaimQuery(private val jobs: JobTable, private val damaged: Damag
         }
     }
 
-    /** The earliest fire time of a waiting job of the request that is not one of [taken], if any. */
-    fun nextFireAfter(tx: JdbcTransaction, request: ClaimRequest, taken: Collection<String>): Instant? {
-        val handlers = handlerFilter(request) ?: return null
-        return with(tx) {
-            jobs.selectAll().where {
-                base(request) and handlers and excluded(request) and healthy(request) and notTaken(taken)
-            }.orderBy(jobs.nextFireAt to SortOrder.ASC).limit(1).firstOrNull()?.get(jobs.nextFireAt)
-        }
-    }
-
     /** Not one of the rows found damaged lately (see [DamagedRows]). */
     private fun healthy(request: ClaimRequest): Op<Boolean> =
         damaged.keys(request.cluster).let { if (it.isEmpty()) Op.TRUE else jobs.jobKey notInList it }
-
-    private fun notTaken(taken: Collection<String>): Op<Boolean> =
-        if (taken.isEmpty()) Op.TRUE else jobs.jobKey notInList taken
 
     private fun base(request: ClaimRequest): Op<Boolean> =
         (jobs.cluster eq request.cluster) and (jobs.status eq JobStatus.WAITING.name) and jobs.nextFireAt.isNotNull()
