@@ -33,3 +33,6 @@ sed -i -E "s|(<arkitik.travako.version>)[^<]*|\1${VERSION}|" README.md
 echo "Collecting release artifacts..."
 mkdir -p release-artifacts
 find . -type f -path "*/target/*.zip" -exec cp {} release-artifacts/ \;
+
+# Stop here if there is nothing to attach to the GitHub release
+ls release-artifacts/*.zip > /dev/null
