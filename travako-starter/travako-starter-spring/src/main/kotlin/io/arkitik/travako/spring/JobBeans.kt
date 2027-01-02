@@ -7,7 +7,7 @@ import org.springframework.beans.factory.BeanInitializationException
 import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.util.ClassUtils
 
-private const val CLASS_HANDLER_PREFIX = "class:"
+internal const val CLASS_HANDLER_PREFIX = "class:"
 
 /**
  * Finds the `Job` beans and registers each as a handler under its bean name and under `class:<user class name>`

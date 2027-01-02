@@ -8,7 +8,6 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 
-private const val CLASS_PREFIX = "class:"
 private val REFRESH: Duration = Duration.ofSeconds(30)
 
 /**
@@ -47,5 +46,5 @@ internal class OrphanCount(
     }
 
     private fun resolvesByClass(handler: String): Boolean =
-        handler.startsWith(CLASS_PREFIX) && resolves(handler.removePrefix(CLASS_PREFIX))
+        handler.startsWith(CLASS_HANDLER_PREFIX) && resolves(handler.removePrefix(CLASS_HANDLER_PREFIX))
 }
