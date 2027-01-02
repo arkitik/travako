@@ -18,7 +18,7 @@ internal class MysqlDstClockTest {
     fun docker() = MYSQL.require()
 
     private fun readAt(zone: String, at: Instant): Instant {
-        val source = HookedDataSource(MYSQL.dataSource).apply {
+        val source = HookedDataSource(MYSQL.unpooled()).apply {
             onConnection { c: Connection ->
                 c.createStatement().use {
                     it.execute("SET time_zone = '$zone'")

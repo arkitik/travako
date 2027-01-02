@@ -77,6 +77,9 @@ internal class SharedDatabase(
         override fun getConnection(): Connection = DriverManager.getConnection(started.url, user, secret)
     }
 
+    /** The same user without the pool, for a test that changes its session: a pooled one would reach other tests. */
+    fun unpooled(): DataSource = dataSourceFor(started.user, started.password)
+
     /** Skips, or fails when Docker is missing, as `-Dtravako.containers` says (see [Containers]). */
     fun require() {
         if (external == null) {
