@@ -939,7 +939,9 @@ WHERE id IN (:ids)
 (`TIMESTAMPDIFF(MICROSECOND, TIMESTAMP '1970-01-01 00:00:00', UTC_TIMESTAMP(3))` on MySQL, `DATEDIFF_BIG` on SQL Server (untested), `EXTRACT(EPOCH FROM clock_timestamp())` on PostgreSQL, arithmetic on
 `SYS_EXTRACT_UTC(SYSTIMESTAMP)` on Oracle, `EXTRACT(EPOCH FROM CURRENT_TIMESTAMP(3))` on H2). A number has no zone, so
 the JVM and session zones cannot shift it. It is cached with a monotonic offset for 1 second so that it does not become
-a query per call. Times are stored as epoch milliseconds, so the sub-millisecond part of an `Instant` is truncated on
+a query per call. It never goes back by less than a second, which hides the measuring error. If the database clock is set
+back by more, the store follows it and logs a WARN: jobs that were planned before then wait that much longer, as on any
+clock that is set back, but no node takes the live leases of another for expired. Times are stored as epoch milliseconds, so the sub-millisecond part of an `Instant` is truncated on
 write.
 
 **The store never retries.** Every store call runs once, in one short transaction; a failure of any kind (connection

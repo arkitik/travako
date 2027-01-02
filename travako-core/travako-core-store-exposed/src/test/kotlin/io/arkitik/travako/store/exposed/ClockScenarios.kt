@@ -71,6 +71,25 @@ internal abstract class ClockScenarios(target: TestTarget) : ScenarioBase(target
     }
 }
 
+/** Two nodes around a correction of the database clock. The clock is a fake one, so H2 is enough. */
+internal class ClockCorrectionScenarios : ScenarioBase(H2Target()) {
+    private var nanos = 0L
+
+    private fun node() = ExposedStore(StoreParts(target.dataSource, create, DbClock({ clock.instant() }, { nanos })))
+
+    @Test
+    fun `a node that was up before the database clock was set back does not take the jobs of another node`() {
+        val before = node()
+        before.now()
+        clock.advance(Duration.ofMinutes(-5))
+        nanos += Duration.ofSeconds(2).toNanos()
+        val after = node()
+        after.upsertJob(job("a", at = after.now()))
+        assertEquals(1, after.claimDue(request(runner = "r2")).claims.size)
+        assertEquals(0, before.reclaimExpired("c"), "the lease of r2 has just begun")
+    }
+}
+
 internal class H2ClockScenarios : ClockScenarios(H2Target())
 internal class PostgresClockScenarios : ClockScenarios(POSTGRES)
 internal class MysqlClockScenarios : ClockScenarios(MYSQL)

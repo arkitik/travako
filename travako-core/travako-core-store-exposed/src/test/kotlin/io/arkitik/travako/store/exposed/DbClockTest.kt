@@ -53,4 +53,25 @@ internal class DbClockTest {
         assertEquals(2, reads)
         assertEquals(before, after)
     }
+
+    @Test
+    fun `a database clock that is set back is followed at the next read`() {
+        clock.now()
+        nanos = Duration.ofSeconds(2).toNanos()
+        databaseTime = databaseTime.minusSeconds(60)
+        assertEquals(databaseTime, clock.now())
+        nanos += Duration.ofMillis(500).toNanos()
+        assertEquals(databaseTime.plusMillis(500), clock.now())
+    }
+
+    @Test
+    fun `a clock that a slow answer put ahead is right again at the next read`() {
+        var wait = Duration.ofSeconds(6)
+        // The database gives its time at the end of the wait, for example for a free connection.
+        val slow = DbClock({ nanos += wait.toNanos(); databaseTime.plusNanos(nanos) }, { nanos })
+        assertEquals(databaseTime.plusSeconds(9), slow.now(), "3 s ahead: half the wait")
+        wait = Duration.ZERO
+        nanos += Duration.ofSeconds(1).toNanos()
+        assertEquals(databaseTime.plusSeconds(7), slow.now())
+    }
 }

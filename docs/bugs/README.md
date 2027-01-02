@@ -13,7 +13,7 @@ One file per finding. Only bug 02 has a captured stack trace.
 | [07](07-upgrade-guide-stepped-weekdays.md) | Upgrade guide is wrong for stepped weekday ranges | Low (documentation) | Ignored by owner |
 | [08](08-drop-v3-oracle-column-grant.md) | `drop-v3` on Oracle misses a column-level foreign key grant | Low (opt-in clean-up) | Open |
 | [09](09-drop-v3-same-table-name-other-schema.md) | `drop-v3` mistakes another schema's table for its own | Low (opt-in clean-up) | Open |
-| [10](10-db-clock-frozen-after-correction.md) | Store clock freezes after the database clock is set back | Medium if it happens | Unverified |
+| [10](10-db-clock-frozen-after-correction.md) | Store clock freezes after the database clock is set back | Medium if it happens | Resolved |
 | [11](11-skip-locked-same-job-claimed-twice.md) | Two claims by one runner may return the same job | Low | Resolved: option removed (build passed in QC 010) |
 | [12](12-lost-commit-reply-leaves-job-running.md) | A lost commit reply can leave a job RUNNING | Medium if it happens | Unverified |
 | [13](13-concurrent-repair-overwrites-row.md) | Concurrent repair may overwrite an already repaired row | Low | Unverified |

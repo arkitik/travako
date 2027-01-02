@@ -33,6 +33,7 @@ All loggers are under `io.arkitik.travako`. Set it to `DEBUG` to see every claim
 | WARN | `The store refused the outcome of job X` | The run ended but its result cannot be saved yet |
 | WARN | `N jobs still running after` | Shutdown timeout passed; the runs were cancelled |
 | WARN | `N loops still wait for the store`, `No answer from the store in` | The database did not answer during shutdown; the node stopped without it |
+| WARN | `The database clock went back by` | The database clock was set back (or its last answer was slow); waiting jobs run that much later |
 | ERROR | `Skipping the damaged job row` | The row cannot be read and is left alone for a while |
 | INFO | `Job X skipped the fire at` | Misfire policy `Skip` |
 | INFO | `Reclaimed N jobs` | Expired leases were taken back |
